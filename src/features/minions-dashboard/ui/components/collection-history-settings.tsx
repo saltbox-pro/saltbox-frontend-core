@@ -1,5 +1,6 @@
-import { DatePicker, Select, TimePicker, Typography } from "antd";
+import { Button, DatePicker, Flex, Select, TimePicker, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -33,9 +34,20 @@ export const CollectionHistorySettingsEditor = ({
   onChange,
 }: CollectionHistorySettingsProps) => {
   const { t } = useTranslation();
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const from = dayjs(value.from);
   const to = dayjs(value.to);
   const status = error ? "error" : undefined;
+
+  const selectRecentPeriod = (days: number) => {
+    const end = dayjs().startOf("hour");
+    onChange({
+      ...value,
+      from: end.subtract(days, "day").toISOString(),
+      to: end.toISOString(),
+    });
+    setCalendarOpen(false);
+  };
 
   return (
     <div className={styles.settings}>
@@ -48,13 +60,22 @@ export const CollectionHistorySettingsEditor = ({
           value={[from.startOf("day"), to.startOf("day")]}
           maxDate={dayjs()}
           status={status}
-          presets={[7, 30, 90].map((days) => ({
-            label: t("dashboard.history-last-days", { count: days }),
-            value: () => {
-              const today = dayjs().startOf("day");
-              return [today.subtract(days, "day"), today];
-            },
-          }))}
+          open={calendarOpen}
+          onOpenChange={setCalendarOpen}
+          renderExtraFooter={() => (
+            <Flex wrap="wrap" gap={4}>
+              {[7, 30, 90].map((days) => (
+                <Button
+                  key={days}
+                  size="small"
+                  type="link"
+                  onClick={() => selectRecentPeriod(days)}
+                >
+                  {t("dashboard.history-last-days", { count: days })}
+                </Button>
+              ))}
+            </Flex>
+          )}
           onChange={(dates) => {
             if (dates?.[0] && dates[1]) {
               onChange({

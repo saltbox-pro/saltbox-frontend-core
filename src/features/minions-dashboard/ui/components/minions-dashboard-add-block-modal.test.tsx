@@ -12,7 +12,11 @@ jest.mock("@saltbox/saltbox-frontend-common", () => ({
 }));
 
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
+  useTranslation: () => ({
+    t: (key: string, options?: { count?: number }) =>
+      options?.count === undefined ? key : `${key}-${options.count}`,
+    i18n: { language: "en" },
+  }),
 }));
 
 beforeAll(() => {
@@ -163,6 +167,50 @@ it("selects the start and end in two clicks, then allows editing the time", asyn
       to: to.date(21).minute(30).toISOString(),
     },
   });
+});
+
+it("ends a recent period at the current hour even when the dates already match", async () => {
+  jest.useFakeTimers();
+  try {
+    jest.setSystemTime(new Date(2026, 10, 30, 10, 15));
+    const onSubmit = jest.fn();
+    const to = dayjs().startOf("hour");
+    const from = to.subtract(7, "day");
+    await renderModal({
+      initialCard: {
+        ...card,
+        settings: {
+          ...card.settings,
+          from: from.hour(8).toISOString(),
+          to: to.hour(20).toISOString(),
+        },
+      },
+      onSubmit,
+    });
+
+    const start = document.getElementById("collection-history-period");
+    await act(async () => {
+      start.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      start.focus();
+      start.click();
+    });
+    await clickButton("dashboard.history-last-days-7");
+    expect(
+      document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
+    ).toBeNull();
+    expect(document.getElementById("collection-history-start-time")).toHaveProperty(
+      "value",
+      "10:00"
+    );
+    expect(document.getElementById("collection-history-end-time")).toHaveProperty("value", "10:00");
+    await clickButton("dashboard.save-block");
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "collection-history",
+      settings: { ...card.settings, from: from.toISOString(), to: to.toISOString() },
+    });
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it("prevents submitting a history query exceeding the point limit", async () => {
