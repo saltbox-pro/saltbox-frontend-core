@@ -1,6 +1,5 @@
-import { Button, DatePicker, Flex, Select, TimePicker, Typography } from "antd";
+import { Button, DatePicker, Flex, Select, Space, TimePicker, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -27,6 +26,21 @@ const withTime = (date: Dayjs, time: Dayjs) =>
     .second(time.second())
     .millisecond(time.millisecond());
 
+const hours = Array.from({ length: 24 }, (_, hour) => hour);
+const minutes = Array.from({ length: 60 }, (_, minute) => minute);
+
+const disableFutureTime = (date: Dayjs) => {
+  const now = dayjs();
+  if (!date.isSame(now, "day")) {
+    return {};
+  }
+  return {
+    disabledHours: () => hours.filter((hour) => hour > now.hour()),
+    disabledMinutes: (hour: number) =>
+      hour === now.hour() ? minutes.filter((minute) => minute > now.minute()) : [],
+  };
+};
+
 export const CollectionHistorySettingsEditor = ({
   error,
   timezone,
@@ -34,7 +48,6 @@ export const CollectionHistorySettingsEditor = ({
   onChange,
 }: CollectionHistorySettingsProps) => {
   const { t } = useTranslation();
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const from = dayjs(value.from);
   const to = dayjs(value.to);
   const status = error ? "error" : undefined;
@@ -46,7 +59,6 @@ export const CollectionHistorySettingsEditor = ({
       from: end.subtract(days, "day").toISOString(),
       to: end.toISOString(),
     });
-    setCalendarOpen(false);
   };
 
   return (
@@ -60,22 +72,6 @@ export const CollectionHistorySettingsEditor = ({
           value={[from.startOf("day"), to.startOf("day")]}
           maxDate={dayjs()}
           status={status}
-          open={calendarOpen}
-          onOpenChange={setCalendarOpen}
-          renderExtraFooter={() => (
-            <Flex wrap="wrap" gap={4}>
-              {[7, 30, 90].map((days) => (
-                <Button
-                  key={days}
-                  size="small"
-                  type="link"
-                  onClick={() => selectRecentPeriod(days)}
-                >
-                  {t("dashboard.history-last-days", { count: days })}
-                </Button>
-              ))}
-            </Flex>
-          )}
           onChange={(dates) => {
             if (dates?.[0] && dates[1]) {
               onChange({
@@ -86,6 +82,16 @@ export const CollectionHistorySettingsEditor = ({
             }
           }}
         />
+        <Flex align="center" wrap="wrap" gap={8}>
+          <Typography.Text type="secondary">{t("dashboard.history-recent")}</Typography.Text>
+          <Space.Compact size="small">
+            {[7, 30, 90].map((days) => (
+              <Button key={days} onClick={() => selectRecentPeriod(days)}>
+                {t("dashboard.history-days", { count: days })}
+              </Button>
+            ))}
+          </Space.Compact>
+        </Flex>
         <div className={styles.periodTimes}>
           <div className={styles.periodControl}>
             <label htmlFor="collection-history-start-time">
@@ -97,9 +103,13 @@ export const CollectionHistorySettingsEditor = ({
               format="HH:mm"
               status={status}
               value={from}
+              disabledTime={() => disableFutureTime(from)}
               onChange={(time) => {
                 if (time) {
-                  onChange({ ...value, from: withTime(from, time).toISOString() });
+                  onChange({
+                    ...value,
+                    from: withTime(from, time).startOf("minute").toISOString(),
+                  });
                 }
               }}
             />
@@ -112,9 +122,10 @@ export const CollectionHistorySettingsEditor = ({
               format="HH:mm"
               status={status}
               value={to}
+              disabledTime={() => disableFutureTime(to)}
               onChange={(time) => {
                 if (time) {
-                  onChange({ ...value, to: withTime(to, time).toISOString() });
+                  onChange({ ...value, to: withTime(to, time).startOf("minute").toISOString() });
                 }
               }}
             />

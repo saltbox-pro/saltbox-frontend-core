@@ -28,7 +28,7 @@ export type CollectionHistoryResponse = {
   points: Array<{ timestamp: string; count: number | null }>;
 };
 
-export type HistorySettingsError = "invalid-range" | "too-many-points";
+export type HistorySettingsError = "invalid-range" | "future-range" | "too-many-points";
 
 export const getCollectionHistoryRequestKey = (
   slug: string,
@@ -114,6 +114,10 @@ export const getHistorySettingsError = (
   settings: CollectionHistorySettings,
   userTimezone: string
 ): HistorySettingsError | null => {
+  const now = Date.now();
+  if (Date.parse(settings.from) > now || Date.parse(settings.to) > now) {
+    return "future-range";
+  }
   try {
     getHistoryTimestamps({ ...settings, timezone: userTimezone });
     return null;

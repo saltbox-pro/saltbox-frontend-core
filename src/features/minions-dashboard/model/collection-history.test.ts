@@ -108,7 +108,7 @@ describe("collection history sampling", () => {
       HISTORY_MAX_POINTS
     );
     expect(
-      getHistorySettingsError(query({ from, to: "2027-01-01T00:00:00Z", interval: "hour" }), "UTC")
+      getHistorySettingsError(query({ from, to: "2026-03-01T00:00:00Z", interval: "hour" }), "UTC")
     ).toBe("too-many-points");
   });
 });

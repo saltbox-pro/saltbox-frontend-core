@@ -188,13 +188,7 @@ it("ends a recent period at the current hour even when the dates already match",
       onSubmit,
     });
 
-    const start = document.getElementById("collection-history-period");
-    await act(async () => {
-      start.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-      start.focus();
-      start.click();
-    });
-    await clickButton("dashboard.history-last-days-7");
+    await clickButton("dashboard.history-days-7");
     expect(
       document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
     ).toBeNull();
@@ -213,12 +207,53 @@ it("ends a recent period at the current hour even when the dates already match",
   }
 });
 
+it("disables future hours and minutes today and blocks saving an existing future period", async () => {
+  jest.useFakeTimers();
+  try {
+    jest.setSystemTime(new Date(2026, 10, 30, 10, 15));
+    const onSubmit = jest.fn();
+    await renderModal({
+      initialCard: {
+        ...card,
+        settings: {
+          ...card.settings,
+          from: dayjs().subtract(7, "day").toISOString(),
+          to: dayjs().minute(30).toISOString(),
+        },
+      },
+      onSubmit,
+    });
+
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+      "dashboard.history-future-range"
+    );
+    await clickButton("dashboard.save-block");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    const end = document.getElementById("collection-history-end-time");
+    await act(async () => {
+      end.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      end.focus();
+      end.click();
+    });
+    const cell = (unit: string, value: number) =>
+      document.querySelector(`[data-type="${unit}"] [data-value="${value}"]`);
+    expect(cell("hour", 11).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(true);
+    expect(cell("minute", 16).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(true);
+    expect(cell("minute", 15).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(
+      false
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("prevents submitting a history query exceeding the point limit", async () => {
   const onSubmit = jest.fn();
   await renderModal({
     initialCard: {
       ...card,
-      settings: { ...card.settings, to: "2026-12-01T00:00:00Z", interval: "hour" },
+      settings: { ...card.settings, to: "2026-03-01T00:00:00Z", interval: "hour" },
     },
     onSubmit,
   });
