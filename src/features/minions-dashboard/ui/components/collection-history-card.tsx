@@ -89,9 +89,6 @@ export const CollectionHistoryCard = observer(
       ?.value.replace(/^GMT/, "UTC");
 
     const numberFormat = new Intl.NumberFormat(i18n.language);
-    const copyText = response?.points
-      .map((point) => `${point.timestamp}\t${point.count ?? t("dashboard.history-no-observation")}`)
-      .join("\n");
 
     return (
       <DashboardCardShell
@@ -128,7 +125,6 @@ export const CollectionHistoryCard = observer(
             </div>
           </dl>
         }
-        copyText={hasData ? copyText : undefined}
         loader={store.historyLoad}
         onEdit={onEdit}
         fullscreenContainer={fullscreenContainer}

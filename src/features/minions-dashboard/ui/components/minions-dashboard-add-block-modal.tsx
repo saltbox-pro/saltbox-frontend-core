@@ -182,6 +182,7 @@ export const MinionsDashboardAddBlockModal = ({
     <Modal
       title={t(isEditMode ? "dashboard.edit-block-modal-title" : "dashboard.add-block-modal-title")}
       open={open}
+      maskClosable={false}
       onCancel={onClose}
       footer={
         <Flex justify="end" gap={8}>
