@@ -1,5 +1,5 @@
-import { DatePicker, Select, Typography } from "antd";
-import dayjs from "dayjs";
+import { DatePicker, Select, TimePicker, Typography } from "antd";
+import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -19,6 +19,13 @@ type CollectionHistorySettingsProps = {
   onChange: (value: CollectionHistorySettings) => void;
 };
 
+const withTime = (date: Dayjs, time: Dayjs) =>
+  date
+    .hour(time.hour())
+    .minute(time.minute())
+    .second(time.second())
+    .millisecond(time.millisecond());
+
 export const CollectionHistorySettingsEditor = ({
   error,
   timezone,
@@ -26,6 +33,9 @@ export const CollectionHistorySettingsEditor = ({
   onChange,
 }: CollectionHistorySettingsProps) => {
   const { t } = useTranslation();
+  const from = dayjs(value.from);
+  const to = dayjs(value.to);
+  const status = error ? "error" : undefined;
 
   return (
     <div className={styles.settings}>
@@ -34,22 +44,61 @@ export const CollectionHistorySettingsEditor = ({
         <DatePicker.RangePicker
           id={{ start: "collection-history-period", end: "collection-history-period-end" }}
           allowClear={false}
-          showTime={{ format: "HH:mm" }}
-          format="DD.MM.YYYY HH:mm"
-          value={[dayjs(value.from), dayjs(value.to)]}
+          format="DD.MM.YYYY"
+          value={[from.startOf("day"), to.startOf("day")]}
           maxDate={dayjs()}
-          status={error ? "error" : undefined}
-          className={styles.rangePicker}
+          status={status}
           presets={[7, 30, 90].map((days) => ({
             label: t("dashboard.history-last-days", { count: days }),
-            value: () => [dayjs().subtract(days, "day").startOf("hour"), dayjs().startOf("hour")],
+            value: () => {
+              const today = dayjs().startOf("day");
+              return [today.subtract(days, "day"), today];
+            },
           }))}
           onChange={(dates) => {
             if (dates?.[0] && dates[1]) {
-              onChange({ ...value, from: dates[0].toISOString(), to: dates[1].toISOString() });
+              onChange({
+                ...value,
+                from: withTime(dates[0], from).toISOString(),
+                to: withTime(dates[1], to).toISOString(),
+              });
             }
           }}
         />
+        <div className={styles.periodTimes}>
+          <div className={styles.periodControl}>
+            <label htmlFor="collection-history-start-time">
+              {t("dashboard.history-start-time")}
+            </label>
+            <TimePicker
+              id="collection-history-start-time"
+              allowClear={false}
+              format="HH:mm"
+              status={status}
+              value={from}
+              onChange={(time) => {
+                if (time) {
+                  onChange({ ...value, from: withTime(from, time).toISOString() });
+                }
+              }}
+            />
+          </div>
+          <div className={styles.periodControl}>
+            <label htmlFor="collection-history-end-time">{t("dashboard.history-end-time")}</label>
+            <TimePicker
+              id="collection-history-end-time"
+              allowClear={false}
+              format="HH:mm"
+              status={status}
+              value={to}
+              onChange={(time) => {
+                if (time) {
+                  onChange({ ...value, to: withTime(to, time).toISOString() });
+                }
+              }}
+            />
+          </div>
+        </div>
       </div>
       <div className={styles.intervalControl}>
         <label htmlFor="collection-history-interval">{t("dashboard.history-interval")}</label>

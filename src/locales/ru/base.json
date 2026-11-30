@@ -1103,6 +1103,8 @@
     "history-title": "Количество клиентов во времени",
     "history-description": "История количества клиентов в коллекции с выбранным шагом по времени.",
     "history-period": "Период",
+    "history-start-time": "Время начала",
+    "history-end-time": "Время окончания",
     "history-interval": "Интервал",
     "history-interval-hour": "Час",
     "history-interval-day": "День",

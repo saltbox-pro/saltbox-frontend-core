@@ -1101,6 +1101,8 @@
     "history-title": "Minions over time",
     "history-description": "Collection minion count history sampled at the selected interval.",
     "history-period": "Period",
+    "history-start-time": "Start time",
+    "history-end-time": "End time",
     "history-interval": "Interval",
     "history-interval-hour": "Hour",
     "history-interval-day": "Day",

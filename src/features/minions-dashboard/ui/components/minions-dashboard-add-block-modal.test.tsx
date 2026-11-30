@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import { act, ComponentProps } from "react";
 import { createRoot, Root } from "react-dom/client";
 
@@ -106,6 +107,62 @@ it("restores and saves an existing history period and interval", async () => {
   await renderModal({ initialCard: card, onSubmit });
   await clickButton("dashboard.save-block");
   expect(onSubmit).toHaveBeenCalledWith({ kind: "collection-history", settings: card.settings });
+});
+
+it("selects the start and end in two clicks, then allows editing the time", async () => {
+  const onSubmit = jest.fn();
+  const from = dayjs("2026-01-05T10:00");
+  const to = dayjs("2026-01-23T11:00");
+  await renderModal({
+    initialCard: {
+      ...card,
+      settings: { ...card.settings, from: from.toISOString(), to: to.toISOString() },
+    },
+    onSubmit,
+  });
+
+  const start = document.getElementById("collection-history-period");
+  const end = document.getElementById("collection-history-period-end");
+  const click = (element: HTMLElement, focus = false) => {
+    element.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    if (focus) {
+      element.focus();
+    }
+    element.click();
+  };
+  const dateCell = (date: string) =>
+    document.querySelector<HTMLTableCellElement>(`.ant-picker-cell-in-view[title="${date}"]`);
+
+  await act(async () => click(start, true));
+  expect(document.querySelector(".ant-picker-ok button")).toBeNull();
+  await act(async () => click(dateCell("2026-01-07")));
+  expect(document.activeElement).toBe(end);
+  await act(async () => click(dateCell("2026-01-21")));
+  expect(
+    document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
+  ).toBeNull();
+  expect(start).toHaveProperty("value", "07.01.2026");
+  expect(end).toHaveProperty("value", "21.01.2026");
+
+  const endTime = document.getElementById("collection-history-end-time");
+  expect(endTime).toHaveProperty("value", "11:00");
+  await act(async () => click(endTime, true));
+  await act(async () => click(document.querySelector('[data-type="minute"] [data-value="30"]')));
+  await act(async () => click(document.querySelector(".ant-picker-ok button")));
+
+  const saveButton = Array.from(document.querySelectorAll("button")).find(
+    (item) => item.textContent === "dashboard.save-block"
+  );
+  await act(async () => click(saveButton, true));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  expect(onSubmit).toHaveBeenCalledWith({
+    kind: "collection-history",
+    settings: {
+      ...card.settings,
+      from: from.date(7).toISOString(),
+      to: to.date(21).minute(30).toISOString(),
+    },
+  });
 });
 
 it("prevents submitting a history query exceeding the point limit", async () => {
