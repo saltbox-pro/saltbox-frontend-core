@@ -46,6 +46,23 @@
     "minion-id-not-specified": "Unable to determine Minion ID",
     "dashboard": "Dashboard",
     "minion-collections": "Minion collections",
+    "policies": {
+      "empty": "No applicable policies for this minion",
+      "policies-count": "Policies: {{count}}",
+      "condition-any": "After parent finishes with any result",
+      "condition-only-success": "Only after parent succeeds",
+      "condition-only-failed": "Only after parent fails",
+      "execution-order": "Execution order",
+      "collections": "Collections",
+      "refresh": "Refresh policies",
+      "view-layers": "By layers",
+      "view-flat": "Flat list",
+      "level-label": "Level {{level}}",
+      "table-policy": "Policy",
+      "table-collection": "Collection",
+      "table-status": "Status",
+      "table-weight": "Weight"
+    },
     "grains": "Grains",
     "pillars": "Minion Data",
     "extra-data": {

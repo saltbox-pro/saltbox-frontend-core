@@ -7,14 +7,24 @@ import styles from "./collection-minions-count-tag.module.css";
 type CollectionMinionsCountTagProps = {
   count: number;
   className?: string;
+  label?: string;
 };
 
-export function CollectionMinionsCountTag({ count, className }: CollectionMinionsCountTagProps) {
+export function CollectionMinionsCountTag({
+  count,
+  className,
+  label,
+}: CollectionMinionsCountTagProps) {
   const { t } = useTranslation();
-  const label = t("collection.clients-count", { count });
+  const resolvedLabel = label ?? t("collection.clients-count", { count });
 
   return (
-    <Tag bordered className={clsx(styles.tag, className)} title={label} aria-label={label}>
+    <Tag
+      bordered
+      className={clsx(styles.tag, className)}
+      title={resolvedLabel}
+      aria-label={resolvedLabel}
+    >
       {count}
     </Tag>
   );

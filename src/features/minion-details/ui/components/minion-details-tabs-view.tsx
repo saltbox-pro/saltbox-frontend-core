@@ -8,11 +8,13 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Parcel from "single-spa-react/parcel";
 
+import { MinionPoliciesStore, MinionPoliciesTab } from "saltbox-core/features/minion-policies";
 import { isMinionNeverActive } from "saltbox-core/shared/helpers/minion-activity";
 import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 import { appStore, i18nStore } from "saltbox-core/store";
 
 import { buildToolkitSlug } from "../../helpers/build-toolkit-slug";
+import { useOnMinionDataRefreshed } from "../../hooks/use-on-minion-data-refreshed";
 import {
   getMinionDetailsTabKeys,
   isMinionDetailsTabDisabled,
@@ -51,9 +53,16 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   const pluginTabs = useMemo(() => rawPluginTabs ?? [], [rawPluginTabs]);
   const parentDrawer = useParentDrawerBridge();
   const pluginKeys = useMemo(() => pluginTabs.map((plugin) => plugin.key), [pluginTabs]);
+  const policiesStore = useMemo(() => new MinionPoliciesStore(), [minion?.id]);
 
   const availableTabKeys = useMemo(() => getMinionDetailsTabKeys(isInDrawer), [isInDrawer]);
   const isNeverActive = isMinionNeverActive(minion);
+
+  useOnMinionDataRefreshed(minion?.minion_id, () => {
+    if (tabKey === "policies" && minion?.id) {
+      policiesStore.reloadIfLoaded(minion.id);
+    }
+  });
 
   const handleTabChange = useCallback(
     (key: string) => {
@@ -61,6 +70,10 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     },
     [isInDrawer, onTabChange, pluginKeys]
   );
+
+  const handleOpenPoliciesTab = useCallback(() => {
+    onTabChange("policies");
+  }, [onTabChange]);
 
   const handleTabChangeRef = useRef(handleTabChange);
   useLayoutEffect(() => {
@@ -106,6 +119,19 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
             isMinionLoading={isMinionLoading}
             isInDrawer={isInDrawer}
             onFilterButton={onFilterButton}
+            onOpenPoliciesTab={handleOpenPoliciesTab}
+          />
+        ),
+      },
+      policies: {
+        key: "policies",
+        label: t("minions.tab-policies"),
+        children: !!minion?.id && tabKey === "policies" && (
+          <MinionPoliciesTab
+            key={minion.id}
+            minion={minion}
+            store={policiesStore}
+            isInDrawer={isInDrawer}
           />
         ),
       },
@@ -192,6 +218,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   }, [
     availableTabKeys,
     collectionSlug,
+    handleOpenPoliciesTab,
     handleParcelTabChange,
     isFullView,
     isMinionRefreshing,
@@ -202,6 +229,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     onFilterButton,
     parentDrawer,
     pluginTabs,
+    policiesStore,
     t,
     tabKey,
   ]);

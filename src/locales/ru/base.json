@@ -46,6 +46,23 @@
     "minion-id-not-specified": "Не удалось определить ID клиента",
     "dashboard": "Панель управления",
     "minion-collections": "Коллекции клиента",
+    "policies": {
+      "empty": "Нет применимых политик для этого клиента",
+      "policies-count": "Политик: {{count}}",
+      "condition-any": "После любого завершения родителя",
+      "condition-only-success": "Только при успехе родителя",
+      "condition-only-failed": "Только при ошибке родителя",
+      "execution-order": "Порядок выполнения",
+      "collections": "Коллекции",
+      "refresh": "Обновить политики",
+      "view-layers": "По слоям",
+      "view-flat": "Плоский список",
+      "level-label": "Уровень {{level}}",
+      "table-policy": "Политика",
+      "table-collection": "Коллекция",
+      "table-status": "Статус",
+      "table-weight": "Вес"
+    },
     "grains": "Данные grains",
     "pillars": "Данные клиента",
     "extra-data": {

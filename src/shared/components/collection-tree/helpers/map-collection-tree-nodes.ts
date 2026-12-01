@@ -17,6 +17,7 @@ function mapCollectionTreeNode(node: CollectionTreeNodeSchema): CollectionTreeAn
     description: node.description,
     minionsCount: node.minions_count ?? 0,
     isAvailable: node.is_available,
+    isMember: node.is_member,
     children: node.children?.length ? node.children.map(mapCollectionTreeNode) : undefined,
   };
 }
