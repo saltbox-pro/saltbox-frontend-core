@@ -11,6 +11,7 @@ export const JobsQueryBuilder = observer(
     jobsStore?: JobsStore;
     onSearchButtonClick?: () => void;
     onResetButtonClick?: () => void;
+    searchLoading: boolean;
     isFilterButton?: boolean;
     onFilterButtonApplied?: () => void;
   }) => {
@@ -25,6 +26,7 @@ export const JobsQueryBuilder = observer(
         filterStore={props.filterStore}
         onSearchButtonClick={props.onSearchButtonClick}
         onResetButtonClick={props.onResetButtonClick}
+        searchLoading={props.searchLoading}
         isFilterButton={props.isFilterButton}
         controlElements={{
           valueEditor: CoreJobValueEditor(props.jobsStore),

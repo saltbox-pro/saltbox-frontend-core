@@ -278,7 +278,11 @@ const MinionsPage = observer(() => {
               fieldOptions={dashboardFieldOptions}
               filterControls={
                 showMinionsFilters && (
-                  <MinionsQueryBuilder slug={slug} filterStore={minionFilterStore} />
+                  <MinionsQueryBuilder
+                    slug={slug}
+                    filterStore={minionFilterStore}
+                    searchLoading={false}
+                  />
                 )
               }
               onEditCard={editDashboardCard}
@@ -303,6 +307,7 @@ const MinionsPage = observer(() => {
                   slug={slug}
                   filterStore={minionFilterStore}
                   onSearch={goToClientList}
+                  searchLoading={false}
                 />
               ) : null
             }

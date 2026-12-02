@@ -2220,10 +2220,10 @@
   resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-eb290e072eb7426b04e94e32eea249e6c0ec2e98.tgz#083c7d26556fd31bbd89e050be7d96b8c5618920"
   integrity sha1-CDx9JlVv0xu9ieBQvn2WuMVhiSA=
 
-"@saltbox/saltbox-frontend-common@^0.8.5":
-  version "0.8.5"
-  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.5.tgz#5e82061f7a485997487903fb72f4d1925241c1f3"
-  integrity sha1-XoIGH3pIWZdIeQP7cvTRklJBwfM=
+"@saltbox/saltbox-frontend-common@^0.8.6":
+  version "0.8.6"
+  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.6.tgz#f6f285555428c3c52f45fbfc5a18d030a17499ec"
+  integrity sha1-9vKFVVQow8UvRfv8WhjQMKF0mew=
   dependencies:
     "@material-symbols-svg/metadata" "^0.14.0"
     "@material-symbols/font-300" "^0.47.6"

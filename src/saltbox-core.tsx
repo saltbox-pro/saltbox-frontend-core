@@ -5,7 +5,6 @@ import {
   createUserSettingsTransport,
   initUserSettings,
   withParcelBoundary,
-  type AuthStoreWithAccessToken,
 } from "@saltbox/saltbox-frontend-common";
 import { autorun, runInAction } from "mobx";
 import { observer } from "mobx-react";
@@ -251,9 +250,7 @@ export const saltboxModule = {
   init: async (authStore, services, localeStore, pluginsStore, menuLayout) => {
     appStore.init(authStore, pluginsStore);
     disposeWebSocketAccessTokenSync?.();
-    disposeWebSocketAccessTokenSync = bindWebSocketAccessTokenSync(
-      authStore as AuthStoreWithAccessToken
-    );
+    disposeWebSocketAccessTokenSync = bindWebSocketAccessTokenSync(authStore);
     runInAction(() => {
       for (const service of services) {
         envStore.services.set(service.service_name, service.env);
@@ -261,13 +258,10 @@ export const saltboxModule = {
     });
     await initUserSettings(createUserSettingsTransport(() => apiGatewayStore.userSettingsApi));
     disposeLanguageSettingsSync?.();
-    disposeLanguageSettingsSync = bindLanguageSettings(
-      authStore as AuthStoreWithAccessToken,
-      localeStore
-    );
+    disposeLanguageSettingsSync = bindLanguageSettings(authStore, localeStore);
     disposeSidebarSettingsSync?.();
     disposeSidebarSettingsSync = menuLayout
-      ? bindSidebarSettings(authStore as AuthStoreWithAccessToken, menuLayout)
+      ? bindSidebarSettings(authStore, menuLayout)
       : undefined;
     autorun(() => {
       i18nStore.setLanguage(localeStore.currentLocale);

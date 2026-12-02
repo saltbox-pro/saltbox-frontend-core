@@ -357,6 +357,7 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
       jobStore={jobStore}
       onSearchButtonClick={handleJobReturnsFilterSearch}
       onResetButtonClick={handleJobReturnsFilterReset}
+      searchLoading={jobStore.isJobReturnsLoading}
     />
   ) : null;
 

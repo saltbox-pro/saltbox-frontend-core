@@ -21,11 +21,7 @@ import { type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import {
-  buildMinionDetailsPagePath,
-  type OnFilterButtonHandler,
-  type OnFilterButtonParams,
-} from "saltbox-core/features/minion-details";
+import { buildMinionDetailsPagePath } from "saltbox-core/features/minion-details";
 import { MinionLastActivityCell } from "saltbox-core/shared/components/minion-last-activity";
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
 import {
@@ -33,11 +29,9 @@ import {
   isMinionNeverActive,
 } from "saltbox-core/shared/helpers/minion-activity";
 import type { MinionFilterStore, MinionsStore } from "saltbox-core/store";
-import {
-  MinionDetailsDrawer,
-  type MinionDetailsDrawerOpenParams,
-} from "saltbox-core/widgets/minion-details-drawer";
+import { type MinionDetailsDrawerOpenParams } from "saltbox-core/widgets/minion-details-drawer";
 
+import { MinionDetailsDrawerWithFilter } from "./minion-details-drawer-with-filter";
 import styles from "./minions-table-with-details-drawer.module.css";
 
 const MinionsTable = FastTable.Paginated<MinionShortSchema>;
@@ -81,7 +75,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
   const isDrawerOpenedRef = useRef(drawer.isOpened);
   isDrawerOpenedRef.current = drawer.isOpened;
 
-  const { filterSchema, filtersRevision } = filterStore;
+  const { filterSchema } = filterStore;
 
   const getFieldOptions = useMemo(() => {
     const fieldOptionsCache = new Map<string, FilterFieldOptions>();
@@ -254,20 +248,6 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
     [createFilterAction, enableRowSelection, slug, t]
   );
 
-  // filtersRevision в deps: потребители drawer мемоизируют по identity onFilterButton
-  const drawerFilterButton = useMemo(() => {
-    const apply = ((params: OnFilterButtonParams) => {
-      applyFilter(params.name, params.value);
-    }) as OnFilterButtonHandler;
-
-    apply.canApply = (field: string, value: unknown) =>
-      canApplyFilterByValue(filterStore, field, value, getFieldOptions(field));
-    apply.isActive = (field: string, value: unknown) =>
-      hasFilterByValue(filterStore, field, value, getFieldOptions(field));
-
-    return apply;
-  }, [applyFilter, filterStore, filtersRevision, getFieldOptions]);
-
   const handleRowClick = useCallback(
     (minion: MinionShortSchema) => {
       drawer.toggle({
@@ -309,9 +289,12 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         />
       </FastTable.Provider>
 
-      <MinionDetailsDrawer
+      <MinionDetailsDrawerWithFilter
         drawer={drawer}
-        onFilterButton={canFilterByValue ? drawerFilterButton : undefined}
+        filterStore={filterStore}
+        canFilterByValue={canFilterByValue}
+        applyFilter={applyFilter}
+        getFieldOptions={getFieldOptions}
       />
     </>
   );

@@ -5,7 +5,7 @@ import {
   SelectedItemsCounter,
 } from "@saltbox/saltbox-frontend-common";
 import { RowSelectionState } from "@tanstack/react-table";
-import { Flex, message, Spin, theme } from "antd";
+import { Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -147,14 +147,13 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
       {contextHolder}
       <Flex vertical className={styles.tabWrapper}>
         {props.showFilter && (
-          <Spin spinning={minionsStore.isLoading}>
-            <MinionsQueryBuilder
-              slug={props.slug}
-              filterStore={props.filterStore}
-              onSearch={handleFilterSearch}
-              onReset={handleFilterReset}
-            />
-          </Spin>
+          <MinionsQueryBuilder
+            slug={props.slug}
+            filterStore={props.filterStore}
+            onSearch={handleFilterSearch}
+            onReset={handleFilterReset}
+            searchLoading={minionsStore.isLoading}
+          />
         )}
 
         <MinionsTableWithDetailsDrawer

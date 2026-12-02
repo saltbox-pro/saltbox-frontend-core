@@ -20,7 +20,7 @@ function hasPredefinedFieldOptions(fieldData: ValueEditorProps["fieldData"]): bo
 type CoreJobValueEditorInnerProps = ValueEditorProps & { jobsStore?: JobsStore };
 
 const getOptionsFromJobsStore = (jobsStore?: JobsStore): GetOptionsCallback => {
-  return (field, value, setOptions) => {
+  return ({ field, value }, setOptions) => {
     if (!jobsStore?.jobs?.length) {
       setOptions([]);
       return;

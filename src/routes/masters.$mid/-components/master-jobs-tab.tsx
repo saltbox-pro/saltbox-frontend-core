@@ -34,6 +34,7 @@ export const MasterJobsTab = observer(function MasterJobsTab({ masterId }: Maste
         jobsStore={jobsStore}
         onSearchButtonClick={handleSearchButtonClick}
         onResetButtonClick={handleResetButtonClick}
+        searchLoading={jobsStore.isJobsLoading}
         isFilterButton={isFilterButtonClick}
         onFilterButtonApplied={handleFilterButtonApplied}
       />

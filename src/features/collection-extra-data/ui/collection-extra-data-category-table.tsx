@@ -80,7 +80,7 @@ export const CollectionExtraDataCategoryTable = observer(function CollectionExtr
     return collectCollectionExtraDataFieldNamesFromRecords(store.records);
   }, [declaredFields, store.records]);
 
-  const { filterSchema, filtersRevision } = filterStore;
+  const { filterSchema } = filterStore;
 
   const columns = useMemo(() => {
     const columnWidth = getEqualExtraDataColumnWidth(fields.length);
@@ -123,7 +123,7 @@ export const CollectionExtraDataCategoryTable = observer(function CollectionExtr
         },
       });
     });
-  }, [fields, filterStore, filterSchema, filtersRevision, onFilterAdded, category]);
+  }, [fields, filterStore, filterSchema, onFilterAdded, category]);
 
   const emptyMessage =
     store.recordsLoad.status === "success"

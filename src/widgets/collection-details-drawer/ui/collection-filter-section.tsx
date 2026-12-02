@@ -16,10 +16,11 @@ interface CollectionFilterSectionProps {
   filterStore: MinionFilterStore;
   parentSlug: string;
   onFiltersApplied: () => void;
+  searchLoading: boolean;
 }
 
 export const CollectionFilterSection = observer(
-  ({ filterStore, parentSlug, onFiltersApplied }: CollectionFilterSectionProps) => {
+  ({ filterStore, parentSlug, onFiltersApplied, searchLoading }: CollectionFilterSectionProps) => {
     const { t } = useTranslation();
     const [categoriesStore] = useState(
       () => new ExtraDataCategoriesStore({ pageSize: EXTRA_DATA_CATEGORIES_PAGE_SIZE })
@@ -46,6 +47,7 @@ export const CollectionFilterSection = observer(
               filterStore={filterStore}
               onSearch={onFiltersApplied}
               onReset={onFiltersApplied}
+              searchLoading={searchLoading}
             />
           </ExtraDataCategoriesContext.Provider>
         </ErrorZone>

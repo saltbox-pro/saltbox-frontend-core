@@ -86,6 +86,7 @@ export const MinionPillarsTab = observer(function MinionPillarsTab({
       filterStore={filterStore}
       onSearchButtonClick={handlePillarsFilterSearch}
       onResetButtonClick={handlePillarsFilterReset}
+      searchLoading={pillarsStore.isLoading}
     />
   ) : null;
 
