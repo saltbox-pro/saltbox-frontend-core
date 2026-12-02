@@ -6,6 +6,7 @@ import { CONFIRM_MODAL_WIDTH } from "saltbox-core/shared/constants/confirm-modal
 
 export function useChangeCategoryConfirm() {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const openConfirm = useCallback(
@@ -16,11 +17,11 @@ export function useChangeCategoryConfirm() {
         icon: null,
         width: CONFIRM_MODAL_WIDTH,
         okText: t("minions.extra-data.item-form.change-category.ok"),
-        cancelText: t("common.cancel"),
+        cancelText: tCommon("actions.cancel"),
         onOk: onConfirm,
       });
     },
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   return { openConfirm, modalContextHolder };

@@ -25,6 +25,7 @@ export function useDeleteExtraDataItemConfirm({
   onDeleted,
 }: UseDeleteExtraDataItemConfirmParams) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const openConfirm = useCallback(
@@ -55,13 +56,13 @@ export function useDeleteExtraDataItemConfirm({
         ),
         icon: null,
         width: CONFIRM_MODAL_WIDTH,
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         onOk: deleteItem,
       });
     },
-    [category, fields, i18n.language, minionId, modalApi, onDeleted, t]
+    [category, fields, i18n.language, minionId, modalApi, onDeleted, t, tCommon]
   );
 
   return { openConfirm, modalContextHolder };

@@ -24,6 +24,8 @@ export function ExtraDataCategoryFieldFormFields({
   isDuplicateName,
 }: ExtraDataCategoryFieldFormFieldsProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const typeOptions = useExtraDataCategoryFieldTypeOptions();
   const namePath = listFieldName === undefined ? "name" : [listFieldName, "name"];
   const typePath = listFieldName === undefined ? "type" : [listFieldName, "type"];
@@ -51,7 +53,7 @@ export function ExtraDataCategoryFieldFormFields({
         <Select
           options={typeOptions}
           optionFilterProp="label"
-          notFoundContent={t("common.no-data")}
+          notFoundContent={tCommon("no-data")}
           placeholder={t("extra-data-categories.field-form.field-type-placeholder")}
           getPopupContainer={getParentPopupContainer}
         />

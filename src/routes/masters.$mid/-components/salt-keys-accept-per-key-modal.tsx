@@ -19,6 +19,7 @@ export function SaltKeysAcceptPerKeyModal({
   onClose,
 }: SaltKeysAcceptPerKeyModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [toReplace, setToReplace] = useState<SaltKeyMinion[]>([]);
 
@@ -62,7 +63,7 @@ export function SaltKeysAcceptPerKeyModal({
           loading={isSending}
           onClick={() => handleDecision(true)}
         >
-          {t("master.accept-conflict-per-key-replace")}
+          {tCommon("actions.replace")}
         </Button>,
       ]}
     >

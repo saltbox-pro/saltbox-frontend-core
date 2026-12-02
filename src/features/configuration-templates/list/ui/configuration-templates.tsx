@@ -31,6 +31,7 @@ type AddSourceModal = "local" | "git" | "archive" | null;
 
 export const ConfigurationTemplates = observer(() => {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [messageApi, contextHolder] = message.useMessage();
 
   const [store] = useState(() => new ConfigurationTemplatesStore());
@@ -153,7 +154,7 @@ export const ConfigurationTemplates = observer(() => {
               loading={isRefreshingList}
               onClick={handleLoadSources}
               disabled={store.isLoading || store.isCheckingExternal || store.isCheckingMounted}
-              title={t("configuration-templates.actions.refresh")}
+              title={tCommon("actions.refresh")}
             />
 
             <SettingsDropdown menu={{ items: settingsMenuItems }} />

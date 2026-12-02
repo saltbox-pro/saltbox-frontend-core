@@ -91,6 +91,7 @@ const TabNameEditor = ({
 
 export const DashboardTabs = observer(() => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [nameError, setNameError] = useState<TabNameError | null>(null);
@@ -158,7 +159,7 @@ export const DashboardTabs = observer(() => {
       content: t("dashboard.delete-global-tab-confirm-description"),
       okButtonProps: { danger: true },
       okText: t("dashboard.delete-tab"),
-      cancelText: t("common.cancel"),
+      cancelText: tCommon("actions.cancel"),
       onOk: () => dashboardStore.removeTab(tab.id),
     });
   };

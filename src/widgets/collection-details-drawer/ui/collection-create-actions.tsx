@@ -16,18 +16,19 @@ export function CollectionCreateActions({
   onReset,
   onCreate,
 }: CollectionCreateActionsProps) {
-  const { t } = useTranslation();
-  const noChangesTooltip = t("common.no-changes-to-save");
+  const { t: tCommon } = useTranslation("common");
+
+  const noChangesTooltip = tCommon("no-changes-to-save");
 
   return (
     <Flex gap="small">
       <ActionButtonWithTooltip disabled={!hasUnsavedChanges} title={noChangesTooltip}>
         <Button onClick={onReset} disabled={!hasUnsavedChanges || isCreating}>
-          {t("common.reset")}
+          {tCommon("actions.reset")}
         </Button>
       </ActionButtonWithTooltip>
       <Button type="primary" onClick={onCreate} loading={isCreating}>
-        {t("collection-create-modal.create")}
+        {tCommon("actions.create")}
       </Button>
     </Flex>
   );

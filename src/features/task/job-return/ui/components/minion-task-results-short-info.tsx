@@ -34,14 +34,15 @@ export function MinionTaskResultsShortInfo({
   onRestartFailedMinion,
 }: MinionTaskResultsShortInfoProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const items = useMemo<InfoDescriptionsProps["items"]>(
     () => [
       {
-        label: t("task.minions.table-status"),
+        label: tCommon("fields.status"),
         children: (
           <Flex className={styles.status} align="center" gap="small">
-            <MinionTaskStatus status={status} />
+            <MinionTaskStatus status={status} showIcon />
 
             {status === TaskMinionStatus.Failed && (
               <MinionTaskRestartFailedButton
@@ -70,7 +71,7 @@ export function MinionTaskResultsShortInfo({
         ),
       },
     ],
-    [finishedDt, minionId, minionInnerId, onRestartFailedMinion, startLastDt, status, t]
+    [finishedDt, minionId, minionInnerId, onRestartFailedMinion, startLastDt, status, t, tCommon]
   );
 
   return <InfoDescriptions title={t("task.minion.results")} items={items} />;

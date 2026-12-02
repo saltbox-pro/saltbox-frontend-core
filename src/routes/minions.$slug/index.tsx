@@ -1,6 +1,7 @@
 import { EditOutlined, SaveOutlined } from "@ant-design/icons";
 import { TaskType } from "@saltbox/saltbox-core-api-client";
 import {
+  EMPTY_VALUE,
   ErrorZone,
   FilterToggleButton,
   generateIdsForQuery,
@@ -88,6 +89,7 @@ const createMinionFilterStore = () => {
 
 const MinionsPage = observer(() => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -190,7 +192,7 @@ const MinionsPage = observer(() => {
   const collectionMenuItems = [
     {
       key: "edit",
-      label: t("minions.edit"),
+      label: tCommon("actions.edit"),
       icon: <EditOutlined />,
       onClick: handleEditCollection,
       disabled: slug === "root",
@@ -207,15 +209,6 @@ const MinionsPage = observer(() => {
           ? t("minions.add-filters-to-save")
           : undefined,
     },
-    // {
-    //   key: "delete",
-    //   label: t("minions.delete"),
-    //   icon: <DeleteOutlined />,
-    //   onClick: handleDeleteCollection,
-    //   danger: true,
-    //   disabled: slug === "root",
-    //   title: slug === "root" ? t("minions.root-collection-cannot-delete") : undefined,
-    // },
   ];
 
   useDashboardCollection(slug);
@@ -392,7 +385,7 @@ const MinionsPage = observer(() => {
   return (
     <>
       <PageHeader
-        title={`${t("minions.title")} ${collectionStore.collection?.title}`}
+        title={`${t("minions.title")} ${collectionStore.collection?.title ?? EMPTY_VALUE}`}
         titleExtra={
           collectionStore.collection ? (
             <CollectionMinionsCountTag count={collectionStore.collection.minions_count ?? 0} />
@@ -483,8 +476,8 @@ const MinionsPage = observer(() => {
           navigate(`/core/minions/${parentSlug}`);
         }}
         onCancel={() => setIsDeleteModalOpen(false)}
-        okText={t("common.delete")}
-        cancelText={t("common.cancel")}
+        okText={tCommon("actions.delete")}
+        cancelText={tCommon("actions.cancel")}
         okButtonProps={{ danger: true }}
       >
         <p>

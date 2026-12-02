@@ -64,6 +64,8 @@ const FieldDashboardCard = observer(
     fullscreenContainer,
   }: Omit<MinionDashboardCardProps, "card"> & { card: DashboardFieldCardConfig }) => {
     const { t } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
+
     const isFullScreen = dashboardStore.fullScreenCardId === card.id;
     const [dashboardCardStore] = useState(() => new DashboardCardStore());
     const [isLayoutTransitioning, setIsLayoutTransitioning] = useState(false);
@@ -83,7 +85,7 @@ const FieldDashboardCard = observer(
 
     const emptyLabel = t("dashboard.empty-name");
     const fieldTitle = getDashboardCardTitle(t, card, fieldOptions);
-    const booleanLabels: BooleanLabels = { yes: t("common.yes"), no: t("common.no") };
+    const booleanLabels: BooleanLabels = { yes: tCommon("actions.yes"), no: tCommon("actions.no") };
     const isFilterable = !(card.extraCategory && card.fieldType === "date");
 
     useEffect(() => {
@@ -142,7 +144,7 @@ const FieldDashboardCard = observer(
           <Empty
             className={styles.dashboardEmptyState}
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={t("common.no-data")}
+            description={tCommon("no-data")}
           />
         );
       }

@@ -30,6 +30,7 @@ export const ExtraDataCategoriesTable = observer(function ExtraDataCategoriesTab
   store,
 }: ExtraDataCategoriesTableProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const closeGuardRef = useRef<DrawerCloseGuard | null>(null);
 
@@ -87,17 +88,17 @@ export const ExtraDataCategoriesTable = observer(function ExtraDataCategoriesTab
         meta: { minWidth: 100, width: "9%" },
       }),
       columnHelper.accessor("created", {
-        header: t("extra-data-categories.attributes.created"),
+        header: tCommon("fields.created"),
         cell: (info) => formatTimeByUserTZ(info.getValue()),
         meta: { minWidth: 170, width: "14%" },
       }),
       columnHelper.accessor("modified", {
-        header: t("extra-data-categories.attributes.modified"),
+        header: tCommon("fields.modified"),
         cell: (info) => formatTimeByUserTZ(info.getValue()),
         meta: { minWidth: 170, width: "14%" },
       }),
     ],
-    [t]
+    [t, tCommon]
   );
 
   return (

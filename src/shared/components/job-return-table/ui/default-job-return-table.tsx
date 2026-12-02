@@ -92,6 +92,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
     toolbar,
   }) => {
     const { t } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
     const [isTableInfoAlertVisible, setIsTableInfoAlertVisible] = useState(true);
 
     const drawer = useInfoDrawer<MinionDetailsDrawerOpenParams, string, HTMLTableSectionElement>({
@@ -126,7 +127,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
       () => [
         createExpanderColumn<JobReturnModel>(),
         columnHelper.accessor("id", {
-          header: t("task.job-returns-table.table-mid"),
+          header: tCommon("fields.minion-id"),
           cell: (data) => {
             return data.row.original.minion_id;
           },
@@ -146,23 +147,16 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
         }),
         columnHelper.accessor("status", {
           id: "status",
-          header: t("task.job-returns-table.table-status"),
+          header: tCommon("fields.status"),
           cell: (data) => (
             <JobReturnStatusBadge status={data.getValue()} retcode={data.row.original.retcode} />
           ),
-          meta: { width: 140 },
+          meta: { width: 220 },
         }),
         columnHelper.accessor("retcode", {
           id: "retcode",
           header: t("task.job-returns-table.table-return-code"),
           meta: { width: 150 },
-        }),
-        columnHelper.accessor("stamp", {
-          header: t("task.job-returns-table.table-execution-time"),
-          cell: (data) => (
-            <JobReturnExecutionTime stamp={data.getValue()} status={data.row.original.status} />
-          ),
-          meta: { width: "15%", minWidth: 170 },
         }),
         columnHelper.accessor("duration_ms", {
           header: t("task.job-returns-table.table-execution-duration"),
@@ -176,6 +170,13 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
             );
           },
           meta: { width: "18%" },
+        }),
+        columnHelper.accessor("stamp", {
+          header: t("task.job-returns-table.table-execution-time"),
+          cell: (data) => (
+            <JobReturnExecutionTime stamp={data.getValue()} status={data.row.original.status} />
+          ),
+          meta: { width: "15%", minWidth: 170 },
         }),
         columnHelper.display({
           id: "ttl",
@@ -199,7 +200,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
           meta: { width: 200 },
         }),
       ],
-      [handleMinionTtlSubmit, jobReturns, jobStore.job?.ttl, t]
+      [handleMinionTtlSubmit, jobReturns, jobStore.job?.ttl, t, tCommon]
     );
 
     const handleRowClick = useCallback(

@@ -6,6 +6,7 @@ import { CONFIRM_MODAL_WIDTH } from "saltbox-core/shared/constants/confirm-modal
 
 export function useDeleteExtraDataCategoryFieldConfirm() {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const openConfirm = useCallback(
@@ -15,14 +16,14 @@ export function useDeleteExtraDataCategoryFieldConfirm() {
         content: t("extra-data-categories.delete-field.modal-text", { name: fieldName }),
         icon: null,
         width: CONFIRM_MODAL_WIDTH,
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         styles: { body: { whiteSpace: "pre-line" } },
         onOk: onConfirm,
       });
     },
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   return { openConfirm, modalContextHolder };

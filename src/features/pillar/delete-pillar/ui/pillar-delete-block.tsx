@@ -13,7 +13,7 @@ export interface PillarDeleteBlockProps {
 }
 
 export function PillarDeleteBlock({ pillarId, pillarName, onDeleted }: PillarDeleteBlockProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const deleteState = useDeletePillar({ pillarId, pillarName, onDeleted });
 
@@ -26,7 +26,7 @@ export function PillarDeleteBlock({ pillarId, pillarName, onDeleted }: PillarDel
           onClick={deleteState.openModal}
           disabled={!pillarId}
         >
-          {t("common.delete")}
+          {tCommon("actions.delete")}
         </Button>
       </Flex>
 

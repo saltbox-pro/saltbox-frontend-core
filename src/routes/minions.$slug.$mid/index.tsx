@@ -1,4 +1,4 @@
-import { ErrorZone, PageHeader } from "@saltbox/saltbox-frontend-common";
+import { EMPTY_VALUE, ErrorZone, PageHeader } from "@saltbox/saltbox-frontend-common";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,7 +28,9 @@ const MinionPage = observer(() => {
 
   return (
     <>
-      <PageHeader title={`${t("minions.minion")} ${minionStore.minion?.minion_id}`} />
+      <PageHeader
+        title={`${t("minions.minion")} ${minionStore.minion?.minion_id ?? EMPTY_VALUE}`}
+      />
 
       <ErrorZone
         level="page"

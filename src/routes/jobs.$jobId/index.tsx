@@ -287,7 +287,7 @@ const JobPage = observer(() => {
   return (
     <>
       {contextHolder}
-      <PageHeader title={t("jobs.job-title", { jobId: jobStore.job?.jid ?? "" })} />
+      <PageHeader title={t("jobs.job-title", { jobId: jobStore.job?.jid ?? EMPTY_VALUE })} />
 
       <ErrorZone
         level="page"
@@ -330,7 +330,7 @@ const JobPage = observer(() => {
                 onAfterConfigureClose={handleRepeatConfigureClose}
               />
 
-              <span className={styles.jobDetailLabel}>{t("jobs.table-master")}:</span>
+              <span className={styles.jobDetailLabel}>{tCommon("fields.master")}:</span>
               <span className={styles.jobDetailValue}>
                 {jobStore.job?.salt_master ?? <Skeleton.Input size="small" />}
               </span>
@@ -400,14 +400,14 @@ const JobPage = observer(() => {
             </div>
 
             <div className={styles.jobDetailItem}>
-              <span className={styles.jobDetailLabel}>{t("jobs.table-user")}:</span>
+              <span className={styles.jobDetailLabel}>{tCommon("fields.author")}:</span>
               <span className={styles.jobDetailValue}>
                 {jobStore.job?.user?.name ?? <Skeleton.Input size="small" />}
               </span>
             </div>
 
             <div className={styles.jobDetailItem}>
-              <span className={styles.jobDetailLabel}>{t("jobs.job-created-at")}:</span>
+              <span className={styles.jobDetailLabel}>{tCommon("fields.created")}:</span>
               <span className={styles.jobDetailValue}>
                 {jobStore.job?.created ? (
                   formatTimeByUserTZ(jobStore.job.created)

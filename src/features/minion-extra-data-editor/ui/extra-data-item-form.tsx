@@ -43,6 +43,8 @@ export function ExtraDataItemForm({
   onCategoryCreated,
 }: ExtraDataItemFormProps) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [form] = Form.useForm<ExtraDataItemFormValues>();
   const [isEmptyError, setIsEmptyError] = useState(false);
   const [isCreateCategoryOpen, setIsCreateCategoryOpen] = useState(false);
@@ -197,7 +199,7 @@ export function ExtraDataItemForm({
 
         <Flex justify="end" gap="small">
           <Button onClick={onClose} disabled={submission.isSubmitting}>
-            {t("common.cancel")}
+            {tCommon("actions.cancel")}
           </Button>
           <Button
             type="primary"
@@ -205,7 +207,7 @@ export function ExtraDataItemForm({
             loading={submission.isSubmitting}
             disabled={!category || fields.length === 0}
           >
-            {submitText ?? t("common.add")}
+            {submitText ?? tCommon("actions.add")}
           </Button>
         </Flex>
       </Form>

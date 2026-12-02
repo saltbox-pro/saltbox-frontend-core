@@ -24,6 +24,8 @@ export const DeleteSourceButton = observer(function DeleteSourceButton({
   actions,
 }: DeleteSourceButtonProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const { confirmDeleteSource, modalContextHolder } = useConfirmDeleteSource();
 
   const deleteLoading = isDeleteInProgress({
@@ -71,7 +73,9 @@ export const DeleteSourceButton = observer(function DeleteSourceButton({
         loading={deleteLoading}
         onClick={handleClick}
       >
-        {deleteLoading ? t("configuration-templates.source.status.deleting") : t("common.delete")}
+        {deleteLoading
+          ? t("configuration-templates.source.status.deleting")
+          : tCommon("actions.delete")}
       </Button>
     </>
   );

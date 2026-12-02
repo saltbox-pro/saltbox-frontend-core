@@ -55,12 +55,13 @@ export const SaltKeysTab = observer(function SaltKeysTab({
   onDeleteAll,
 }: SaltKeysTabProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const columns = useMemo(
     () => [
       createSelectColumn<SaltKeyWithId>(),
       saltKeysColumnHelper.accessor("minion_id", {
-        header: t("master.table-minion-id"),
+        header: tCommon("fields.minion-id"),
         meta: {
           showCopy: true,
           tdClassName: "fast-table-column-nowrap",
@@ -70,7 +71,7 @@ export const SaltKeysTab = observer(function SaltKeysTab({
         },
       }),
       saltKeysColumnHelper.accessor("status", {
-        header: t("master.table-status"),
+        header: tCommon("fields.status"),
         cell: (data) => <SaltKeyStatusBadge status={data.getValue()} />,
         enableSorting: false,
         meta: {
@@ -78,7 +79,7 @@ export const SaltKeysTab = observer(function SaltKeysTab({
         },
       }),
     ],
-    [t]
+    [tCommon]
   );
 
   const emptyText = useMemo(() => {

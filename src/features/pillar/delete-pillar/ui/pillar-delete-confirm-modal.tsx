@@ -17,6 +17,7 @@ export function PillarDeleteConfirmModal({
   pillarName,
 }: PillarDeleteConfirmModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   return (
     <Modal
@@ -24,8 +25,8 @@ export function PillarDeleteConfirmModal({
       open={open}
       onOk={onConfirm}
       onCancel={onCancel}
-      okText={t("common.delete")}
-      cancelText={t("common.cancel")}
+      okText={tCommon("actions.delete")}
+      cancelText={tCommon("actions.cancel")}
       okButtonProps={{ danger: true, loading: confirmLoading }}
       closable={false}
     >

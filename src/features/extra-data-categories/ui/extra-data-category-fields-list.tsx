@@ -117,6 +117,7 @@ export function ExtraDataCategoryFieldsList({
   deleteDisabled = false,
 }: ExtraDataCategoryFieldsListProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const list = useMemo(() => [...(fields ?? [])], [fields]);
   const fieldNames = useMemo(() => list.map((field) => field.name), [list]);
   const existingNames = useMemo(() => new Set(fieldNames), [fieldNames]);
@@ -170,8 +171,8 @@ export function ExtraDataCategoryFieldsList({
                       icon={<DeleteOutlined />}
                       disabled={deleteDisabled}
                       onClick={() => onDelete(field)}
-                      title={t("common.delete")}
-                      aria-label={t("common.delete")}
+                      title={tCommon("actions.delete")}
+                      aria-label={tCommon("actions.delete")}
                     />
                   ) : null}
                 </div>

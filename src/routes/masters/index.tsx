@@ -17,20 +17,15 @@ import { mastersStore } from "saltbox-core/store";
 import { MasterCard } from "./-components/master-card";
 import styles from "./index.module.css";
 
-const sortFields = [
-  { id: "created", label: "masters.table-created" },
-  { id: "modified", label: "masters.table-modified" },
-  { id: "master_id", label: "masters.table-master-id" },
-  { id: "status", label: "masters.table-status" },
-  { id: "never_active_minions_count", label: "masters.table-never-active-minions-count" },
-  { id: "not_active_minions_count", label: "masters.table-not-active-minions-count" },
-  { id: "minions_count", label: "masters.table-total-minions-count" },
+const sortFieldIds = [
+  "created",
+  "modified",
+  "master_id",
+  "status",
+  "never_active_minions_count",
+  "not_active_minions_count",
+  "minions_count",
 ] as const;
-
-const sortOrders = sortFields.flatMap(({ id, label }) => [
-  { id, label, desc: true, value: `${id}:desc` },
-  { id, label, desc: false, value: `${id}:asc` },
-]);
 
 function MastersPage() {
   const { t } = useTranslation();
@@ -38,9 +33,22 @@ function MastersPage() {
   const { isLoading, isManualPinging, isPinging, masters, mastersLoad, sorting } = mastersStore;
   const currentSort = sorting[0];
   const sortValue = currentSort && `${currentSort.id}:${currentSort.desc ? "desc" : "asc"}`;
+  const sortFieldLabels: Record<(typeof sortFieldIds)[number], string> = {
+    created: tCommon("fields.created"),
+    modified: tCommon("fields.modified"),
+    master_id: tCommon("fields.master"),
+    status: tCommon("fields.status"),
+    never_active_minions_count: t("masters.table-never-active-minions-count"),
+    not_active_minions_count: t("masters.table-not-active-minions-count"),
+    minions_count: t("masters.table-total-minions-count"),
+  };
+  const sortOrders = sortFieldIds.flatMap((id) => [
+    { id, label: sortFieldLabels[id], desc: true, value: `${id}:desc` },
+    { id, label: sortFieldLabels[id], desc: false, value: `${id}:asc` },
+  ]);
   const sortOptions = sortOrders.map(({ label, desc, value }) => ({
     value,
-    label: t(desc ? "masters.sort-descending" : "masters.sort-ascending", { field: t(label) }),
+    label: t(desc ? "masters.sort-descending" : "masters.sort-ascending", { field: label }),
   }));
 
   const handlePingMasters = (manual: boolean) => {
@@ -113,7 +121,7 @@ function MastersPage() {
             }}
           />
           <RefreshButton
-            aria-label={tCommon("refresh-button.refresh")}
+            aria-label={tCommon("actions.refresh")}
             loading={isLoading}
             disabled={isLoading}
             onClick={mastersStore.loadMasters}

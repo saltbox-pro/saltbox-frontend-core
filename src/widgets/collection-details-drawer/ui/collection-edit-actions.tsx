@@ -16,16 +16,16 @@ export function CollectionEditActions({
   onReset,
   onSave,
 }: CollectionEditActionsProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   return (
     <Flex gap="small">
       <Button onClick={onReset} disabled={!hasUnsavedChanges || isSaving}>
-        {t("common.reset")}
+        {tCommon("actions.reset")}
       </Button>
-      <ActionButtonWithTooltip disabled={!hasUnsavedChanges} title={t("common.no-changes-to-save")}>
+      <ActionButtonWithTooltip disabled={!hasUnsavedChanges} title={tCommon("no-changes-to-save")}>
         <Button type="primary" onClick={onSave} loading={isSaving} disabled={!hasUnsavedChanges}>
-          {t("common.save")}
+          {tCommon("actions.save")}
         </Button>
       </ActionButtonWithTooltip>
     </Flex>

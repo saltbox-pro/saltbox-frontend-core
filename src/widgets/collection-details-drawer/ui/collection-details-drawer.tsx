@@ -294,7 +294,7 @@ export const CollectionDetailsDrawer = observer(
         return [
           {
             key: "title",
-            label: t("collection.edit-collection-name"),
+            label: tCommon("fields.collection-name"),
             children: collection?.title,
           },
           {
@@ -314,7 +314,7 @@ export const CollectionDetailsDrawer = observer(
       const items: NonNullable<InfoDescriptionsProps["items"]> = [
         {
           key: "title",
-          label: t("collection.edit-collection-name"),
+          label: tCommon("fields.collection-name"),
           children: (
             <Form.Item<CollectionEditFormType>
               name="title"
@@ -387,7 +387,7 @@ export const CollectionDetailsDrawer = observer(
       ];
 
       return items;
-    }, [collection, isEditable, isCreateMode, parentTreeData, t]);
+    }, [collection, isEditable, isCreateMode, parentTreeData, t, tCommon]);
 
     const handleReset = () => {
       setSaveError(null);
@@ -498,7 +498,7 @@ export const CollectionDetailsDrawer = observer(
       canDuplicate && currentSlug ? (
         <CollectionHeaderActionButton
           icon={<CopyOutlined />}
-          label={t("collection.duplicate")}
+          label={tCommon("actions.duplicate")}
           blockedTooltip={t("collection.tooltip-duplicate-blocked")}
           hasUnsavedChanges={hasUnsavedChanges}
           isSaving={isSaving}

@@ -29,6 +29,8 @@ export function CreateExtraDataCategoryForm({
   onClose,
 }: CreateExtraDataCategoryFormProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [form] = Form.useForm<CreateExtraDataCategoryFormValues>();
 
   const { handleSubmit, isCreating, mutationError, resetMutationError } =
@@ -82,9 +84,9 @@ export function CreateExtraDataCategoryForm({
       <ExtraDataCategoryFieldsFormList />
 
       <Flex justify="end" gap="small">
-        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button onClick={onClose}>{tCommon("actions.cancel")}</Button>
         <Button type="primary" htmlType="submit" loading={isCreating}>
-          {t("extra-data-categories.create.submit")}
+          {tCommon("actions.create")}
         </Button>
       </Flex>
     </Form>

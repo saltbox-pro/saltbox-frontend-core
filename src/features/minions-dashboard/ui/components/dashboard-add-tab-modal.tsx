@@ -38,6 +38,8 @@ export const DashboardAddTabModal = ({
   onCancel,
 }: DashboardAddTabModalProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [form] = Form.useForm<DashboardAddTabValues>();
   const inputRef = useRef<InputRef>(null);
 
@@ -60,8 +62,8 @@ export const DashboardAddTabModal = ({
     <Modal
       open={open}
       title={t("dashboard.add-tab-title")}
-      okText={t("common.add")}
-      cancelText={t("common.cancel")}
+      okText={tCommon("actions.add")}
+      cancelText={tCommon("actions.cancel")}
       width={400}
       destroyOnHidden
       afterOpenChange={handleAfterOpenChange}

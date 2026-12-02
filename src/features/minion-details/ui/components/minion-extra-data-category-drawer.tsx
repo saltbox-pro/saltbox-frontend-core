@@ -58,6 +58,8 @@ export const MinionExtraDataCategoryDrawer = observer<MinionExtraDataCategoryDra
     ...restProps
   }) {
     const { t, i18n } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
+
     const [isCreateItemOpen, setIsCreateItemOpen] = useState(false);
     const [editingRecord, setEditingRecord] = useState<ExtraDataRecord | null>(null);
     const [isEditItemOpen, setIsEditItemOpen] = useState(false);
@@ -182,14 +184,14 @@ export const MinionExtraDataCategoryDrawer = observer<MinionExtraDataCategoryDra
                                 icon={<EditOutlined />}
                                 onClick={() => openEditItem(singleRecord)}
                               >
-                                {t("common.edit")}
+                                {tCommon("actions.edit")}
                               </Button>
                               <Button
                                 danger
                                 icon={<DeleteOutlined />}
                                 onClick={() => itemDeletion.openConfirm(singleRecord)}
                               >
-                                {t("common.delete")}
+                                {tCommon("actions.delete")}
                               </Button>
                             </>
                           )}

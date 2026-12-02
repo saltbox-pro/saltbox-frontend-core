@@ -35,6 +35,8 @@ export const SaveTemplateModal = observer(
     onConfirm,
   }: SaveTemplateModalProps) => {
     const { t } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
+
     const [form] = Form.useForm<SaveTemplateFormValues>();
 
     const hasTargetSources = store.targetSources.length > 0;
@@ -71,8 +73,8 @@ export const SaveTemplateModal = observer(
         width={600}
         onCancel={onCancel}
         onOk={handleOk}
-        okText={t("common.save")}
-        cancelText={t("common.cancel")}
+        okText={tCommon("actions.save")}
+        cancelText={tCommon("actions.cancel")}
         okButtonProps={{
           loading: store.isSaving,
           disabled: store.isSaving || isBlocked || (store.isDuplicate && !hasTargetSources),

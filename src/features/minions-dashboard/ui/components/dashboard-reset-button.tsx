@@ -6,6 +6,7 @@ import { dashboardStore } from "../../model/dashboard-store";
 
 export const DashboardResetButton = ({ disabled }: { disabled?: boolean }) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const handleClick = () => {
     const isPrimaryTab = dashboardStore.activeTab?.primary === true;
@@ -17,15 +18,15 @@ export const DashboardResetButton = ({ disabled }: { disabled?: boolean }) => {
       icon: null,
       content: t(isPrimaryTab ? "dashboard.reset-confirm-description" : emptyDescriptionKey),
       okButtonProps: { danger: true },
-      okText: t("dashboard.reset-button"),
-      cancelText: t("common.cancel"),
+      okText: tCommon("actions.reset"),
+      cancelText: tCommon("actions.cancel"),
       onOk: () => dashboardStore.resetToDefault(),
     });
   };
 
   return (
     <Button onClick={handleClick} type="default" disabled={disabled} icon={<ReloadOutlined />}>
-      {t("dashboard.reset-button")}
+      {tCommon("actions.reset")}
     </Button>
   );
 };

@@ -129,7 +129,7 @@ function CollectionCreateModal({
         footer={
           <>
             <Button type="default" disabled={isCollectionCreating} onClick={handleModalCancel}>
-              {t("collection-create-modal.cancel")}
+              {tCommon("actions.cancel")}
             </Button>
 
             <Button
@@ -139,7 +139,7 @@ function CollectionCreateModal({
               key="submit"
               htmlType="submit"
             >
-              {t("collection-create-modal.create")}
+              {tCommon("actions.create")}
             </Button>
           </>
         }

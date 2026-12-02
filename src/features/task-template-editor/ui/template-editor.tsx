@@ -32,6 +32,7 @@ interface TemplateEditorProps {
 
 export const TemplateEditor = observer(({ store, title, backPath }: TemplateEditorProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const [modalApi, modalContextHolder] = Modal.useModal();
   const [isSaveModalOpen, setSaveModalOpen] = useState(false);
@@ -48,13 +49,13 @@ export const TemplateEditor = observer(({ store, title, backPath }: TemplateEdit
           content: t("task-template-editor.unsaved-content"),
           icon: null,
           okText: t("task-template-editor.unsaved-leave"),
-          cancelText: t("common.cancel"),
+          cancelText: tCommon("actions.cancel"),
           okButtonProps: { danger: true },
           onOk: () => resolve(true),
           onCancel: () => resolve(false),
         });
       }),
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   useUnsavedChangesGuard(() => store.isDirty, confirmLeave);

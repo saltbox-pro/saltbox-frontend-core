@@ -28,6 +28,8 @@ import styles from "./task-minions.module.css";
 const TaskMinionsTable = FastTable.Paginated<TaskMinionListResponse>;
 const columnHelper = createColumnHelper<TaskMinionListResponse>();
 
+const TASK_MINIONS_DEFAULT_HIDDEN_COLUMN_IDS = ["master"];
+
 export interface TaskMinionsProps {
   taskStore: TaskStore;
 }
@@ -73,7 +75,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
   const columns = useMemo(
     () => [
       columnHelper.accessor("minion_id", {
-        header: t("task.minions.table-minion-id"),
+        header: tCommon("fields.minion-id"),
         meta: {
           showCopy: true,
           copyValue: (row: TaskMinionListResponse) => row.minion_id ?? "",
@@ -104,13 +106,9 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
           minWidth: 320,
         },
       }),
-      columnHelper.accessor("master", {
-        header: t("task.minions.table-master"),
-        meta: { width: "17%", minWidth: 240 },
-      }),
       columnHelper.accessor("status", {
-        header: t("task.minions.table-status"),
-        cell: (data) => <MinionTaskStatus status={data.getValue()} />,
+        header: tCommon("fields.status"),
+        cell: (data) => <MinionTaskStatus status={data.getValue()} showIcon />,
         meta: { width: "15%", minWidth: 200 },
       }),
       columnHelper.accessor("count_runs", {
@@ -133,8 +131,18 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
             : t("task.minions.table-not-started"),
         meta: { width: "15%", minWidth: 170 },
       }),
+      columnHelper.accessor("master", {
+        header: tCommon("fields.master"),
+        meta: { width: "17%", minWidth: 240 },
+      }),
     ],
-    [collectionSlug, handleRestartFailedMinionClick, taskStore.handleRestartFailedMinion, t]
+    [
+      collectionSlug,
+      handleRestartFailedMinionClick,
+      t,
+      tCommon,
+      taskStore.handleRestartFailedMinion,
+    ]
   );
 
   return (
@@ -172,6 +180,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
           }}
           useVirtualScroll={false}
           actionLinkComponent={Link}
+          defaultHiddenColumnIds={TASK_MINIONS_DEFAULT_HIDDEN_COLUMN_IDS}
         />
       </FastTable.Provider>
 

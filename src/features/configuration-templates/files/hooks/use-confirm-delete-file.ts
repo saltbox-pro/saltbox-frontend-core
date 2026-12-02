@@ -9,6 +9,7 @@ export function useConfirmDeleteFile(): {
   modalContextHolder: ReactNode;
 } {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const confirmDeleteFile = useCallback(
@@ -20,13 +21,13 @@ export function useConfirmDeleteFile(): {
         content: t("configuration-templates.source.files-delete-confirm-content", {
           path: params.path,
         }),
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         onOk: () => Promise.resolve(params.onOk()),
       });
     },
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   return { confirmDeleteFile, modalContextHolder };

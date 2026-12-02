@@ -29,6 +29,8 @@ export const EditSourceButton = observer(function EditSourceButton({
   disabled = false,
 }: EditSourceButtonProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const actionContext = getSourceActionContext(actions, source.id);
@@ -60,7 +62,7 @@ export const EditSourceButton = observer(function EditSourceButton({
         loading={updateInProgress}
         onClick={handleOpen}
       >
-        {t("common.edit")}
+        {tCommon("actions.edit")}
       </Button>
 
       <EditSourceModal

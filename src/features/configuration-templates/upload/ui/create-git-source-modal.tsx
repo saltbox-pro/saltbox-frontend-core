@@ -47,6 +47,7 @@ export const CreateGitSourceModal = observer(function CreateGitSourceModal({
   onClose,
 }: CreateGitSourceModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [form] = Form.useForm<GitSourceFormValues>();
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -104,8 +105,8 @@ export const CreateGitSourceModal = observer(function CreateGitSourceModal({
         <CreateTemplateSourceModalFooter
           formId={FORM_ID}
           isSubmitting={isSubmitting}
-          cancelLabel={t("common.cancel")}
-          createLabel={t("common.add")}
+          cancelLabel={tCommon("actions.cancel")}
+          createLabel={tCommon("actions.add")}
           onCancel={handleCancel}
         />
       }

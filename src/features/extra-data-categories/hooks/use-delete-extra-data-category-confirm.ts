@@ -19,6 +19,7 @@ export function useDeleteExtraDataCategoryConfirm({
   onDeleted,
 }: UseDeleteExtraDataCategoryConfirmParams) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const openConfirm = useCallback(() => {
@@ -41,13 +42,13 @@ export function useDeleteExtraDataCategoryConfirm({
       content: t("extra-data-categories.delete.modal-text", { name: displayName }),
       icon: null,
       width: CONFIRM_MODAL_WIDTH,
-      okText: t("common.delete"),
-      cancelText: t("common.cancel"),
+      okText: tCommon("actions.delete"),
+      cancelText: tCommon("actions.cancel"),
       okButtonProps: { danger: true },
       styles: { body: { whiteSpace: "pre-line" } },
       onOk: deleteCategory,
     });
-  }, [category, displayName, modalApi, onDeleted, t]);
+  }, [category, displayName, modalApi, onDeleted, t, tCommon]);
 
   return { openConfirm, modalContextHolder };
 }

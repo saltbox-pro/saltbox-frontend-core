@@ -35,6 +35,8 @@ export const SyncSourceButton = observer(function SyncSourceButton({
   messageApi,
 }: SyncSourceButtonProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const navigate = useNavigate();
 
   const actionContext = getSourceActionContext(actions, source.id);
@@ -74,7 +76,7 @@ export const SyncSourceButton = observer(function SyncSourceButton({
       warningActionText={t("configuration-templates.warning-action.sync-source")}
       onAction={executeSync}
     >
-      {t("common.sync")}
+      {tCommon("actions.sync")}
     </AcceptedMastersActionButton>
   );
 });

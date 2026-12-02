@@ -2,6 +2,8 @@ import type { TFunction } from "i18next";
 
 import type { DashboardCardConfig, DashboardFieldOption } from "../model/dashboard-model";
 
+import { getDashboardFieldLabel } from "./get-dashboard-field-label";
+
 export const getDashboardCardTitle = (
   t: TFunction,
   card: DashboardCardConfig,
@@ -11,7 +13,7 @@ export const getDashboardCardTitle = (
     return t("dashboard.history-title");
   }
   if (!card.extraCategory) {
-    return t(`dashboard.field-${card.field}`, { defaultValue: card.fieldLabel });
+    return getDashboardFieldLabel(t, card.field, card.fieldLabel);
   }
 
   const option = fieldOptions.find((item) => item.source === card.fieldSource);

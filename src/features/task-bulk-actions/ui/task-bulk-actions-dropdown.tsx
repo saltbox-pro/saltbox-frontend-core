@@ -26,6 +26,7 @@ export const TaskBulkActionsDropdown = ({
   onCompleted,
 }: TaskBulkActionsDropdownProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const stoppableTasks = getStoppableTasks(selectedTasks);
@@ -43,9 +44,9 @@ export const TaskBulkActionsDropdown = ({
         </Flex>
       ),
       icon: null,
-      okText: t("task.stop"),
+      okText: tCommon("actions.stop"),
       okButtonProps: { danger: true },
-      cancelText: t("common.cancel"),
+      cancelText: tCommon("actions.cancel"),
       onOk: async () => {
         try {
           const result = await stopTasks(stoppableTasks);
@@ -67,7 +68,7 @@ export const TaskBulkActionsDropdown = ({
   const items: ActionDropdownItem[] = [
     {
       key: "stop",
-      label: t("task.stop"),
+      label: tCommon("actions.stop"),
       icon: <StopOutlined />,
       danger: true,
       disabled: stoppableTasks.length === 0,

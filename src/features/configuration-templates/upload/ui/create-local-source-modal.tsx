@@ -45,6 +45,7 @@ export const CreateLocalSourceModal = observer(function CreateLocalSourceModal({
   onClose,
 }: CreateLocalSourceModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [form] = Form.useForm<LocalSourceFormValues>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -117,8 +118,8 @@ export const CreateLocalSourceModal = observer(function CreateLocalSourceModal({
         <CreateTemplateSourceModalFooter
           formId={FORM_ID}
           isSubmitting={isSubmitting}
-          cancelLabel={t("common.cancel")}
-          createLabel={t("common.add")}
+          cancelLabel={tCommon("actions.cancel")}
+          createLabel={tCommon("actions.add")}
           onCancel={handleCancel}
         />
       }
