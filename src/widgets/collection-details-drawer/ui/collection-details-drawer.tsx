@@ -617,6 +617,7 @@ export const CollectionDetailsDrawer = observer(
                       filterStore={filterStore}
                       parentSlug={parentSlug}
                       onFiltersApplied={handleFiltersApplied}
+                      searchLoading={minionsStore.isLoading}
                     />
                     {clientsSlug && (
                       <CollectionClientsPreview

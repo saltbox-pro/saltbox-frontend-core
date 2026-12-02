@@ -36,7 +36,6 @@ export const GrainTable = observer(function GrainTable({
 }: GrainTableProps) {
   const { t } = useTranslation();
   const [sorting, setSorting] = useState<SortingState>([{ id: "count", desc: true }]);
-  const { filtersRevision } = filterStore;
 
   const maxCount = useMemo(
     () => values.reduce((max, item) => Math.max(max, item.count), 0),
@@ -94,7 +93,7 @@ export const GrainTable = observer(function GrainTable({
         },
       }),
     ],
-    [t, fieldSource, filterStore, filtersRevision, isFilterable, maxCount, total]
+    [t, fieldSource, filterStore, isFilterable, maxCount, total]
   );
 
   if (values.length === 0) {

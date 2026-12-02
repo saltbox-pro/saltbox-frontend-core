@@ -1,5 +1,6 @@
 export const MINION_DETAILS_TAB_KEYS = [
   "dashboard",
+  "policies",
   "job-returns",
   "grains",
   "pillars",
@@ -14,6 +15,7 @@ export const DEFAULT_MINION_DETAILS_TAB: MinionDetailsTabKey = "dashboard";
 
 export const MINION_DETAILS_DRAWER_TAB_KEYS = [
   "dashboard",
+  "policies",
   "grains",
   "pillars",
   "extra-data",
@@ -21,6 +23,7 @@ export const MINION_DETAILS_DRAWER_TAB_KEYS = [
 
 const NEVER_ACTIVE_MINION_TAB_KEYS = [
   "dashboard",
+  "policies",
   "pillars",
   "extra-data",
 ] as const satisfies readonly BuiltinMinionDetailsTabKey[];

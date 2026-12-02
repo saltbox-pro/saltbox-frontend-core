@@ -122,7 +122,6 @@ export function useMinionDetailsDrawer({
     };
   }, [allowMissingMinion, isOpened, minionLoad, openedArg]);
 
-  // Refresh grains и другие действия toolkit доступны из drawer; здесь soft-sync данных.
   useOnMinionDataRefreshed(isOpened ? openedArg?.minionId : null, () => {
     if (!openedArg || !apiCoreStore.minionsApi) {
       return;

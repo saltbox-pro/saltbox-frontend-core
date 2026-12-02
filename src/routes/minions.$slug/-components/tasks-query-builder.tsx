@@ -11,12 +11,14 @@ export const TasksQueryBuilder = observer(
     filterStore: TasksFilterStore;
     onSearchButtonClick?: () => void;
     onResetButtonClick?: () => void;
+    searchLoading: boolean;
   }) => {
     return (
       <SaltBoxQueryBuilderContainer
         filterStore={props.filterStore}
         onSearchButtonClick={props.onSearchButtonClick}
         onResetButtonClick={props.onResetButtonClick}
+        searchLoading={props.searchLoading}
         controlElements={{
           valueEditor: SaltBoxJobValueEditor,
         }}

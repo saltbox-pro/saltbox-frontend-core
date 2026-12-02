@@ -33,6 +33,10 @@
   cursor: default;
 }
 
+.tree:not(.treeSelectable) :global(.ant-tree-node-content-wrapper:hover) {
+  background-color: transparent;
+}
+
 .treeSelectable
   :global(.ant-tree-treenode:not(.ant-tree-treenode-disabled) .ant-tree-node-content-wrapper) {
   cursor: pointer;

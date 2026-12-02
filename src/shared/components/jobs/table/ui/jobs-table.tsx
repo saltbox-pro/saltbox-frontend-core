@@ -52,7 +52,6 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { filtersRevision } = store.jobFilterStore;
   const jobsEmptyText = useMemo(() => {
     const period = t(PRESET_TO_PERIOD_KEY[store.dateRangePreset]);
     return t("jobs.empty-for-period", { period });
@@ -74,7 +73,7 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
         }
       },
     }),
-    [filtersRevision, onCellFilterClick, store, t]
+    [onCellFilterClick, store, t]
   );
 
   const masterColumn = useMemo(

@@ -10,12 +10,14 @@ export const JobReturnsQueryBuilder = observer(
     jobStore?: JobStore;
     onSearchButtonClick?: () => void;
     onResetButtonClick?: () => void;
+    searchLoading: boolean;
   }) => {
     return (
       <SaltBoxQueryBuilderContainer
         filterStore={props.filterStore}
         onSearchButtonClick={props.onSearchButtonClick}
         onResetButtonClick={props.onResetButtonClick}
+        searchLoading={props.searchLoading}
         controlElements={{
           valueEditor: CoreJobReturnValueEditor(props.jobStore),
         }}

@@ -34,6 +34,20 @@ export function buildExtraDataFilterField(
   return `${buildExtraDataCategoryFieldPrefix(categorySource, categoryName)}${field}`;
 }
 
+export function getExtraDataFilterShortField(
+  field: string,
+  categorySource: string,
+  categoryName: string
+): string | undefined {
+  const prefix = buildExtraDataCategoryFieldPrefix(categorySource, categoryName);
+  if (!field.startsWith(prefix)) {
+    return undefined;
+  }
+
+  const shortField = field.slice(prefix.length);
+  return shortField.length > 0 ? shortField : undefined;
+}
+
 const EXTRA_DATA_META_FIELDS = new Set(["_source", "_name", "_id", "id", "minions_count"]);
 
 export function collectExtraDataFieldNamesFromRecords(

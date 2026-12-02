@@ -8,5 +8,6 @@ export type CollectionTreeAntdNode = Omit<TreeDataNode, "children" | "title"> & 
   description?: string;
   minionsCount: number;
   isAvailable?: boolean;
+  isMember?: boolean;
   children?: CollectionTreeAntdNode[];
 };

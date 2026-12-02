@@ -104,6 +104,7 @@ const JobsPage = observer(() => {
         jobsStore={jobsStore}
         onSearchButtonClick={handleSearchButtonClick}
         onResetButtonClick={handleResetButtonClick}
+        searchLoading={jobsStore.isJobsLoading}
         isFilterButton={isFilterButtonClick}
         onFilterButtonApplied={() => setIsFilterButtonClick(false)}
       />

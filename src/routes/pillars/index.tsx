@@ -54,6 +54,7 @@ function PillarsPage() {
         filterStore={filterStore}
         onSearchButtonClick={handleSearchButtonClick}
         onResetButtonClick={handleResetButtonClick}
+        searchLoading={pillarsStore.isLoading}
       />
 
       <FastTable.Provider>

@@ -27,6 +27,7 @@ import {
   type MinionDetailViewGroup,
 } from "../helpers/minion-dashboard-detail-views";
 
+import { MinionCollectionsSection } from "./minion-collections-section";
 import styles from "./minion-dashboard-tab.module.css";
 
 interface MinionDashboardTabProps {
@@ -34,6 +35,7 @@ interface MinionDashboardTabProps {
   isMinionLoading: boolean;
   isInDrawer?: boolean;
   onFilterButton?: OnFilterButtonHandler;
+  onOpenPoliciesTab?: () => void;
 }
 
 export function MinionDashboardTab({
@@ -41,6 +43,7 @@ export function MinionDashboardTab({
   isMinionLoading,
   isInDrawer = false,
   onFilterButton,
+  onOpenPoliciesTab,
 }: MinionDashboardTabProps) {
   const { t } = useTranslation();
 
@@ -308,7 +311,12 @@ export function MinionDashboardTab({
           {
             key: "minion-collections",
             label: t("minions.minion-collections"),
-            children: minion.collections_count ?? 0,
+            children: (
+              <MinionCollectionsSection
+                collectionsCount={minion.collections_count}
+                onOpenPoliciesTab={onOpenPoliciesTab}
+              />
+            ),
           },
         ]}
       />
