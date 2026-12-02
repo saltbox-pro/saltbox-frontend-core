@@ -4,34 +4,66 @@ import { makeAutoObservable, observable } from "mobx";
 import { fetchCollectionHistory } from "../api/collection-history";
 
 import {
-  getCollectionHistoryRequestKey,
+  getHistoryQueryError,
+  resolveHistoryQuery,
   type CollectionHistoryQuery,
   type CollectionHistoryResponse,
+  type CollectionHistorySettings,
+  type HistorySettingsError,
 } from "./collection-history";
 
 export class CollectionHistoryStore {
-  private result: {
-    key: string;
-    response: CollectionHistoryResponse;
+  private request: {
+    slug: string | undefined;
+    settings: CollectionHistorySettings;
+    query: CollectionHistoryQuery;
+    error: HistorySettingsError | null;
   } | null = null;
+  response: CollectionHistoryResponse | null = null;
 
-  getResponse(slug: string | undefined, query: CollectionHistoryQuery) {
-    if (!slug || !this.result) {
-      return null;
-    }
-    return this.result.key === getCollectionHistoryRequestKey(slug, query)
-      ? this.result.response
+  getRequest(slug: string | undefined, settings: CollectionHistorySettings, timezone: string) {
+    const request = this.request;
+    return request &&
+      request.slug === slug &&
+      request.settings === settings &&
+      request.query.timezone === timezone
+      ? request
       : null;
   }
 
+  private prepareRequest(
+    slug: string | undefined,
+    settings: CollectionHistorySettings,
+    timezone: string
+  ) {
+    const now = Date.now();
+    const query = resolveHistoryQuery(settings, timezone, now);
+    const error = getHistoryQueryError(query, now);
+    this.request = { slug, settings, query, error };
+    this.response = null;
+    return this.request;
+  }
+
   readonly historyLoad = createLoader({
-    run: fetchCollectionHistory,
-    onSuccess: (response, slug, query) => {
-      this.result = { key: getCollectionHistoryRequestKey(slug, query), response };
+    run: (
+      slug: string | undefined,
+      settings: CollectionHistorySettings,
+      timezone: string,
+      signal: AbortSignal
+    ) => {
+      const { query, error } = this.prepareRequest(slug, settings, timezone);
+      return slug && !error ? fetchCollectionHistory(slug, query, signal) : undefined;
+    },
+    onSuccess: (response) => {
+      this.response = response;
     },
   });
 
   constructor() {
-    makeAutoObservable<this, "result">(this, { historyLoad: false, result: observable.ref });
+    makeAutoObservable<this, "request">(this, {
+      historyLoad: false,
+      request: observable.ref,
+      response: observable.ref,
+    });
   }
 }

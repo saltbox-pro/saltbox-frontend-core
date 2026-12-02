@@ -1,0 +1,110 @@
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+
+import { mastersStore } from "saltbox-core/store";
+
+import { MasterCard } from "./master-card";
+
+jest.mock("@saltbox/saltbox-frontend-common", () => ({
+  Dropdown: jest.requireActual("antd").Dropdown,
+  StatusBadge: () => null,
+  formatTimeByUserTZ: (value: string) => value,
+}));
+
+jest.mock("react-router", () => {
+  const { TextEncoder } = jest.requireActual("node:util");
+  Object.assign(globalThis, { TextEncoder });
+  return jest.requireActual("react-router");
+});
+
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+jest.mock("saltbox-core/store", () => ({
+  mastersStore: {
+    acceptMaster: jest.fn(),
+    rejectMaster: jest.fn(),
+    isMasterChanging: () => false,
+    availabilityByMasterId: {},
+    isPinging: false,
+  },
+}));
+
+const master: MasterViewSchema = {
+  id: "master-record",
+  master_id: "salt master",
+  title: "Test controller",
+  created: "2026-11-26T06:16:32Z",
+  modified: "2026-12-01T05:32:57Z",
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+});
+
+it.each([
+  ["new", ["accept", "reject"]],
+  ["accepted", ["reject"]],
+  ["rejected", ["accept"]],
+  ["keys_stale", []],
+] as const)("shows the applicable actions for a %s controller", async (status, actions) => {
+  const changeStatus = jest.fn();
+  await act(async () => {
+    root.render(
+      <MemoryRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={<MasterCard master={{ ...master, status }} onChangeStatus={changeStatus} />}
+          />
+          <Route path="/core/masters/:id" element={<p>Controller details</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+  });
+
+  const actionButton = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="masters.table-actions"]'
+  );
+  expect(container.querySelector("a")?.getAttribute("href")).toBe(
+    status === "accepted" ? "/core/masters/salt%20master" : undefined
+  );
+
+  if (actions.length === 0) {
+    expect(actionButton).toBeNull();
+    return;
+  }
+
+  expect(actionButton?.closest("a")).toBeNull();
+  await act(async () => actionButton?.click());
+
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  expect(items.map((item) => item.textContent)).toEqual(
+    actions.map((action) => `masters.table-${action}`)
+  );
+
+  await act(async () => items[0].click());
+  const mutation = actions[0] === "accept" ? mastersStore.acceptMaster : mastersStore.rejectMaster;
+  expect(changeStatus).toHaveBeenCalledWith(master.id, mutation);
+  expect(container.querySelector("article")).not.toBeNull();
+
+  const link = container.querySelector("a");
+  if (link) {
+    await act(async () => link.click());
+    expect(container.textContent).toBe("Controller details");
+  }
+});

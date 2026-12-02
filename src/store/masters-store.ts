@@ -7,7 +7,7 @@ import {
   subscribeAcceptedMastersChanged,
   toBackendSorting,
 } from "@saltbox/saltbox-frontend-common";
-import { PaginationState, SortingState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 
 import {
@@ -24,10 +24,8 @@ type PingMastersParams = {
 };
 
 export class MastersStore {
-  @observable pagination: PaginationState;
   @observable sorting: SortingState;
   @observable masters: Array<MasterViewSchema>;
-  @observable totalMasters: number;
   @observable availabilityByMasterId: MasterAvailabilityById;
   @observable isPinging: boolean;
   @observable isManualPinging: boolean;
@@ -37,14 +35,11 @@ export class MastersStore {
     run: () =>
       apiCoreStore.mastersApi?.mastersList({
         MasterListBody: {
-          limit: this.pagination.pageSize,
-          skip: this.pagination.pageIndex * this.pagination.pageSize,
           sort: toBackendSorting(this.sorting),
         },
       }),
     onSuccess: (response) => {
       this.masters = response.data;
-      this.totalMasters = response.total;
     },
   });
 
@@ -66,15 +61,10 @@ export class MastersStore {
 
   constructor() {
     this.masters = [];
-    this.totalMasters = 0;
     this.availabilityByMasterId = {};
     this.isPinging = false;
     this.isManualPinging = false;
     this.sorting = [...DEFAULT_SORTING];
-    this.pagination = {
-      pageIndex: 0,
-      pageSize: 50,
-    };
     subscribeAcceptedMastersChanged(() => {
       for (const checker of this.masterAcceptedCheckers.values()) {
         checker.invalidate();
@@ -111,18 +101,14 @@ export class MastersStore {
 
   @action
   reset = (): void => {
+    this.mastersLoad.resetInitial();
     this.masters = [];
-    this.totalMasters = 0;
     this.availabilityByMasterId = {};
     this.masterAcceptedCheckers.clear();
     this.changingMasterIds.clear();
     this.isPinging = false;
     this.isManualPinging = false;
     this.sorting = [...DEFAULT_SORTING];
-    this.pagination = {
-      pageIndex: 0,
-      pageSize: 50,
-    };
   };
 
   @action
@@ -208,8 +194,7 @@ export class MastersStore {
   };
 
   @action
-  handleLazyLoad = (pagination: PaginationState, sorting: SortingState) => {
-    this.pagination = pagination;
+  setSorting = (sorting: SortingState) => {
     this.sorting = sorting;
     this.loadMasters();
   };

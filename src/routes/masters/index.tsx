@@ -1,143 +1,47 @@
 import { ApiOutlined } from "@ant-design/icons";
-import { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import {
-  FastTable,
+  ErrorZone,
   PageHeader,
-  formatTimeByUserTZ,
+  RefreshButton,
   notify,
   runMutation,
 } from "@saltbox/saltbox-frontend-common";
-import { createColumnHelper } from "@tanstack/react-table";
-import { Button, Flex } from "antd";
+import { Button, Empty, Select, Skeleton, Spin } from "antd";
 import { observer } from "mobx-react-lite";
-import { JSX, useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 
-import {
-  buildMasterPagePath,
-  MasterAvailabilityCell,
-  MasterStatusBadge,
-} from "saltbox-core/features/masters";
 import { mastersStore } from "saltbox-core/store";
 
-type TableRowData = MasterViewSchema & {
-  actions: JSX.Element;
-};
+import { MasterCard } from "./-components/master-card";
+import styles from "./index.module.css";
 
-const MastersTable = FastTable.Paginated<MasterViewSchema>;
+const sortFields = [
+  { id: "created", label: "masters.table-created" },
+  { id: "modified", label: "masters.table-modified" },
+  { id: "master_id", label: "masters.table-master-id" },
+  { id: "status", label: "masters.table-status" },
+  { id: "never_active_minions_count", label: "masters.table-never-active-minions-count" },
+  { id: "not_active_minions_count", label: "masters.table-not-active-minions-count" },
+  { id: "minions_count", label: "masters.table-total-minions-count" },
+] as const;
 
-const columnHelper = createColumnHelper<TableRowData>();
+const sortOrders = sortFields.flatMap(({ id, label }) => [
+  { id, label, desc: true, value: `${id}:desc` },
+  { id, label, desc: false, value: `${id}:asc` },
+]);
 
 function MastersPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const {
-    availabilityByMasterId,
-    isManualPinging,
-    isPinging,
-    masters,
-    pagination,
-    sorting,
-    totalMasters,
-  } = mastersStore;
-
-  const columns = [
-    columnHelper.accessor("master_id", {
-      header: t("masters.table-master-id"),
-      meta: {
-        showCopy: true,
-        color: "accent",
-        width: "35%",
-        minWidth: 300,
-      },
-    }),
-    columnHelper.accessor("status", {
-      header: t("masters.table-status"),
-      cell: (data) => <MasterStatusBadge status={data.getValue()} />,
-      meta: { minWidth: 150 },
-    }),
-    columnHelper.display({
-      id: "availability",
-      header: t("masters.table-availability"),
-      cell: ({ row }) => (
-        <MasterAvailabilityCell
-          isAccepted={row.original.status === "accepted"}
-          isPinging={isPinging}
-          availability={availabilityByMasterId[row.original.master_id]}
-        />
-      ),
-      meta: { minWidth: 150 },
-    }),
-    columnHelper.accessor("never_active_minions_count", {
-      header: t("masters.table-never-active-minions-count"),
-      cell: (data) => data.getValue() ?? 0,
-      meta: { minWidth: 120 },
-    }),
-    columnHelper.accessor("not_active_minions_count", {
-      header: t("masters.table-not-active-minions-count"),
-      cell: (data) => data.getValue() ?? 0,
-      meta: { minWidth: 120 },
-    }),
-    columnHelper.accessor("minions_count", {
-      header: t("masters.table-total-minions-count"),
-      cell: (data) => data.getValue() ?? 0,
-      meta: { minWidth: 120 },
-    }),
-    columnHelper.accessor("created", {
-      header: t("masters.table-created"),
-      cell: (data) => formatTimeByUserTZ(data.getValue()),
-      meta: { width: "15%", minWidth: 170 },
-    }),
-    columnHelper.accessor("modified", {
-      header: t("masters.table-modified"),
-      cell: (data) => formatTimeByUserTZ(data.getValue()),
-      meta: { width: "15%", minWidth: 170 },
-    }),
-    columnHelper.accessor("actions", {
-      header: t("masters.table-actions"),
-      cell: ({ row }) => {
-        const id = row.original.id;
-        const status = row.original.status;
-        // Читаем ObservableSet в теле observer-компонента: ленивый колбэк подписку не создаёт.
-        const isChanging = mastersStore.changingMasterIds.has(id);
-
-        return (
-          <Flex gap={5}>
-            {(status == "accepted" || status == "new") && (
-              <Button
-                size="small"
-                color="danger"
-                variant="solid"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleReject(id);
-                }}
-                loading={isChanging}
-              >
-                {t("masters.table-reject")}
-              </Button>
-            )}
-            {(status == "rejected" || status == "new") && (
-              <Button
-                size="small"
-                color="primary"
-                variant="solid"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleAccept(id);
-                }}
-                loading={isChanging}
-              >
-                {t("masters.table-accept")}
-              </Button>
-            )}
-          </Flex>
-        );
-      },
-      meta: { width: 230, minWidth: 190 },
-    }),
-  ];
+  const { t: tCommon } = useTranslation("common");
+  const { isLoading, isManualPinging, isPinging, masters, mastersLoad, sorting } = mastersStore;
+  const currentSort = sorting[0];
+  const sortValue = currentSort && `${currentSort.id}:${currentSort.desc ? "desc" : "asc"}`;
+  const sortOptions = sortOrders.map(({ label, desc, value }) => ({
+    value,
+    label: t(desc ? "masters.sort-descending" : "masters.sort-ascending", { field: t(label) }),
+  }));
 
   const handlePingMasters = (manual: boolean) => {
     runMutation({
@@ -146,13 +50,17 @@ function MastersPage() {
     });
   };
 
+  const pingOnMount = useEffectEvent(() => handlePingMasters(false));
+
   useEffect(() => {
     mastersStore.loadMasters();
-    handlePingMasters(false);
+    pingOnMount();
 
     return () => {
       mastersStore.reset();
     };
+    // Effect Events are intentionally excluded from dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const changeMasterStatus = (
@@ -177,46 +85,57 @@ function MastersPage() {
     });
   };
 
-  const handleAccept = (id: string) => changeMasterStatus(id, mastersStore.acceptMaster);
-
-  const handleReject = (id: string) => changeMasterStatus(id, mastersStore.rejectMaster);
-
   return (
     <>
       <PageHeader title={t("masters.title")} />
 
-      <FastTable.Provider>
-        <div className="page-actions-buttons">
-          <Button
-            icon={<ApiOutlined />}
-            disabled={isPinging && !isManualPinging}
-            loading={isManualPinging}
-            onClick={() => handlePingMasters(true)}
-          >
-            {t("masters.check-availability")}
-          </Button>
-          <FastTable.Toolbar />
+      <div className={`page-actions-buttons ${styles.toolbar}`}>
+        <Button
+          icon={<ApiOutlined />}
+          disabled={isPinging && !isManualPinging}
+          loading={isManualPinging}
+          onClick={() => handlePingMasters(true)}
+        >
+          {t("masters.check-availability")}
+        </Button>
+        <div className={styles.listControls}>
+          <Select
+            aria-label={t("masters.sort")}
+            className={styles.sort}
+            options={sortOptions}
+            value={sortValue}
+            disabled={isLoading}
+            onChange={(value) => {
+              const order = sortOrders.find((option) => option.value === value);
+              if (order) {
+                mastersStore.setSorting([{ id: order.id, desc: order.desc }]);
+              }
+            }}
+          />
+          <RefreshButton
+            aria-label={tCommon("refresh-button.refresh")}
+            loading={isLoading}
+            disabled={isLoading}
+            onClick={mastersStore.loadMasters}
+          />
         </div>
+      </div>
 
-        <MastersTable
-          tableId="core-masters"
-          columns={columns}
-          data={masters}
-          total={totalMasters}
-          isLoading={mastersStore.isLoading}
-          onRefresh={() => mastersStore.loadMasters()}
-          loader={mastersStore.mastersLoad}
-          pagination={pagination}
-          sorting={sorting}
-          onLazyLoad={(pagination, sorting) => mastersStore.handleLazyLoad(pagination, sorting)}
-          onRowClick={(master) => {
-            if (master.status === "accepted") {
-              navigate(buildMasterPagePath(master.master_id));
-            }
-          }}
-          isRowClickable={(master) => master.status === "accepted"}
-        />
-      </FastTable.Provider>
+      <ErrorZone level="block" loaders={[mastersLoad]}>
+        <Skeleton loading={isLoading && mastersLoad.isInitialLoad} active>
+          <Spin spinning={isLoading} wrapperClassName={styles.list}>
+            {masters.length > 0 ? (
+              <div className={styles.grid}>
+                {masters.map((master) => (
+                  <MasterCard key={master.id} master={master} onChangeStatus={changeMasterStatus} />
+                ))}
+              </div>
+            ) : !mastersLoad.isInitialLoad ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("masters.empty")} />
+            ) : null}
+          </Spin>
+        </Skeleton>
+      </ErrorZone>
     </>
   );
 }
