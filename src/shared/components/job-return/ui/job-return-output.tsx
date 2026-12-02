@@ -1,7 +1,6 @@
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { Flex, Skeleton, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import ReactJson from "react-json-view";
 
 import type { JobReturnContentStatus } from "../types/status";
 import {
@@ -17,6 +16,7 @@ import {
 } from "../utils/job-return-utils";
 
 import { JobReturnContent } from "./job-return-content";
+import { JobReturnJsonBlock } from "./job-return-json-block";
 import styles from "./job-return-output.module.css";
 
 export interface JobReturnOutputProps {
@@ -56,14 +56,7 @@ export function JobReturnOutput({ isFullOutput, jobReturn, inProcess }: JobRetur
 
     return (
       <JobReturnContent status={valueStatus} isPrimitive={false}>
-        <ReactJson
-          displayDataTypes={false}
-          enableClipboard={false}
-          name={false}
-          displayObjectSize={false}
-          src={typeof value === "object" && value !== null ? value : { result: value }}
-          collapsed={1}
-        />
+        <JobReturnJsonBlock src={value} />
       </JobReturnContent>
     );
   };

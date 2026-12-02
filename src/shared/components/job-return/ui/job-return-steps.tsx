@@ -2,7 +2,6 @@ import { MinusCircleOutlined } from "@ant-design/icons";
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { Collapse, Steps, type StepsProps, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import ReactJson from "react-json-view";
 
 import { getShortJobReturnOutput } from "../utils/job-return-utils";
 import {
@@ -15,6 +14,7 @@ import {
   type SaltStateResult,
 } from "../utils/salt-step-status";
 
+import { JobReturnJsonBlock } from "./job-return-json-block";
 import { JobReturnOutput } from "./job-return-output";
 import styles from "./job-return-steps.module.css";
 
@@ -79,16 +79,7 @@ function StepDescription({ state }: { state: SaltStateResult }) {
           {
             key: "technical",
             label: t("job-return.step.technical-output"),
-            children: (
-              <ReactJson
-                displayDataTypes={false}
-                enableClipboard={false}
-                name={false}
-                displayObjectSize={false}
-                src={state}
-                collapsed={false}
-              />
-            ),
+            children: <JobReturnJsonBlock src={state} initialCollapsed={false} />,
           },
         ]}
       />

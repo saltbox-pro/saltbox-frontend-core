@@ -1,0 +1,26 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar {
+  flex-shrink: 0;
+}
+
+.collapseIcon {
+  display: inline-flex;
+  font-size: 10px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+
+.collapseIcon :global(.anticon) {
+  font-size: inherit !important;
+}
+
+.collapseIconClosed {
+  transform: rotate(-90deg);
+}

@@ -937,6 +937,9 @@
     "no-execution-result": "Результат выполнения отсутствует",
     "not-found": "Результат выполнения команды не найден",
     "copy-job-data-to-clipboard": "Скопировать полный вывод",
+    "copy-response": "Копировать ответ",
+    "expand-all": "Раскрыть всё",
+    "collapse-default": "Свернуть",
     "step": {
       "technical-output": "Полный вывод",
       "return-code": "Код возврата: {{code}}",

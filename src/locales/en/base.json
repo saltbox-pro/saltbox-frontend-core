@@ -935,6 +935,9 @@
     "no-execution-result": "Execution result is missing",
     "not-found": "Job return result not found",
     "copy-job-data-to-clipboard": "Copy technical output",
+    "copy-response": "Copy response",
+    "expand-all": "Expand all",
+    "collapse-default": "Collapse",
     "step": {
       "technical-output": "Technical output",
       "return-code": "Return code: {{code}}",
