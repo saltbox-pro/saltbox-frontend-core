@@ -2,9 +2,11 @@ import {
   CollectionHistoryQuery,
   CollectionHistoryResponse,
   getCollectionHistorySummary,
+  getHistoryQueryError,
   getHistorySettingsError,
   getHistoryTimestamps,
   HISTORY_MAX_POINTS,
+  resolveHistoryQuery,
 } from "./collection-history";
 
 const query = (values: Partial<CollectionHistoryQuery> = {}): CollectionHistoryQuery => ({
@@ -17,6 +19,45 @@ const query = (values: Partial<CollectionHistoryQuery> = {}): CollectionHistoryQ
 
 const timestamps = (values: Partial<CollectionHistoryQuery>) =>
   getHistoryTimestamps(query(values)).map((value) => new Date(value).toISOString());
+
+describe("collection history periods", () => {
+  const firstLoad = Date.parse("2026-02-01T10:15:34.123Z");
+  const nextLoad = Date.parse("2026-02-02T11:25:43.321Z");
+  const from = "2026-01-01T00:00:00.000Z";
+
+  it("keeps both boundaries of a fixed period across loads", () => {
+    const settings = { from, to: "2026-01-02T00:00:00.000Z", interval: "day" as const };
+    expect(resolveHistoryQuery(settings, "UTC", firstLoad)).toEqual({
+      ...settings,
+      timezone: "UTC",
+    });
+    expect(resolveHistoryQuery(settings, "UTC", nextLoad)).toEqual({
+      ...settings,
+      timezone: "UTC",
+    });
+  });
+
+  it("moves only the end of an open period and checks its point limit at load time", () => {
+    const settings = { from, interval: "hour" as const };
+    const firstQuery = resolveHistoryQuery(settings, "UTC", firstLoad);
+    const nextQuery = resolveHistoryQuery(settings, "UTC", nextLoad + 30 * 86400000);
+    expect(firstQuery).toMatchObject({ from, to: "2026-02-01T10:15:34.123Z" });
+    expect(nextQuery).toMatchObject({ from, to: "2026-03-04T11:25:43.321Z" });
+    expect(getHistoryQueryError(firstQuery, firstLoad)).toBeNull();
+    expect(getHistoryQueryError(nextQuery, nextLoad + 30 * 86400000)).toBe("too-many-points");
+  });
+
+  it.each([1, 7, 30] as const)("moves both boundaries of a %i-day preset", (recentDays) => {
+    for (const now of [firstLoad, nextLoad]) {
+      expect(resolveHistoryQuery({ recentDays, interval: "day" }, "UTC", now)).toEqual({
+        from: new Date(now - recentDays * 86400000).toISOString(),
+        to: new Date(now).toISOString(),
+        interval: "day",
+        timezone: "UTC",
+      });
+    }
+  });
+});
 
 describe("collection history sampling", () => {
   it("includes partial range boundaries and aligns days in the user's time zone", () => {

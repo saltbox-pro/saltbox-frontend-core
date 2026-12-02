@@ -1,6 +1,7 @@
 import { MinionFilterGroup } from "@saltbox/saltbox-core-api-client";
 import { toJS, when } from "mobx";
 
+import type { CollectionHistorySettings } from "./collection-history";
 import {
   createDashboardCard,
   DashboardFieldCardConfig,
@@ -50,7 +51,11 @@ describe("dashboard history card settings", () => {
       settings: { ...settings, interval: "day" },
     });
   });
-  it("preserves history settings and card ids after saving and restoring", () => {
+  it.each<CollectionHistorySettings>([
+    settings,
+    { from: settings.from, interval: "day" as const },
+    { recentDays: 7 as const, interval: "day" as const },
+  ])("preserves history settings and card ids after saving and restoring (%j)", (settings) => {
     const card = createDashboardCard({ kind: "collection-history", settings }, "history-card");
     const stored = JSON.stringify({
       tabs: [{ id: "tab", name: "Overview", primary: true, cards: [card], layout: [] }],
