@@ -7,17 +7,22 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export const HISTORY_INTERVALS = ["hour", "day", "week", "month"] as const;
+export const HISTORY_RECENT_DAYS = [1, 7, 30] as const;
 export const HISTORY_MAX_POINTS = 1000;
 
 export type HistoryInterval = (typeof HISTORY_INTERVALS)[number];
 
-export type CollectionHistorySettings = {
-  from: string;
-  to: string;
+export type CollectionHistorySettings = (
+  | { from: string; to?: string; recentDays?: never }
+  | { recentDays: (typeof HISTORY_RECENT_DAYS)[number]; from?: never; to?: never }
+) & {
   interval: HistoryInterval;
 };
 
-export type CollectionHistoryQuery = CollectionHistorySettings & {
+export type CollectionHistoryQuery = {
+  from: string;
+  to: string;
+  interval: HistoryInterval;
   timezone: string;
 };
 
@@ -29,11 +34,6 @@ export type CollectionHistoryResponse = {
 };
 
 export type HistorySettingsError = "invalid-range" | "future-range" | "too-many-points";
-
-export const getCollectionHistoryRequestKey = (
-  slug: string,
-  query: CollectionHistoryQuery
-): string => [slug, query.from, query.to, query.interval, query.timezone].join("\0");
 
 export const getCollectionHistorySummary = (response: CollectionHistoryResponse | null) => {
   const startCount = response?.points[0]?.count ?? null;
@@ -47,24 +47,51 @@ export const getCollectionHistorySummary = (response: CollectionHistoryResponse 
   };
 };
 
-export const createDefaultHistorySettings = (): CollectionHistorySettings => {
-  const to = dayjs().startOf("hour");
-  return { from: to.subtract(30, "day").toISOString(), to: to.toISOString(), interval: "day" };
-};
+export const createDefaultHistorySettings = (): CollectionHistorySettings => ({
+  recentDays: 30,
+  interval: "day",
+});
 
 export const normalizeHistorySettings = (
   settings: CollectionHistorySettings | undefined
 ): CollectionHistorySettings => {
-  if (
-    !settings ||
-    !HISTORY_INTERVALS.includes(settings.interval) ||
-    !Number.isFinite(Date.parse(settings.from)) ||
-    !Number.isFinite(Date.parse(settings.to)) ||
-    Date.parse(settings.from) >= Date.parse(settings.to)
-  ) {
+  if (!settings || !HISTORY_INTERVALS.includes(settings.interval)) {
     return createDefaultHistorySettings();
   }
-  return { from: settings.from, to: settings.to, interval: settings.interval };
+  const { from, to, interval, recentDays } = settings;
+  if (recentDays !== undefined) {
+    return HISTORY_RECENT_DAYS.includes(recentDays)
+      ? { recentDays, interval }
+      : createDefaultHistorySettings();
+  }
+  if (!Number.isFinite(Date.parse(from))) {
+    return createDefaultHistorySettings();
+  }
+  if (to === undefined) {
+    return { from, interval };
+  }
+  if (!Number.isFinite(Date.parse(to)) || Date.parse(from) >= Date.parse(to)) {
+    return createDefaultHistorySettings();
+  }
+  return { from, to, interval };
+};
+
+export const resolveHistoryQuery = (
+  settings: CollectionHistorySettings,
+  timezone: string,
+  now: number
+): CollectionHistoryQuery => {
+  const { from, to, interval, recentDays } = settings;
+  if (recentDays !== undefined) {
+    const end = dayjs(now);
+    return {
+      from: end.subtract(recentDays, "day").toISOString(),
+      to: end.toISOString(),
+      interval,
+      timezone,
+    };
+  }
+  return { from, to: to ?? new Date(now).toISOString(), interval, timezone };
 };
 
 // Include the selected boundaries and calendar boundaries between them.
@@ -110,20 +137,27 @@ export const getHistoryTimestamps = (query: CollectionHistoryQuery): number[] =>
   return timestamps;
 };
 
-export const getHistorySettingsError = (
-  settings: CollectionHistorySettings,
-  userTimezone: string
+export const getHistoryQueryError = (
+  query: CollectionHistoryQuery,
+  now: number
 ): HistorySettingsError | null => {
-  const now = Date.now();
-  if (Date.parse(settings.from) > now || Date.parse(settings.to) > now) {
+  if (Date.parse(query.from) > now || Date.parse(query.to) > now) {
     return "future-range";
   }
   try {
-    getHistoryTimestamps({ ...settings, timezone: userTimezone });
+    getHistoryTimestamps(query);
     return null;
   } catch (error) {
     return error instanceof RangeError && error.message === "too-many-points"
       ? "too-many-points"
       : "invalid-range";
   }
+};
+
+export const getHistorySettingsError = (
+  settings: CollectionHistorySettings,
+  timezone: string
+): HistorySettingsError | null => {
+  const now = Date.now();
+  return getHistoryQueryError(resolveHistoryQuery(settings, timezone, now), now);
 };

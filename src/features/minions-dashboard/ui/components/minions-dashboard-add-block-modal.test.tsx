@@ -78,12 +78,12 @@ const clickButton = async (name: string) => {
   await act(async () => button.click());
 };
 
-const card: DashboardHistoryCardConfig = {
+const card = {
   id: "history",
   kind: "collection-history",
   preset: "collection-history",
   settings: { from: "2026-01-01T00:00:00Z", to: "2026-01-15T00:00:00Z", interval: "week" },
-};
+} satisfies DashboardHistoryCardConfig;
 
 it("creates a history card without selecting a client field", async () => {
   const onSubmit = jest.fn();
@@ -98,11 +98,7 @@ it("creates a history card without selecting a client field", async () => {
   await clickButton("dashboard.create-block");
   expect(onSubmit).toHaveBeenCalledWith({
     kind: "collection-history",
-    settings: expect.objectContaining({
-      from: expect.any(String),
-      to: expect.any(String),
-      interval: "day",
-    }),
+    settings: { recentDays: 30, interval: "day" },
   });
 });
 
@@ -169,12 +165,12 @@ it("selects the start and end in two clicks, then allows editing the time", asyn
   });
 });
 
-it("ends a recent period at the current hour even when the dates already match", async () => {
+it("saves a recent period as a duration when the dates already match", async () => {
   jest.useFakeTimers();
   try {
     jest.setSystemTime(new Date(2026, 10, 30, 10, 15));
     const onSubmit = jest.fn();
-    const to = dayjs().startOf("hour");
+    const to = dayjs();
     const from = to.subtract(7, "day");
     await renderModal({
       initialCard: {
@@ -188,23 +184,44 @@ it("ends a recent period at the current hour even when the dates already match",
       onSubmit,
     });
 
-    await clickButton("dashboard.history-days-7");
+    await clickButton("dashboard.history-recent-7");
     expect(
       document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
     ).toBeNull();
     expect(document.getElementById("collection-history-start-time")).toHaveProperty(
       "value",
-      "10:00"
+      "10:15"
     );
-    expect(document.getElementById("collection-history-end-time")).toHaveProperty("value", "10:00");
+    expect(document.getElementById("collection-history-end-time")).toHaveProperty("value", "10:15");
     await clickButton("dashboard.save-block");
     expect(onSubmit).toHaveBeenCalledWith({
       kind: "collection-history",
-      settings: { ...card.settings, from: from.toISOString(), to: to.toISOString() },
+      settings: { recentDays: 7, interval: "week" },
     });
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("clears only the end of a fixed period and saves an open period", async () => {
+  const onSubmit = jest.fn();
+  await renderModal({ initialCard: card, onSubmit });
+  const clearEnd = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="dashboard.history-clear-end"]'
+  );
+  expect(clearEnd.disabled).toBe(false);
+  await act(async () => clearEnd.click());
+  expect(clearEnd.disabled).toBe(true);
+  expect(document.getElementById("collection-history-period-end")).toMatchObject({
+    value: "",
+    placeholder: "dashboard.history-until-now",
+  });
+  expect(document.getElementById("collection-history-end-time")).toHaveProperty("disabled", true);
+  await clickButton("dashboard.save-block");
+  expect(onSubmit).toHaveBeenCalledWith({
+    kind: "collection-history",
+    settings: { from: new Date(card.settings.from).toISOString(), interval: "week" },
+  });
 });
 
 it("disables future hours and minutes today and blocks saving an existing future period", async () => {

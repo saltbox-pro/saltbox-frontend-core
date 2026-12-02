@@ -5,12 +5,12 @@ import {
   ClockCircleOutlined,
   MinusOutlined,
 } from "@ant-design/icons";
-import { Empty } from "antd";
+import { Alert, Empty } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getCollectionHistorySummary } from "../../model/collection-history";
+import { getCollectionHistorySummary, HISTORY_MAX_POINTS } from "../../model/collection-history";
 import { CollectionHistoryStore } from "../../model/collection-history-store";
 import type { DashboardHistoryCardConfig } from "../../model/dashboard-model";
 import { CollectionHistoryChart } from "../charts";
@@ -29,25 +29,21 @@ export const CollectionHistoryCard = observer(
   ({ card, slug, onEdit, fullscreenContainer }: CollectionHistoryCardProps) => {
     const { t, i18n } = useTranslation();
     const [store] = useState(() => new CollectionHistoryStore());
-    const { from, to, interval } = card.settings;
+    const { settings } = card;
     const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const query = useMemo(
-      () => ({ from, to, interval, timezone: userTimezone }),
-      [from, to, interval, userTimezone]
-    );
 
     useEffect(() => {
       const controller = new AbortController();
-      if (slug) {
-        store.historyLoad.run(slug, query, controller.signal).catch(() => undefined);
-      }
+      store.historyLoad.run(slug, settings, userTimezone, controller.signal).catch(() => undefined);
       return () => {
         controller.abort();
         store.historyLoad.resetInitial();
       };
-    }, [slug, query, store]);
+    }, [slug, settings, store, userTimezone]);
 
-    const response = store.getResponse(slug, query);
+    const request = store.getRequest(slug, settings, userTimezone);
+    const { from, to, interval } = request?.query ?? {};
+    const response = request ? store.response : null;
     const formatDate = (value: string) =>
       new Intl.DateTimeFormat(i18n.language, {
         timeZone: userTimezone,
@@ -70,7 +66,7 @@ export const CollectionHistoryCard = observer(
       day: "2-digit",
       month: "2-digit",
     });
-    const periodLabel = `${formatDate(from)} — ${formatDate(to)}`;
+    const periodLabel = request ? `${formatDate(from)} — ${formatDate(to)}` : "";
     const { startCount, endCount, change, changeRatio } = getCollectionHistorySummary(response);
     const ChangeIcon =
       change > 0 ? ArrowUpOutlined : change < 0 ? ArrowDownOutlined : MinusOutlined;
@@ -80,13 +76,15 @@ export const CollectionHistoryCard = observer(
       maximumFractionDigits: 1,
       signDisplay: "exceptZero",
     });
-    const timezoneLabel = new Intl.DateTimeFormat(i18n.language, {
-      timeZone: userTimezone,
-      timeZoneName: "longOffset",
-    })
-      .formatToParts(new Date(to))
-      .find((part) => part.type === "timeZoneName")
-      ?.value.replace(/^GMT/, "UTC");
+    const timezoneLabel =
+      to &&
+      new Intl.DateTimeFormat(i18n.language, {
+        timeZone: userTimezone,
+        timeZoneName: "longOffset",
+      })
+        .formatToParts(new Date(to))
+        .find((part) => part.type === "timeZoneName")
+        ?.value.replace(/^GMT/, "UTC");
 
     const numberFormat = new Intl.NumberFormat(i18n.language);
 
@@ -97,38 +95,47 @@ export const CollectionHistoryCard = observer(
         hideSubtitle
         className={styles.card}
         headerMeta={
-          <dl className={styles.headerMeta}>
-            <div
-              className={styles.periodBadge}
-              title={`${t("dashboard.history-period")}: ${periodLabel}`}
-            >
-              <dt>
-                <CalendarOutlined aria-hidden="true" />
-                <span className={styles.metaLabel}>{t("dashboard.history-period")}</span>
-              </dt>
-              <dd>
-                <span className={styles.expanded}>{periodLabel}</span>
-                <span className={styles.compact}>
-                  {shortDateFormat.format(new Date(from))} — {shortDateFormat.format(new Date(to))}
-                </span>
-              </dd>
-            </div>
-            <div
-              className={styles.intervalBadge}
-              title={`${t("dashboard.history-interval")}: ${t(`dashboard.history-interval-${interval}`)}`}
-            >
-              <dt>
-                <ClockCircleOutlined aria-hidden="true" />
-                <span className={styles.metaLabel}>{t("dashboard.history-interval")}</span>
-              </dt>
-              <dd>{t(`dashboard.history-interval-${interval}`)}</dd>
-            </div>
-          </dl>
+          request && (
+            <dl className={styles.headerMeta}>
+              <div
+                className={styles.periodBadge}
+                title={`${t("dashboard.history-period")}: ${periodLabel}`}
+              >
+                <dt>
+                  <CalendarOutlined aria-hidden="true" />
+                  <span className={styles.metaLabel}>{t("dashboard.history-period")}</span>
+                </dt>
+                <dd>
+                  <span className={styles.expanded}>{periodLabel}</span>
+                  <span className={styles.compact}>
+                    {shortDateFormat.format(new Date(from))} —{" "}
+                    {shortDateFormat.format(new Date(to))}
+                  </span>
+                </dd>
+              </div>
+              <div
+                className={styles.intervalBadge}
+                title={`${t("dashboard.history-interval")}: ${t(`dashboard.history-interval-${interval}`)}`}
+              >
+                <dt>
+                  <ClockCircleOutlined aria-hidden="true" />
+                  <span className={styles.metaLabel}>{t("dashboard.history-interval")}</span>
+                </dt>
+                <dd>{t(`dashboard.history-interval-${interval}`)}</dd>
+              </div>
+            </dl>
+          )
         }
         loader={store.historyLoad}
         onEdit={onEdit}
         fullscreenContainer={fullscreenContainer}
       >
+        {request?.error && (
+          <Alert
+            type="error"
+            message={t(`dashboard.history-${request.error}`, { limit: HISTORY_MAX_POINTS })}
+          />
+        )}
         {response && (
           <div className={styles.content}>
             <dl className={styles.metrics}>

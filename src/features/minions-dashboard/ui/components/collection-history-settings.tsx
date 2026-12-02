@@ -1,10 +1,13 @@
-import { Button, DatePicker, Flex, Select, Space, TimePicker, Typography } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
+import { Button, DatePicker, Flex, Select, TimePicker, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
 
 import {
   HISTORY_INTERVALS,
   HISTORY_MAX_POINTS,
+  HISTORY_RECENT_DAYS,
+  resolveHistoryQuery,
   type CollectionHistorySettings,
   type HistoryInterval,
   type HistorySettingsError,
@@ -43,55 +46,69 @@ const disableFutureTime = (date: Dayjs) => {
 
 export const CollectionHistorySettingsEditor = ({
   error,
-  timezone,
+  timezone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   value,
   onChange,
 }: CollectionHistorySettingsProps) => {
   const { t } = useTranslation();
-  const from = dayjs(value.from);
-  const to = dayjs(value.to);
+  const recent = value.recentDays !== undefined;
+  const query = resolveHistoryQuery(value, timezone, Date.now());
+  const from = dayjs(query.from);
+  const to = recent || value.to ? dayjs(query.to) : null;
   const status = error ? "error" : undefined;
-
-  const selectRecentPeriod = (days: number) => {
-    const end = dayjs().startOf("hour");
+  const setManualPeriod = (start: Dayjs, end: Dayjs | null) => {
     onChange({
-      ...value,
-      from: end.subtract(days, "day").toISOString(),
-      to: end.toISOString(),
+      interval: value.interval,
+      from: start.toISOString(),
+      to: end?.toISOString(),
     });
   };
 
   return (
     <div className={styles.settings}>
+      <Flex wrap="wrap" gap={8} className={styles.recentPeriods}>
+        {HISTORY_RECENT_DAYS.map((days) => (
+          <Button
+            key={days}
+            type={value.recentDays === days ? "primary" : "default"}
+            aria-pressed={value.recentDays === days}
+            onClick={() => onChange({ interval: value.interval, recentDays: days })}
+          >
+            {t(`dashboard.history-recent-${days}`)}
+          </Button>
+        ))}
+      </Flex>
       <div className={styles.periodControl}>
         <label htmlFor="collection-history-period">{t("dashboard.history-period")}</label>
-        <DatePicker.RangePicker
-          id={{ start: "collection-history-period", end: "collection-history-period-end" }}
-          allowClear={false}
-          format="DD.MM.YYYY"
-          value={[from.startOf("day"), to.startOf("day")]}
-          maxDate={dayjs()}
-          status={status}
-          onChange={(dates) => {
-            if (dates?.[0] && dates[1]) {
-              onChange({
-                ...value,
-                from: withTime(dates[0], from).toISOString(),
-                to: withTime(dates[1], to).toISOString(),
-              });
-            }
-          }}
-        />
-        <Flex align="center" wrap="wrap" gap={8}>
-          <Typography.Text type="secondary">{t("dashboard.history-recent")}</Typography.Text>
-          <Space.Compact size="small">
-            {[7, 30, 90].map((days) => (
-              <Button key={days} onClick={() => selectRecentPeriod(days)}>
-                {t("dashboard.history-days", { count: days })}
-              </Button>
-            ))}
-          </Space.Compact>
-        </Flex>
+        <div className={styles.periodRange}>
+          <DatePicker.RangePicker
+            className={styles.periodPicker}
+            id={{ start: "collection-history-period", end: "collection-history-period-end" }}
+            allowEmpty={[false, true]}
+            allowClear={false}
+            format="DD.MM.YYYY"
+            placeholder={[t("dashboard.history-start-date"), t("dashboard.history-until-now")]}
+            value={[from.startOf("day"), to?.startOf("day") ?? null]}
+            maxDate={dayjs()}
+            status={status}
+            onChange={(dates) => {
+              if (dates?.[0]) {
+                const endTime = to ?? dayjs().startOf("minute");
+                setManualPeriod(
+                  withTime(dates[0], from),
+                  dates[1] ? withTime(dates[1], endTime) : null
+                );
+              }
+            }}
+          />
+          <Button
+            icon={<DeleteOutlined />}
+            aria-label={t("dashboard.history-clear-end")}
+            title={t("dashboard.history-clear-end")}
+            disabled={!to}
+            onClick={() => setManualPeriod(from, null)}
+          />
+        </div>
         <div className={styles.periodTimes}>
           <div className={styles.periodControl}>
             <label htmlFor="collection-history-start-time">
@@ -106,10 +123,7 @@ export const CollectionHistorySettingsEditor = ({
               disabledTime={() => disableFutureTime(from)}
               onChange={(time) => {
                 if (time) {
-                  onChange({
-                    ...value,
-                    from: withTime(from, time).startOf("minute").toISOString(),
-                  });
+                  setManualPeriod(withTime(from, time).startOf("minute"), to);
                 }
               }}
             />
@@ -122,15 +136,19 @@ export const CollectionHistorySettingsEditor = ({
               format="HH:mm"
               status={status}
               value={to}
-              disabledTime={() => disableFutureTime(to)}
+              disabled={!to}
+              disabledTime={() => (to ? disableFutureTime(to) : {})}
               onChange={(time) => {
-                if (time) {
-                  onChange({ ...value, to: withTime(to, time).startOf("minute").toISOString() });
+                if (time && to) {
+                  setManualPeriod(from, withTime(to, time).startOf("minute"));
                 }
               }}
             />
           </div>
         </div>
+        <Typography.Text type="secondary" className={styles.settingsHint}>
+          {t("dashboard.history-open-period-hint")}
+        </Typography.Text>
       </div>
       <div className={styles.intervalControl}>
         <label htmlFor="collection-history-interval">{t("dashboard.history-interval")}</label>
