@@ -11,12 +11,14 @@ export const PillarsQueryBuilder = observer(
     filterStore: PillarsFilterStore;
     onSearchButtonClick?: () => void;
     onResetButtonClick?: () => void;
+    searchLoading: boolean;
   }) => {
     return (
       <SaltBoxQueryBuilderContainer
         filterStore={props.filterStore}
         onSearchButtonClick={props.onSearchButtonClick}
         onResetButtonClick={props.onResetButtonClick}
+        searchLoading={props.searchLoading}
         controlElements={{
           valueEditor: SaltBoxOptionsValueEditor,
         }}

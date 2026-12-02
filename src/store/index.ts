@@ -26,6 +26,7 @@ export { JobStore } from "./job-store";
 export { JobsStore } from "./jobs-store";
 export { collectionsTreeStore, CollectionsTreeStore } from "./collections-tree-store";
 export { collectionsFlatListStore, CollectionsFlatListStore } from "./collections-flat-list-store";
+export { mastersFilterListStore, MastersFilterListStore } from "./masters-filter-list-store";
 export { TasksFilterStore } from "./tasks-filter-store";
 export { PillarsFilterStore } from "./pillars-filter-store";
 export { SaltKeysStore, DUPLICATES_FILTER, ALL_FILTER } from "./salt-keys-store";

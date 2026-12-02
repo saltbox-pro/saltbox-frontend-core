@@ -99,6 +99,7 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
         filterStore={props.filterStore}
         onSearchButtonClick={handleSearchButtonClick}
         onResetButtonClick={handleResetButtonClick}
+        searchLoading={tasksStore.isTasksLoading}
       />
       <FastTable.Provider>
         <div className="page-actions-buttons">

@@ -1,4 +1,4 @@
-import type { PluginsStoreApi } from "@saltbox/saltbox-frontend-common";
+import type { AuthStoreWithAccessToken, PluginsStoreApi } from "@saltbox/saltbox-frontend-common";
 
 type PluginsStoreInitInput = {
   plugins: Record<string, unknown[]>;
@@ -6,7 +6,7 @@ type PluginsStoreInitInput = {
 };
 
 class AppStore {
-  authStore: any;
+  authStore: AuthStoreWithAccessToken | null;
   pluginsStore: PluginsStoreApi | null;
 
   constructor() {
@@ -14,7 +14,7 @@ class AppStore {
     this.pluginsStore = null;
   }
 
-  init(authStore: any, pluginsStore: PluginsStoreInitInput) {
+  init(authStore: AuthStoreWithAccessToken, pluginsStore: PluginsStoreInitInput) {
     this.authStore = authStore;
     this.pluginsStore = pluginsStore as PluginsStoreApi;
   }

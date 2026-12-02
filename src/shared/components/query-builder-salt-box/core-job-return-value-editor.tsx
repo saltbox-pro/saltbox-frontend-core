@@ -12,7 +12,7 @@ type CoreJobReturnValueEditorInnerProps = ValueEditorProps & {
 };
 
 const createGetOptions = (jobStore?: JobStore): GetOptionsCallback => {
-  return (field, value, setOptions) => {
+  return ({ field, value }, setOptions) => {
     if (!jobStore?.jobReturns?.length) {
       setOptions([]);
       return;

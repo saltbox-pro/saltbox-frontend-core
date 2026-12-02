@@ -116,6 +116,7 @@ export default observer(function TasksPage() {
         filterStore={filterStore}
         onSearchButtonClick={handleSearchButtonClick}
         onResetButtonClick={handleResetButtonClick}
+        searchLoading={tasksStore.isTasksLoading}
       />
       <FastTable.Provider>
         <div className="page-actions-buttons">

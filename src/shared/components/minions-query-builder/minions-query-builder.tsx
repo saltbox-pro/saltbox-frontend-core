@@ -34,6 +34,7 @@ export const MinionsQueryBuilder = observer(
     filterStore: MinionFilterStore;
     onSearch?: () => void;
     onReset?: () => void;
+    searchLoading: boolean;
   }) => {
     const compareLabels = useFilterLabelComparator();
 
@@ -81,6 +82,7 @@ export const MinionsQueryBuilder = observer(
         filterStore={props.filterStore}
         onSearchButtonClick={props.onSearch}
         onResetButtonClick={props.onReset}
+        searchLoading={props.searchLoading}
         showCopyFilterButton
         enableFreeTextMode
         enableItemCombinators
