@@ -7,7 +7,7 @@ import {
   notify,
   runMutation,
 } from "@saltbox/saltbox-frontend-common";
-import { Button, Empty, Select, Spin } from "antd";
+import { Button, Empty, Select, Skeleton, Spin } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -122,17 +122,19 @@ function MastersPage() {
       </div>
 
       <ErrorZone level="block" loaders={[mastersLoad]}>
-        <Spin spinning={isLoading} wrapperClassName={styles.list}>
-          {masters.length > 0 ? (
-            <div className={styles.grid}>
-              {masters.map((master) => (
-                <MasterCard key={master.id} master={master} onChangeStatus={changeMasterStatus} />
-              ))}
-            </div>
-          ) : !isLoading ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("masters.empty")} />
-          ) : null}
-        </Spin>
+        <Skeleton loading={isLoading && mastersLoad.isInitialLoad} active>
+          <Spin spinning={isLoading} wrapperClassName={styles.list}>
+            {masters.length > 0 ? (
+              <div className={styles.grid}>
+                {masters.map((master) => (
+                  <MasterCard key={master.id} master={master} onChangeStatus={changeMasterStatus} />
+                ))}
+              </div>
+            ) : !mastersLoad.isInitialLoad ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("masters.empty")} />
+            ) : null}
+          </Spin>
+        </Skeleton>
       </ErrorZone>
     </>
   );
