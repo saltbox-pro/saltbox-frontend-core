@@ -1,0 +1,12 @@
+.placeholder {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  visibility: hidden;
+}
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  visibility: visible;
+}

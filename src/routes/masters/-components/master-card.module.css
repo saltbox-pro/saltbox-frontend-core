@@ -1,7 +1,7 @@
 .card {
   position: relative;
   min-inline-size: 0;
-  padding: 16px 24px;
+  padding: 1rem;
   border-radius: var(--ant-border-radius-lg, 8px);
   background: var(--ant-color-bg-container, #fff);
   box-shadow: 2px 3px 12px -3px rgba(0, 0, 0, 0.2);
@@ -18,21 +18,15 @@
 
 .header {
   display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.icon {
-  font-size: 20px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 
 .title {
-  flex: 1;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 18px;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
@@ -49,48 +43,57 @@
 .actions,
 .availability {
   position: relative;
+}
+
+.actions {
   display: flex;
-  align-items: center;
+  flex: none;
 }
 
 .badges {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-block-start: 10px;
-  padding-block-end: 14px;
-  border-block-end: 1px solid var(--ant-color-split, #f0f0f0);
+  gap: 0.5rem;
+  margin-block: 0.5rem 1rem;
 }
 
 .availability {
+  display: flex;
+  align-items: center;
   min-inline-size: 0;
   block-size: 24px;
   line-height: 0;
 }
 
-.availability:empty {
-  pointer-events: none;
-}
-
 .counts,
 .dates {
-  display: grid;
-  gap: 4px;
-  margin: 14px 0 0;
+  margin: 0;
 }
 
-.card dt {
-  display: inline;
-  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
+.counts > div,
+.dates > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  line-height: 1.5;
 }
 
-.card dt::after {
-  content: ": ";
+.counts > div {
+  padding-block: 0.375rem;
+  border-block-start: 1px solid var(--ant-color-border-secondary, #f0f0f0);
 }
 
 .card dd {
-  display: inline;
   margin: 0;
-  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+.dates {
+  display: grid;
+  gap: 0.25rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  color: var(--ant-color-text-secondary, #595959);
+  font-size: 0.8125rem;
 }

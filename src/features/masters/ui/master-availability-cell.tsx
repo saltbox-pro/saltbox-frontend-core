@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import type { MasterAvailability } from "../helpers/map-master-ping-result";
 
+import styles from "./master-availability-cell.module.css";
+
 type MasterAvailabilityCellProps = {
   isAccepted: boolean;
   isPinging: boolean;
@@ -18,35 +20,37 @@ export function MasterAvailabilityCell({
 }: MasterAvailabilityCellProps) {
   const { t } = useTranslation();
 
-  if (!isAccepted) {
+  if (!isAccepted || (!isPinging && !availability)) {
     return null;
   }
 
-  if (isPinging) {
-    return <Skeleton.Input size="small" active />;
-  }
-
-  if (!availability) {
-    return null;
-  }
-
-  if (availability.status === "available") {
-    return (
-      <StatusBadge tone="success" icon={<CheckCircleOutlined />}>
-        {t("masters.availability-available")}
-      </StatusBadge>
-    );
-  }
-
+  const unavailable = availability?.status === "unavailable";
   const badge = (
-    <StatusBadge tone="danger" icon={<CloseCircleOutlined />}>
-      {t("masters.availability-unavailable")}
+    <StatusBadge
+      tone={unavailable ? "danger" : "success"}
+      icon={unavailable ? <CloseCircleOutlined /> : <CheckCircleOutlined />}
+    >
+      {t(unavailable ? "masters.availability-unavailable" : "masters.availability-available")}
     </StatusBadge>
   );
 
-  if (!availability.error) {
-    return badge;
+  if (isPinging) {
+    return (
+      <div className={styles.placeholder}>
+        {badge}
+        <Skeleton.Input
+          active
+          block
+          rootClassName={styles.skeleton}
+          style={{ minWidth: 0, width: "100%", height: "100%" }}
+        />
+      </div>
+    );
   }
 
-  return <Tooltip title={availability.error}>{badge}</Tooltip>;
+  return unavailable && availability.error ? (
+    <Tooltip title={availability.error}>{badge}</Tooltip>
+  ) : (
+    badge
+  );
 }
