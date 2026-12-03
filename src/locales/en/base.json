@@ -798,7 +798,7 @@
     "reveal-all-returns": "Reveal all",
     "standard-view": "Standard",
     "detailed-view": "Detailed",
-    "state-apply-view": "state.apply",
+    "state-apply-view": "Step-by-step",
     "table-view": "Table",
     "table-view-info-total": "Showing {{count}} Job Return.",
     "table-view-info-success-only": "Only successfully completed Job Return are shown in the table",
