@@ -1,4 +1,4 @@
-import { SearchInput } from "@saltbox/saltbox-frontend-common";
+import { FilterActionButton, SearchInput } from "@saltbox/saltbox-frontend-common";
 import { Empty, Flex, Spin, Typography, type TreeProps } from "antd";
 import clsx from "clsx";
 import { observer } from "mobx-react-lite";
@@ -10,6 +10,7 @@ import {
   buildHighlightedCollectionTreeNode,
   collectCollectionTreeMatchedKeys,
   CollectionTreeView,
+  filterCollectionTreeMemberNodes,
   filterCollectionTreeNodes,
   mapCollectionTreeNodes,
   withCollectionTreeSelectability,
@@ -34,6 +35,7 @@ export const MinionPoliciesCollectionsTree = observer(function MinionPoliciesCol
 }: MinionPoliciesCollectionsTreeProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [onlyMemberCollections, setOnlyMemberCollections] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
   const expandSeedRef = useRef("");
 
@@ -50,8 +52,14 @@ export const MinionPoliciesCollectionsTree = observer(function MinionPoliciesCol
     [store.policyCountByCollectionId, store.treeNodes]
   );
 
+  const memberFilteredTreeData = useMemo(
+    () => (onlyMemberCollections ? filterCollectionTreeMemberNodes(treeData) : treeData),
+    [onlyMemberCollections, treeData]
+  );
+
   const displayTreeData = useMemo(() => {
-    const filtered = filterCollectionTreeNodes(treeData, searchQuery) ?? treeData;
+    const filtered =
+      filterCollectionTreeNodes(memberFilteredTreeData, searchQuery) ?? memberFilteredTreeData;
     if (!searchQuery.trim()) {
       return filtered;
     }
@@ -60,17 +68,30 @@ export const MinionPoliciesCollectionsTree = observer(function MinionPoliciesCol
     return filtered.map((node) =>
       buildHighlightedCollectionTreeNode(node, searchQuery, matchedKeys)
     );
-  }, [treeData, searchQuery]);
+  }, [memberFilteredTreeData, searchQuery]);
 
   useEffect(() => {
-    const seed = `${store.treeNodes.map((node) => node.id).join(",")}:${searchQuery}`;
+    const seed = `${store.treeNodes.map((node) => node.id).join(",")}:${searchQuery}:${onlyMemberCollections}`;
     if (expandSeedRef.current === seed) {
       return;
     }
 
     expandSeedRef.current = seed;
     setExpandedKeys(flattenTreeNodes(displayTreeData).map((node) => node.key));
-  }, [displayTreeData, searchQuery, store.treeNodes]);
+  }, [displayTreeData, onlyMemberCollections, searchQuery, store.treeNodes]);
+
+  useEffect(() => {
+    if (!onlyMemberCollections || !selectedCollectionId) {
+      return;
+    }
+
+    const visibleKeys = new Set(
+      flattenTreeNodes(memberFilteredTreeData).map((node) => String(node.key))
+    );
+    if (!visibleKeys.has(selectedCollectionId)) {
+      onSelectCollection(null);
+    }
+  }, [memberFilteredTreeData, onlyMemberCollections, onSelectCollection, selectedCollectionId]);
 
   const titleRender = (node: CollectionTreeAntdNode): ReactNode => {
     const isAvailable = node.isAvailable === true;
@@ -110,27 +131,49 @@ export const MinionPoliciesCollectionsTree = observer(function MinionPoliciesCol
     onSelectCollection(selectedCollectionId === collectionId ? null : collectionId);
   };
 
-  const noSearchResults =
-    searchQuery.trim().length > 0 && displayTreeData.length === 0 && store.treeNodes.length > 0;
+  const handleToggleMemberFilter = () => {
+    setOnlyMemberCollections((prev) => !prev);
+  };
+
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const noVisibleResults =
+    displayTreeData.length === 0 &&
+    store.treeNodes.length > 0 &&
+    (hasSearchQuery || onlyMemberCollections);
+
+  const emptyDescription = hasSearchQuery
+    ? t("collection.search-no-results")
+    : t("minions.policies.member-collections-empty");
+  const memberFilterTitle = t(
+    onlyMemberCollections
+      ? "minions.policies.filter-member-collections-clear"
+      : "minions.policies.filter-member-collections"
+  );
 
   return (
     <Flex vertical className={styles.sidePanel} flex={1}>
-      <div className={clsx("page-actions-buttons", styles.sidePanelHeader)}>
+      <Flex align="center" justify="space-between" gap="small" className={styles.sidePanelHeader}>
         <Typography.Title level={5} className={styles.sidePanelTitle}>
           {t("minions.policies.collections")}
         </Typography.Title>
-      </div>
+        <FilterActionButton
+          active={onlyMemberCollections}
+          color={onlyMemberCollections ? "primary" : "default"}
+          variant={onlyMemberCollections ? "solid" : "outlined"}
+          title={memberFilterTitle}
+          aria-label={memberFilterTitle}
+          aria-pressed={onlyMemberCollections}
+          onClick={handleToggleMemberFilter}
+        />
+      </Flex>
       <SearchInput onSearch={setSearchQuery} />
       <Spin
         wrapperClassName={styles.sidePanelTreeSpin}
         spinning={store.treeLoad.isLoading && store.treeNodes.length > 0}
       >
         <div className={styles.sidePanelTree}>
-          {noSearchResults ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={t("collection.search-no-results")}
-            />
+          {noVisibleResults ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyDescription} />
           ) : (
             <CollectionTreeView
               nowrapTitles
