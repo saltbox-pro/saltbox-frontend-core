@@ -53,13 +53,13 @@ export const CollectionHistorySettingsEditor = ({
   const { t } = useTranslation();
   const recent = value.recentDays !== undefined;
   const query = resolveHistoryQuery(value, timezone, Date.now());
-  const from = dayjs(query.from);
+  const from = query.from ? dayjs(query.from) : null;
   const to = recent || value.to ? dayjs(query.to) : null;
   const status = error ? "error" : undefined;
-  const setManualPeriod = (start: Dayjs, end: Dayjs | null) => {
+  const setManualPeriod = (start: Dayjs | null, end: Dayjs | null) => {
     onChange({
       interval: value.interval,
-      from: start.toISOString(),
+      from: start?.toISOString() ?? "",
       to: end?.toISOString(),
     });
   };
@@ -80,7 +80,21 @@ export const CollectionHistorySettingsEditor = ({
       </Flex>
       <div className={styles.periodControl}>
         <label htmlFor="collection-history-period">{t("dashboard.history-period")}</label>
-        <div className={styles.periodRange}>
+        <div
+          className={styles.periodRange}
+          onInput={(event) => {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || input.value !== "") {
+              return;
+            }
+            // RangePicker only reports parsed dates through onChange.
+            if (input.id === "collection-history-period") {
+              setManualPeriod(null, to);
+            } else if (input.id === "collection-history-period-end") {
+              setManualPeriod(from, null);
+            }
+          }}
+        >
           <DatePicker.RangePicker
             className={styles.periodPicker}
             id={{ start: "collection-history-period", end: "collection-history-period-end" }}
@@ -88,14 +102,21 @@ export const CollectionHistorySettingsEditor = ({
             allowClear={false}
             format="DD.MM.YYYY"
             placeholder={[t("dashboard.history-start-date"), t("dashboard.history-until-now")]}
-            value={[from.startOf("day"), to?.startOf("day") ?? null]}
+            value={[from?.startOf("day") ?? null, to?.startOf("day") ?? null]}
             maxDate={dayjs()}
             status={status}
+            onCalendarChange={(dates, _, { range }) => {
+              if (!from && range === "start" && dates[0]) {
+                setManualPeriod(dates[0].startOf("day"), to);
+              } else if (!to && range === "end" && dates[1]) {
+                setManualPeriod(from, withTime(dates[1], dayjs().startOf("minute")));
+              }
+            }}
             onChange={(dates) => {
               if (dates?.[0]) {
                 const endTime = to ?? dayjs().startOf("minute");
                 setManualPeriod(
-                  withTime(dates[0], from),
+                  withTime(dates[0], from ?? dates[0].startOf("day")),
                   dates[1] ? withTime(dates[1], endTime) : null
                 );
               }
@@ -120,9 +141,10 @@ export const CollectionHistorySettingsEditor = ({
               format="HH:mm"
               status={status}
               value={from}
-              disabledTime={() => disableFutureTime(from)}
+              disabled={!from}
+              disabledTime={() => (from ? disableFutureTime(from) : {})}
               onChange={(time) => {
-                if (time) {
+                if (time && from) {
                   setManualPeriod(withTime(from, time).startOf("minute"), to);
                 }
               }}

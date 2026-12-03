@@ -33,7 +33,11 @@ export type CollectionHistoryResponse = {
   points: Array<{ timestamp: string; count: number | null }>;
 };
 
-export type HistorySettingsError = "invalid-range" | "future-range" | "too-many-points";
+export type HistorySettingsError =
+  | "start-required"
+  | "invalid-range"
+  | "future-range"
+  | "too-many-points";
 
 export const getCollectionHistorySummary = (response: CollectionHistoryResponse | null) => {
   const startCount = response?.points[0]?.count ?? null;
@@ -158,6 +162,9 @@ export const getHistorySettingsError = (
   settings: CollectionHistorySettings,
   timezone: string
 ): HistorySettingsError | null => {
+  if (settings.recentDays === undefined && !settings.from) {
+    return "start-required";
+  }
   const now = Date.now();
   return getHistoryQueryError(resolveHistoryQuery(settings, timezone, now), now);
 };
