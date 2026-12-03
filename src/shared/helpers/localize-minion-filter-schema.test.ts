@@ -18,9 +18,8 @@ const t = ((key: string, options?: { ns?: string; defaultValue?: string }) => {
 }) as unknown as Parameters<typeof localizeMinionFilterSchema>[1];
 
 describe("localizeMinionFilterSchema", () => {
-  it("enriches collection and master fields as multiselect with options", () => {
+  it("enriches collection field as multiselect with options", () => {
     const collectionOptions = [{ value: "team", label: "Team (3)" }];
-    const masterOptions = [{ value: "m1", label: "Master 1" }];
 
     expect(
       localizeMinionFilterSchema(
@@ -30,8 +29,7 @@ describe("localizeMinionFilterSchema", () => {
           { name: "master", label: "Master" },
         ],
         t,
-        collectionOptions,
-        masterOptions
+        collectionOptions
       )
     ).toEqual([
       { name: "minion_id", label: "ID клиента" },
@@ -41,12 +39,7 @@ describe("localizeMinionFilterSchema", () => {
         type: "multiselect",
         selectOptions: collectionOptions,
       },
-      {
-        name: "master",
-        label: "ID контроллера",
-        type: "multiselect",
-        selectOptions: masterOptions,
-      },
+      { name: "master", label: "ID контроллера" },
     ]);
   });
 
@@ -64,12 +57,7 @@ describe("localizeMinionFilterSchema", () => {
     ).toEqual([
       { name: "created", label: "Дата создания" },
       { name: "modified", label: "Дата изменения" },
-      {
-        name: "master",
-        label: "ID контроллера",
-        type: "multiselect",
-        selectOptions: [],
-      },
+      { name: "master", label: "ID контроллера" },
       { name: "minion_id", label: "ID клиента" },
     ]);
   });

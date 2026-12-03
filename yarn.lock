@@ -2215,10 +2215,10 @@
     tailwind-merge "^3.3.1"
     zod "^4.0.17"
 
-"@saltbox/saltbox-core-api-client@0.4.0-eb290e072eb7426b04e94e32eea249e6c0ec2e98":
-  version "0.4.0-eb290e072eb7426b04e94e32eea249e6c0ec2e98"
-  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-eb290e072eb7426b04e94e32eea249e6c0ec2e98.tgz#083c7d26556fd31bbd89e050be7d96b8c5618920"
-  integrity sha1-CDx9JlVv0xu9ieBQvn2WuMVhiSA=
+"@saltbox/saltbox-core-api-client@0.4.0-42ddb0a34b2d4ba92b8843c4f626dc23eb5d6645":
+  version "0.4.0-42ddb0a34b2d4ba92b8843c4f626dc23eb5d6645"
+  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-42ddb0a34b2d4ba92b8843c4f626dc23eb5d6645.tgz#3ae0e927b7ae8d6889135c26f464c9845eeb9ed7"
+  integrity sha1-OuDpJ7eujWiJE1wm9GTJhF7rntc=
 
 "@saltbox/saltbox-frontend-common@^0.8.7":
   version "0.8.7"
