@@ -33,7 +33,7 @@ const PRESET_TO_PERIOD_KEY: Record<JobDateRangePreset, string> = {
   [JOB_DATE_RANGE_PRESET.ALL_TIME]: "jobs.period-all-time",
 };
 
-const DEFAULT_HIDDEN_COLUMN_IDS = ["tgt_type"];
+const DEFAULT_HIDDEN_COLUMN_IDS = ["tgt_type", "user.name"];
 
 const columnHelper = createColumnHelper<JobsListResponse>();
 
