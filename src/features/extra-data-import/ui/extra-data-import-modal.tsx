@@ -54,6 +54,8 @@ export function ExtraDataImportModal({
   onSuccess,
 }: ExtraDataImportModalProps) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [form] = Form.useForm<ExtraDataImportFormValues>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<AppError | null>(null);
@@ -130,7 +132,7 @@ export function ExtraDataImportModal({
       footer={
         <>
           <Button disabled={isSubmitting} onClick={handleCancel}>
-            {t("common.cancel")}
+            {tCommon("actions.cancel")}
           </Button>
           <Button type="primary" htmlType="submit" form={FORM_ID} loading={isSubmitting}>
             {t(`${I18N_PREFIX}.submit`)}

@@ -31,6 +31,8 @@ export const ConnectSourceButton = observer(function ConnectSourceButton({
   messageApi,
 }: ConnectSourceButtonProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const navigate = useNavigate();
 
   const actionContext = getSourceActionContext(actions, source.id);
@@ -65,7 +67,9 @@ export const ConnectSourceButton = observer(function ConnectSourceButton({
       warningActionText={t("configuration-templates.warning-action.connect-source")}
       onAction={executeConnect}
     >
-      {isLoading ? t("configuration-templates.source.status.connecting") : t("common.connect")}
+      {isLoading
+        ? t("configuration-templates.source.status.connecting")
+        : tCommon("actions.connect")}
     </AcceptedMastersActionButton>
   );
 });

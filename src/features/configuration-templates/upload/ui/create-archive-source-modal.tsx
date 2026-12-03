@@ -43,6 +43,7 @@ export const CreateArchiveSourceModal = observer(function CreateArchiveSourceMod
   onClose,
 }: CreateArchiveSourceModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [form] = Form.useForm<ArchiveSourceFormValues>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -102,8 +103,8 @@ export const CreateArchiveSourceModal = observer(function CreateArchiveSourceMod
         <CreateTemplateSourceModalFooter
           formId={FORM_ID}
           isSubmitting={isSubmitting}
-          cancelLabel={t("common.cancel")}
-          createLabel={t("common.add")}
+          cancelLabel={tCommon("actions.cancel")}
+          createLabel={tCommon("actions.add")}
           onCancel={handleCancel}
         />
       }

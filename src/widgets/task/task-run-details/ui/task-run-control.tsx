@@ -26,6 +26,7 @@ export function TaskRunControl({
   isRestartFailedLoading,
 }: TaskRunControlProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const handleRunClick = () => {
     runMutation({ run: onRunTask, errorMessage: t("task.run-error") });
@@ -64,7 +65,7 @@ export function TaskRunControl({
         icon={<StopOutlined />}
         disabled={!canStop}
         loading={isStopTaskLoading}
-        title={t("task.stop")}
+        title={tCommon("actions.stop")}
       />
 
       <Button

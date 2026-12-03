@@ -37,6 +37,14 @@ import styles from "./minions-table-with-details-drawer.module.css";
 const MinionsTable = FastTable.Paginated<MinionShortSchema>;
 const minionsColumnHelper = createColumnHelper<MinionShortSchema>();
 
+const MINIONS_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = [
+  "grains.domain",
+  "master",
+  "grains.saltversion",
+  "grains.efi-secure-boot",
+  "created",
+];
+
 const getMinionRowClassName = (minion: MinionShortSchema) =>
   isMinionNeverActive(minion) ? styles.neverActiveRow : undefined;
 
@@ -67,6 +75,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
   toolbar,
 }: MinionsTableWithDetailsDrawerProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const drawer = useInfoDrawer<MinionDetailsDrawerOpenParams, string, HTMLTableSectionElement>({
     getId: (params) => params.drawerId ?? params.minionId,
     drawerId: DRAWER_IDS.minionDetails,
@@ -138,7 +147,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
     () => [
       ...(enableRowSelection ? [createSelectColumn<MinionShortSchema>()] : []),
       minionsColumnHelper.accessor("minion_id", {
-        header: t("minions.table-minion-id"),
+        header: tCommon("fields.minion-id"),
         cell: (data) => data.row.original.minion_id ?? data.getValue(),
         meta: {
           showCopy: true,
@@ -174,7 +183,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         },
       }),
       minionsColumnHelper.accessor("master", {
-        header: t("minions.table-master"),
+        header: tCommon("fields.master"),
         meta: {
           width: "10%",
           minWidth: 150,
@@ -227,7 +236,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         },
       }),
       minionsColumnHelper.accessor("created", {
-        header: t("minions.table-created"),
+        header: tCommon("fields.created"),
         cell: (data) => formatTimeByUserTZ(data.getValue()),
         meta: { width: "11%", minWidth: 170 },
       }),
@@ -245,7 +254,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         meta: { width: "10%" },
       }),
     ],
-    [createFilterAction, enableRowSelection, slug, t]
+    [createFilterAction, enableRowSelection, slug, t, tCommon]
   );
 
   const handleRowClick = useCallback(
@@ -286,6 +295,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
           onRowClick={handleRowClick}
           useVirtualScroll
           actionLinkComponent={Link}
+          defaultHiddenColumnIds={MINIONS_TABLE_DEFAULT_HIDDEN_COLUMN_IDS}
         />
       </FastTable.Provider>
 

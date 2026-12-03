@@ -26,6 +26,7 @@ import {
   DEFAULT_PREVIEW_SWATCH_COUNT,
   PRESET_PREVIEW_SWATCH_COUNT,
 } from "../../constants/dashboard-preview";
+import { getDashboardFieldLabel } from "../../helpers/get-dashboard-field-label";
 import {
   createDefaultHistorySettings,
   getHistorySettingsError,
@@ -60,7 +61,7 @@ const getFieldCascaderOptions = (
       name: option.source,
       label: option.extraCategory
         ? option.label
-        : t(`dashboard.field-${option.value}`, { defaultValue: option.label }),
+        : getDashboardFieldLabel(t, option.value, option.label),
       group: option.group,
       extraCategory: option.extraCategory,
     })),
@@ -104,6 +105,8 @@ export const MinionsDashboardAddBlockModal = ({
   onSubmit,
 }: MinionsDashboardAddBlockModalProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const compareLabels = useFilterLabelComparator();
   const [selectedField, setSelectedField] = useState<string>();
   const [selectedPreset, setSelectedPreset] = useState<DashboardFieldPreset>();
@@ -186,7 +189,7 @@ export const MinionsDashboardAddBlockModal = ({
       onCancel={onClose}
       footer={
         <Flex justify="end" gap={8}>
-          <Button onClick={onClose}>{t("common.cancel")}</Button>
+          <Button onClick={onClose}>{tCommon("actions.cancel")}</Button>
           <Button
             type="primary"
             disabled={

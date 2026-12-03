@@ -86,6 +86,7 @@ const MinionJobReturnsTable = ({
   tableId,
 }: MinionJobReturnsTableProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
 
   const handleNavigateToJob = useCallback(
@@ -120,7 +121,7 @@ const MinionJobReturnsTable = ({
         },
       }),
       jobReturnsColumnHelper.accessor("status", {
-        header: t("task.job-returns-table.table-status"),
+        header: tCommon("fields.status"),
         cell: (data) => (
           <JobReturnStatusBadge status={data.getValue()} retcode={data.row.original.retcode} />
         ),
@@ -160,12 +161,12 @@ const MinionJobReturnsTable = ({
         meta: { width: "15%", minWidth: 170 },
       }),
       jobReturnsColumnHelper.accessor("created", {
-        header: t("jobs.table-created"),
+        header: tCommon("fields.created"),
         cell: (data) => formatTimeByUserTZ(data.getValue()),
         meta: { width: "15%", minWidth: 170 },
       }),
     ],
-    [onReplayJob, t]
+    [onReplayJob, t, tCommon]
   );
 
   const renderJobResult = useCallback(

@@ -16,6 +16,7 @@ interface TemplateEditorHeaderProps {
 
 export const TemplateEditorHeader = observer(({ store, onSave }: TemplateEditorHeaderProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const isFileNameInvalid = store.createsNewTemplate && !store.isFileNameValid;
 
@@ -51,7 +52,7 @@ export const TemplateEditorHeader = observer(({ store, onSave }: TemplateEditorH
             }
             onClick={onSave}
           >
-            {t("common.save")}
+            {tCommon("actions.save")}
           </Button>
         </Tooltip>
       </Form.Item>

@@ -34,6 +34,7 @@ const getTaskTtlExpiresAt = (task: TaskStore["task"]): Date | null => {
 
 export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: TaskRunDetailsProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const taskId = taskStore.task?.id;
 
   const handleTaskTtlSubmit = useCallback(
@@ -87,7 +88,7 @@ export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: Ta
               : t("task.type-policy")}
           </TaskDetailItem>
           <Divider type="vertical" />
-          <TaskDetailItem label={t("minions.table-created")}>
+          <TaskDetailItem label={tCommon("fields.created")}>
             {taskStore.task.created ? (
               formatTimeByUserTZ(taskStore.task.created)
             ) : (
@@ -95,7 +96,7 @@ export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: Ta
             )}
           </TaskDetailItem>
           <Divider type="vertical" />
-          <TaskDetailItem label={t("task.user")}>
+          <TaskDetailItem label={tCommon("fields.author")}>
             {taskStore.task.user?.name ?? <Skeleton.Input size="small" />}
           </TaskDetailItem>
           <Divider type="vertical" />

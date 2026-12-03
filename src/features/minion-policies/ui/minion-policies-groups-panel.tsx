@@ -141,7 +141,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
       columnHelper.accessor(
         (row) =>
           t("task.page-title", {
-            templateName: getPolicyTemplateLabel(row.policy, i18n.language) || "...",
+            templateName: getPolicyTemplateLabel(row.policy, i18n.language) || EMPTY_VALUE,
             taskId: row.policy.task_id,
           }),
         {
@@ -190,11 +190,11 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
     () =>
       columnHelper.accessor((row) => row.policy.status, {
         id: "status",
-        header: t("minions.policies.table-status"),
+        header: tCommon("fields.status"),
         cell: ({ row }) => <MinionTaskStatus status={row.original.policy.status} showIcon />,
         meta: { width: "15%", minWidth: 140 },
       }),
-    [t]
+    [tCommon]
   );
 
   const weightColumn = useMemo(
@@ -202,7 +202,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
       columnHelper.accessor((row) => row.policy.task.weight, {
         id: "weight",
         header: t("minions.policies.table-weight"),
-        cell: ({ getValue }) => getValue() ?? EMPTY_VALUE,
+        cell: ({ getValue }) => getValue() ?? null,
         meta: { width: "8%", minWidth: 64 },
       }),
     [t]
@@ -211,13 +211,13 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
   const collectionColumn = useMemo(
     () =>
       columnHelper.accessor("collectionTitle", {
-        header: t("minions.policies.table-collection"),
+        header: tCommon("fields.collection-name"),
         cell: ({ row, getValue }) => (
           <CollectionLink slug={row.original.collectionSlug}>{getValue()}</CollectionLink>
         ),
         meta: { width: "20%", minWidth: 140 },
       }),
-    [t]
+    [tCommon]
   );
 
   const layerTitleColumn = useMemo(
@@ -231,7 +231,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
   const layerStatusColumn = useMemo(
     () => ({
       ...statusColumn,
-      meta: { width: 168, minWidth: 168, maxWidth: 168 },
+      meta: { fixedWidth: 168 },
     }),
     [statusColumn]
   );

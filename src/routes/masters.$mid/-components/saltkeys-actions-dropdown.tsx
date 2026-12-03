@@ -28,6 +28,7 @@ export function SaltKeysActionsDropdown({
   onDeleteAll,
 }: SaltKeysActionsDropdownProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const items = useMemo(() => {
     if (Object.keys(selectedSaltKeys).length > 0) {
@@ -46,7 +47,7 @@ export function SaltKeysActionsDropdown({
         },
         {
           key: "delete-selected",
-          label: t("master.action-delete-selected-label"),
+          label: tCommon("actions.delete"),
           icon: <DeleteOutlined />,
           danger: true,
           onClick: () => onDeleteSelected?.(),
@@ -82,6 +83,7 @@ export function SaltKeysActionsDropdown({
     }
   }, [
     t,
+    tCommon,
     selectedSaltKeys,
     unacceptedCount,
     onAcceptSelected,

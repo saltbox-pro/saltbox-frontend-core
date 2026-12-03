@@ -47,6 +47,7 @@ export const MinionExtraDataRecordTable = observer<MinionExtraDataRecordTablePro
     onDeleteRecord,
   }) {
     const { t, i18n } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
 
     const hasChangeableRecords = !!canChangeRecord && store.records.some(canChangeRecord);
 
@@ -98,13 +99,13 @@ export const MinionExtraDataRecordTable = observer<MinionExtraDataRecordTablePro
               <Flex align="center" gap={4}>
                 <BaseActionButton
                   icon={<EditOutlined />}
-                  title={t("common.edit")}
+                  title={tCommon("actions.edit")}
                   onClick={() => onEditRecord(row.original)}
                 />
                 <BaseActionButton
                   color="danger"
                   icon={<DeleteOutlined />}
-                  title={t("common.delete")}
+                  title={tCommon("actions.delete")}
                   onClick={() => onDeleteRecord(row.original)}
                 />
               </Flex>
@@ -116,7 +117,7 @@ export const MinionExtraDataRecordTable = observer<MinionExtraDataRecordTablePro
       fields,
       onFilterButton,
       category,
-      t,
+      tCommon,
       hasChangeableRecords,
       canChangeRecord,
       onEditRecord,

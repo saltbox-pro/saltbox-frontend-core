@@ -49,12 +49,12 @@ export const getTasksFilterSchema = (
     fields.push(
       {
         name: "target_collection.title",
-        label: t("collection.edit-collection-name"),
+        label: t("fields.collection-name", { ns: "common" }),
         operators: defaultStringOperators,
       },
       {
         name: "target_collection.slug",
-        label: t(["minions.table-collection-key", "minions.table-collection"]),
+        label: t("minions.table-collection-key"),
         operators: defaultStringOperators,
       }
     );
@@ -85,12 +85,12 @@ export const getTasksFilterSchema = (
     },
     {
       name: "user.name",
-      label: t("minions.table-user"),
+      label: t("fields.author", { ns: "common" }),
       operators: defaultStringOperators,
     },
     {
       name: "status.type",
-      label: t("minions.table-status"),
+      label: t("fields.status", { ns: "common" }),
       operators: defaultListOperators,
       type: "multiselect",
       selectOptions: statusSelectOptions(t),
@@ -109,7 +109,7 @@ export const getTasksFilterSchema = (
     },
     {
       name: "created",
-      label: t("minions.table-created"),
+      label: t("fields.created", { ns: "common" }),
       operators: defaultDateTimeOperators,
       inputType: "datetime-local",
       valueEditorType: "datetime-local",
@@ -148,7 +148,7 @@ export const getJobsFilterSchema = (
       ? [
           {
             name: "salt_master",
-            label: t("jobs.table-master"),
+            label: t("fields.master", { ns: "common" }),
             operators: defaultStringOperators,
           },
         ]
@@ -186,19 +186,19 @@ export const getJobsFilterSchema = (
     },
     {
       name: "user.name",
-      label: t("jobs.table-user"),
+      label: t("fields.author", { ns: "common" }),
       operators: defaultStringOperators,
     },
     {
       name: "status",
-      label: t("jobs.table-status"),
+      label: t("fields.status", { ns: "common" }),
       operators: defaultListOperators,
       type: "multiselect",
       selectOptions: jobStatusSelectOptions(t),
     },
     {
       name: "created",
-      label: t("jobs.table-created"),
+      label: t("fields.created", { ns: "common" }),
       operators: defaultDateTimeOperators,
       inputType: "datetime-local",
       valueEditorType: "datetime-local",
@@ -224,7 +224,7 @@ export const getMinionJobReturnsFilterSchema = (t: TFunction): OptionList =>
     },
     {
       name: "status",
-      label: t("task.job-returns-table.table-status"),
+      label: t("fields.status", { ns: "common" }),
       operators: defaultListOperators,
       type: "multiselect",
       selectOptions: jobReturnStatusSelectOptions(t),
@@ -243,7 +243,7 @@ export const getMinionJobReturnsFilterSchema = (t: TFunction): OptionList =>
     },
     {
       name: "created",
-      label: t("jobs.table-created"),
+      label: t("fields.created", { ns: "common" }),
       operators: defaultDateTimeOperators,
       inputType: "datetime-local",
       valueEditorType: "datetime-local",
@@ -251,8 +251,8 @@ export const getMinionJobReturnsFilterSchema = (t: TFunction): OptionList =>
   ] as OptionList;
 
 const booleanSelectOptions = (t: TFunction) => [
-  { label: t("common.yes"), value: "true" },
-  { label: t("common.no"), value: "false" },
+  { label: t("actions.yes", { ns: "common" }), value: "true" },
+  { label: t("actions.no", { ns: "common" }), value: "false" },
 ];
 
 const equalsOnlyOperators = [{ name: "=", value: "=", label: "=" }];
@@ -292,14 +292,14 @@ export const getPillarsFilterSchema = (
     },
     {
       name: "created",
-      label: t("pillar.details.created"),
+      label: t("fields.created", { ns: "common" }),
       operators: defaultDateTimeOperators,
       inputType: "datetime-local",
       valueEditorType: "datetime-local",
     },
     {
       name: "modified",
-      label: t("pillar.details.modified"),
+      label: t("fields.modified", { ns: "common" }),
       operators: defaultDateTimeOperators,
       inputType: "datetime-local",
       valueEditorType: "datetime-local",

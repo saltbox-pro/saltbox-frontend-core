@@ -19,6 +19,7 @@ export function TemplateSourceDates({
   showNotSynced = false,
 }: TemplateSourceDatesProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   return (
     <div className={styles.dates}>
@@ -26,7 +27,7 @@ export function TemplateSourceDates({
         {!!createdAt && (
           <Space size={3}>
             <Text type="secondary">
-              <CalendarOutlined /> {t("configuration-templates.source.created-at")}:
+              <CalendarOutlined /> {tCommon("fields.created")}:
             </Text>
             <Text>{formatTimeByUserTZ(createdAt)}</Text>
           </Space>

@@ -24,7 +24,7 @@ export function EditExtraDataItemForm({
   onSubmittingChange,
   onSuccess,
 }: EditExtraDataItemFormProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const submission = useUpdateExtraDataItem({
     minionId,
@@ -44,7 +44,7 @@ export function EditExtraDataItemForm({
     <ExtraDataItemForm
       category={category}
       initialFieldValues={initialFieldValues}
-      submitText={t("common.save")}
+      submitText={tCommon("actions.save")}
       submission={submission}
       onClose={onClose}
       onSubmittingChange={onSubmittingChange}

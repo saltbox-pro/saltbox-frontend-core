@@ -34,6 +34,7 @@ export function MinionsPopover({
 }: MinionsPopoverProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const minionNames = minions.map((minion) =>
     typeof minion === "string" ? minion : (minion.minion_id ?? (minion as { id?: string }).id ?? "")
@@ -113,7 +114,7 @@ export function MinionsPopover({
               />
               <BaseActionButton
                 icon={<CloseOutlined />}
-                title={t("action-button.close", { ns: "common" })}
+                title={tCommon("actions.close")}
                 onClick={() => setIsPopoverOpen(false)}
               />
             </Flex>

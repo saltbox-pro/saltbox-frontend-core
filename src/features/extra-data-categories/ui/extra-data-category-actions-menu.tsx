@@ -20,6 +20,7 @@ export function ExtraDataCategoryActionsMenu({
   onDeleted,
 }: ExtraDataCategoryActionsMenuProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const deleteConfirm = useDeleteExtraDataCategoryConfirm({ category, displayName, onDeleted });
 
@@ -31,7 +32,7 @@ export function ExtraDataCategoryActionsMenu({
       label: (
         <Flex align="center" gap={8}>
           <DeleteOutlined />
-          {t("common.delete")}
+          {tCommon("actions.delete")}
         </Flex>
       ),
       danger: true,

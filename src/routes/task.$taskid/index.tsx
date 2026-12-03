@@ -4,6 +4,7 @@ import {
   type TaskModel,
 } from "@saltbox/saltbox-core-api-client";
 import {
+  EMPTY_VALUE,
   ErrorZone,
   PageHeader,
   WebSocketMessage,
@@ -82,8 +83,8 @@ const TaskPage = observer(() => {
           templateName:
             getLocalizedText(taskStore.task?.task_template?.title, i18n.language) ||
             taskStore.task?.task_template?.name ||
-            "...",
-          taskId: taskId ?? "...",
+            EMPTY_VALUE,
+          taskId: taskId ?? EMPTY_VALUE,
         })}
         customParentPathGenerator={() =>
           `/core/${taskStore.task?.task_type === "policy" ? "policies" : "tasks"}`

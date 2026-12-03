@@ -53,6 +53,7 @@ export function ExtraDataCategoryDetails({
   extra,
 }: ExtraDataCategoryDetailsProps) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const items = useMemo<InfoDescriptionsProps["items"]>(() => {
     const policy = category.extra_fields_policy ?? DEFAULT_EXTRA_FIELDS_POLICY;
@@ -102,16 +103,16 @@ export function ExtraDataCategoryDetails({
       },
       {
         key: "created",
-        label: t("extra-data-categories.attributes.created"),
+        label: tCommon("fields.created"),
         children: category.created ? formatTimeByUserTZ(category.created) : null,
       },
       {
         key: "modified",
-        label: t("extra-data-categories.attributes.modified"),
+        label: tCommon("fields.modified"),
         children: category.modified ? formatTimeByUserTZ(category.modified) : null,
       },
     ];
-  }, [category, descriptionField, i18n.language, readOnly, t, titleField]);
+  }, [category, descriptionField, i18n.language, readOnly, t, tCommon, titleField]);
 
   return <InfoDescriptions items={items} extra={extra} />;
 }

@@ -20,9 +20,5 @@ export const ExecutionDuration = ({ stamp, jobReturn, jobReturns }: ExecutionDur
     t
   );
 
-  return (
-    <Typography.Text strong style={{ color }}>
-      {formattedTime}
-    </Typography.Text>
-  );
+  return <Typography.Text style={{ color }}>{formattedTime}</Typography.Text>;
 };

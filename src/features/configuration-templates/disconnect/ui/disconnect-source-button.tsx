@@ -27,6 +27,7 @@ export const DisconnectSourceButton = observer(function DisconnectSourceButton({
   disabled = false,
 }: DisconnectSourceButtonProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const actionContext = getSourceActionContext(actions, source.id);
 
@@ -58,7 +59,7 @@ export const DisconnectSourceButton = observer(function DisconnectSourceButton({
     >
       {isLoading
         ? t("configuration-templates.source.status.disconnecting")
-        : t("common.disconnect")}
+        : tCommon("actions.disconnect")}
     </Button>
   );
 });

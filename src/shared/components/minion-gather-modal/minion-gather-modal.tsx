@@ -30,6 +30,7 @@ export const MinionGatherModal = observer(function MinionGatherModal({
   master,
 }: MinionGatherModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [minions, setMinions] = useState<GatheredMinionSchema[]>([]);
   const [count, setCount] = useState<number>(0);
 
@@ -66,7 +67,7 @@ export const MinionGatherModal = observer(function MinionGatherModal({
       onCancel={onClose}
       footer={[
         <Button key="close" onClick={onClose}>
-          {t("minion-gather-modal.close")}
+          {tCommon("actions.close")}
         </Button>,
       ]}
     >

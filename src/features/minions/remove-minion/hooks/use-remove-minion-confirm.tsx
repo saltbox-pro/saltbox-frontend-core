@@ -24,6 +24,7 @@ export function useRemoveMinionConfirm({
   onDeleted,
 }: UseRemoveMinionConfirmOptions): UseRemoveMinionConfirmResult {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const [isRemoving, setIsRemoving] = useState(false);
@@ -58,12 +59,21 @@ export function useRemoveMinionConfirm({
         minionId: minionDisplayId,
       }),
       icon: null,
-      okText: t("common.delete"),
-      cancelText: t("common.cancel"),
+      okText: tCommon("actions.delete"),
+      cancelText: tCommon("actions.cancel"),
       okButtonProps: { danger: true, loading: isRemoving },
       onOk: handleDelete,
     });
-  }, [collectionSlug, minionMongoId, modalApi, t, minionDisplayId, isRemoving, handleDelete]);
+  }, [
+    collectionSlug,
+    minionMongoId,
+    modalApi,
+    t,
+    tCommon,
+    minionDisplayId,
+    isRemoving,
+    handleDelete,
+  ]);
 
   return { isRemoving, openConfirm, modalContextHolder };
 }

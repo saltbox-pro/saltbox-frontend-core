@@ -11,7 +11,7 @@ import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badg
 
 const columnHelper = createColumnHelper<TaskListResponseSchema>();
 
-export const TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = ["id", "task_template.name"];
+export const TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = ["id", "task_template.name", "user.name"];
 
 export function useTaskTableColumns({
   taskType,
@@ -21,6 +21,7 @@ export function useTaskTableColumns({
   includeTargetCollection?: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   return useMemo(() => {
     const templateTitleColumn = columnHelper.accessor("task_template.title", {
@@ -35,7 +36,7 @@ export function useTaskTableColumns({
         ? [
             columnHelper.accessor("target_collection.title", {
               id: "target_collection.title",
-              header: t("minions.table-collection"),
+              header: tCommon("fields.collection-name"),
               cell: (data) => (
                 <CollectionLink slug={data.row.original?.target_collection?.slug}>
                   {data.getValue()}
@@ -43,18 +44,19 @@ export function useTaskTableColumns({
               ),
               meta: { width: "15%", minWidth: 180 },
             }),
+            templateTitleColumn,
           ]
         : [templateTitleColumn]),
       columnHelper.accessor("status.type", {
         id: "status.type",
-        header: t("minions.table-status"),
+        header: tCommon("fields.status"),
         cell: (data) => (
           <TaskStatusBadge
             status={data.getValue()}
             reason={data.row.original?.status.data?.reason}
           />
         ),
-        meta: { width: "12%", minWidth: 150 },
+        meta: { width: "12%", minWidth: 190 },
       }),
       columnHelper.accessor("minions_count.total", {
         id: "minions_count.total",
@@ -69,6 +71,7 @@ export function useTaskTableColumns({
         meta: { width: "10%", minWidth: 180 },
       }),
       columnHelper.display({
+        id: "minions_count.progress",
         header: t("minions.table-progress"),
         enableSorting: false,
         cell: (data) => (
@@ -88,26 +91,26 @@ export function useTaskTableColumns({
               meta: { width: "10%", minWidth: 150 },
             }),
           ]),
-      ...(includeTargetCollection ? [templateTitleColumn] : []),
       columnHelper.accessor("task_template.name", {
         id: "task_template.name",
         header: t("minions.table-task-template-name"),
         meta: { width: "12%", minWidth: 210 },
       }),
       columnHelper.accessor("id", {
-        header: "ID",
+        header:
+          taskType === TaskType.Policy ? t("minions.table-policy-id") : t("minions.table-task-id"),
         meta: { showCopy: true, color: "accent", width: "12%", minWidth: 170 },
       }),
       columnHelper.accessor("user.name", {
         id: "user.name",
-        header: t("minions.table-user"),
+        header: tCommon("fields.author"),
         meta: { width: "10%", minWidth: 150 },
       }),
       columnHelper.accessor("created", {
-        header: t("minions.table-created"),
+        header: tCommon("fields.created"),
         cell: (data) => formatTimeByUserTZ(data.getValue()),
         meta: { width: "13%", minWidth: 170 },
       }),
     ];
-  }, [i18n.language, includeTargetCollection, t, taskType]);
+  }, [i18n.language, includeTargetCollection, t, tCommon, taskType]);
 }

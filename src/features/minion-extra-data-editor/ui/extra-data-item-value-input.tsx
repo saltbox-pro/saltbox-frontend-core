@@ -15,7 +15,7 @@ type ExtraDataItemValueInputProps = {
 };
 
 export function ExtraDataItemValueInput({ type, value, onChange }: ExtraDataItemValueInputProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   switch (type) {
     case MinionExtraDataCategoryFieldType.Int:
@@ -44,8 +44,8 @@ export function ExtraDataItemValueInput({ type, value, onChange }: ExtraDataItem
           onChange={onChange}
           getPopupContainer={getParentPopupContainer}
           options={[
-            { value: true, label: t("common.yes") },
-            { value: false, label: t("common.no") },
+            { value: true, label: tCommon("actions.yes") },
+            { value: false, label: tCommon("actions.no") },
           ]}
         />
       );

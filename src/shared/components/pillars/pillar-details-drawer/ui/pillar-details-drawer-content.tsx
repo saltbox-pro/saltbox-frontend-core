@@ -26,6 +26,7 @@ export function PillarDetailsDrawerContent({
   onDeleted,
 }: PillarDetailsDrawerContentProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const { id, name, is_secret: isSecret, tgt_info: tgtInfo, created, modified } = pillar ?? {};
 
@@ -61,16 +62,16 @@ export function PillarDetailsDrawerContent({
       },
       {
         key: "created",
-        label: t("pillar.details.created"),
+        label: tCommon("fields.created"),
         children: created ? formatTimeByUserTZ(created) : null,
       },
       {
         key: "modified",
-        label: t("pillar.details.modified"),
+        label: tCommon("fields.modified"),
         children: modified ? formatTimeByUserTZ(modified) : null,
       },
     ],
-    [created, id, isSecret, modified, name, t, tgtInfo]
+    [created, id, isSecret, modified, name, t, tCommon, tgtInfo]
   );
 
   const deleteBlock = useMemo(

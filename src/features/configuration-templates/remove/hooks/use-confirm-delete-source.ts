@@ -9,6 +9,7 @@ export function useConfirmDeleteSource(): {
   modalContextHolder: ReactNode;
 } {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const confirmDeleteSource = useCallback(
@@ -21,13 +22,13 @@ export function useConfirmDeleteSource(): {
           name: params.name,
         }),
         styles: { content: { whiteSpace: "pre-line" } },
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         onOk: () => Promise.resolve(params.onOk()).catch(() => undefined),
       });
     },
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   return { confirmDeleteSource, modalContextHolder };

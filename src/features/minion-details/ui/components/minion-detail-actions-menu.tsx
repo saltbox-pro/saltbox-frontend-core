@@ -30,7 +30,7 @@ export const MinionDetailActionsMenu = observer(function MinionDetailActionsMenu
   minionMongoId,
   onDeleted,
 }: MinionDetailActionsMenuProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [messageApi, messageContextHolder] = message.useMessage();
   const actionPluginClickGuard = useActionPluginClickGuard(messageApi);
   usePluginActionsTick(UiEvent.MinionDetailActionsChanged);
@@ -70,7 +70,7 @@ export const MinionDetailActionsMenu = observer(function MinionDetailActionsMenu
     label: (
       <Flex align="center" gap={8}>
         <DeleteOutlined />
-        {t("minions.delete")}
+        {tCommon("actions.delete")}
       </Flex>
     ),
     danger: true,

@@ -14,6 +14,7 @@ export function useConfirmDeleteTemplate(): {
   modalContextHolder: ReactNode;
 } {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const confirmDeleteTemplate = useCallback(
@@ -25,13 +26,13 @@ export function useConfirmDeleteTemplate(): {
         content: t("configuration-templates.source.template-delete-confirm-content", {
           title: params.title,
         }),
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         onOk: () => Promise.resolve(params.onOk()),
       });
     },
-    [modalApi, t]
+    [modalApi, t, tCommon]
   );
 
   return { confirmDeleteTemplate, modalContextHolder };

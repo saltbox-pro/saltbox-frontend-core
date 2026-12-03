@@ -24,6 +24,8 @@ export function SaltKeysDeleteConfirmModal({
   onClose,
 }: SaltKeysDeleteConfirmModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [inputValue, setInputValue] = useState("");
 
   const handleClose = () => {
@@ -38,7 +40,7 @@ export function SaltKeysDeleteConfirmModal({
       onCancel={handleClose}
       footer={[
         <Button key="cancel" onClick={handleClose} disabled={isSending}>
-          {t("common.cancel")}
+          {tCommon("actions.cancel")}
         </Button>,
         <Button
           key="delete"
@@ -48,7 +50,7 @@ export function SaltKeysDeleteConfirmModal({
           loading={isSending}
           onClick={onConfirm}
         >
-          {t("common.delete")}
+          {tCommon("actions.delete")}
         </Button>,
       ]}
     >

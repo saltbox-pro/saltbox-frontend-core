@@ -39,6 +39,7 @@ type ArchiveStepProps = {
 
 function ArchiveStep({ initialFile, onSubmit }: ArchiveStepProps) {
   const { t } = useTranslation();
+
   const [form] = Form.useForm<ArchiveFileFormValues>();
 
   const handleFinish = (values: ArchiveFileFormValues) => {
@@ -76,6 +77,7 @@ export const UpdateSourceContentModal = observer(function UpdateSourceContentMod
   onClose,
 }: UpdateSourceContentModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [store] = useState(() => new SourceContentUpdateStore(source.id, sourceType, actions));
   const wasOpenRef = useRef(false);
 
@@ -126,7 +128,7 @@ export const UpdateSourceContentModal = observer(function UpdateSourceContentMod
 
   const cancelButton = (
     <Button disabled={isApplying} onClick={handleCancel}>
-      {t("common.cancel")}
+      {tCommon("actions.cancel")}
     </Button>
   );
 

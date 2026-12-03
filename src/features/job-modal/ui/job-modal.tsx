@@ -118,6 +118,7 @@ export const JobModal = observer(function JobModal({
   onJobModalClosed,
 }: JobModalProps) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isGatherModalOpen, setIsGatherModalOpen] = useState(false);
@@ -587,7 +588,7 @@ export const JobModal = observer(function JobModal({
                 htmlType="submit"
                 title="Ctrl+Enter"
               >
-                {t("job-modal.create")}
+                {tCommon("actions.create")}
               </Button>
             </>
           )

@@ -33,7 +33,7 @@ const PRESET_TO_PERIOD_KEY: Record<JobDateRangePreset, string> = {
   [JOB_DATE_RANGE_PRESET.ALL_TIME]: "jobs.period-all-time",
 };
 
-const DEFAULT_HIDDEN_COLUMN_IDS = ["tgt_type"];
+const DEFAULT_HIDDEN_COLUMN_IDS = ["tgt_type", "user.name"];
 
 const columnHelper = createColumnHelper<JobsListResponse>();
 
@@ -51,6 +51,7 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
   onCellFilterClick,
 }) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const jobsEmptyText = useMemo(() => {
     const period = t(PRESET_TO_PERIOD_KEY[store.dateRangePreset]);
@@ -82,14 +83,14 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
         ? []
         : [
             columnHelper.accessor("salt_master", {
-              header: t("jobs.table-master"),
+              header: tCommon("fields.master"),
               meta: {
                 width: "11%",
                 actions: [createFilterAction("salt_master")],
               },
             }),
           ],
-    [createFilterAction, hideMasterColumn, t]
+    [createFilterAction, hideMasterColumn, tCommon]
   );
 
   const columns = useMemo(
@@ -112,7 +113,7 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
         },
       }),
       columnHelper.accessor("status", {
-        header: t("jobs.table-status"),
+        header: tCommon("fields.status"),
         cell: (data) => (
           <JobStatusBadge
             status={data.getValue()}
@@ -164,19 +165,19 @@ export const JobsTable = observer<JobsTableProps>(function JobsTable({
       ...masterColumn,
       columnHelper.accessor("user.name", {
         id: "user.name",
-        header: t("jobs.table-user"),
+        header: tCommon("fields.author"),
         meta: {
           width: "10%",
           actions: [createFilterAction("user.name")],
         },
       }),
       columnHelper.accessor("created", {
-        header: t("jobs.table-created"),
+        header: tCommon("fields.created"),
         cell: (data) => formatTimeByUserTZ(data.getValue()),
         meta: { width: "11%", minWidth: 170 },
       }),
     ],
-    [t, createFilterAction, masterColumn]
+    [t, tCommon, createFilterAction, masterColumn]
   );
 
   return (

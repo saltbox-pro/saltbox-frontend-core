@@ -27,6 +27,7 @@ export function useRemoveMinionsDropdownItem({
   onDeleted,
 }: UseRemoveMinionsDropdownItemOptions): UseRemoveMinionsDropdownItemResult {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const { isRemoving, remove } = useRemoveMinions({ collectionSlug });
@@ -54,24 +55,24 @@ export function useRemoveMinionsDropdownItem({
       title: t("minions.delete-selected-confirm-title"),
       content: t("minions.delete-selected-confirm-description", { count: selectedCount }),
       icon: null,
-      okText: t("common.delete"),
-      cancelText: t("common.cancel"),
+      okText: tCommon("actions.delete"),
+      cancelText: tCommon("actions.cancel"),
       okButtonProps: { danger: true, loading: isRemoving },
       onOk: handleDelete,
     });
-  }, [collectionSlug, selectedCount, modalApi, t, isRemoving, handleDelete]);
+  }, [collectionSlug, selectedCount, modalApi, t, tCommon, isRemoving, handleDelete]);
 
   const item = useMemo(() => {
     if (selectedCount <= 0) return null;
 
     return {
       key: "delete-selected",
-      label: t("minions.delete"),
+      label: tCommon("actions.delete"),
       icon: <DeleteOutlined />,
       danger: true,
       onClick: openConfirm,
     };
-  }, [openConfirm, selectedCount, t]);
+  }, [openConfirm, selectedCount, tCommon]);
 
   return { item, modalContextHolder };
 }

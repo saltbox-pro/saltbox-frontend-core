@@ -39,6 +39,7 @@ export const TranslationEditModal = ({
   onCancel,
 }: TranslationEditModalProps) => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [rowLocales, setRowLocales] = useState<string[]>([]);
@@ -85,13 +86,13 @@ export const TranslationEditModal = ({
         title: t("task-template-editor.translations-remove-locale-confirm-title"),
         icon: null,
         content: t("task-template-editor.translations-remove-locale-confirm-content", { locale }),
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true },
         onOk: () => handleRemoveLocale(locale),
       });
     },
-    [handleRemoveLocale, modalApi, t]
+    [handleRemoveLocale, modalApi, t, tCommon]
   );
 
   const handleDraftChange = useCallback((locale: string, value: string) => {
@@ -154,8 +155,8 @@ export const TranslationEditModal = ({
       width={720}
       onCancel={onCancel}
       onOk={() => onSubmit(draft)}
-      okText={t("common.save")}
-      cancelText={t("common.cancel")}
+      okText={tCommon("actions.save")}
+      cancelText={tCommon("actions.cancel")}
       destroyOnHidden
     >
       {modalContextHolder}

@@ -54,6 +54,7 @@ export const DashboardCardShell = observer(
     children,
   }: DashboardCardShellProps) => {
     const { t } = useTranslation();
+    const { t: tCommon } = useTranslation("common");
     const isFullScreen = dashboardStore.fullScreenCardId === card.id;
     const isFullScreenRef = useRef(isFullScreen);
     const [isTogglingFullScreen, setIsTogglingFullScreen] = useState(false);
@@ -86,7 +87,7 @@ export const DashboardCardShell = observer(
             : "dashboard.delete-card-confirm-description"
         ),
         okButtonProps: { danger: true },
-        okText: t("dashboard.delete-card"),
+        okText: tCommon("actions.delete"),
         onOk: () => dashboardStore.removeCard(card.id),
       });
     };
@@ -94,7 +95,7 @@ export const DashboardCardShell = observer(
     const items: ComponentProps<typeof Dropdown>["menu"]["items"] = [
       {
         icon: <EditOutlined />,
-        label: t("dashboard.edit-card"),
+        label: tCommon("actions.edit"),
         onClick: () => onEdit(card.id),
         key: "edit",
         disabled: isFullScreen,
@@ -107,7 +108,7 @@ export const DashboardCardShell = observer(
       },
       {
         icon: <DeleteOutlined />,
-        label: t("dashboard.delete-card"),
+        label: tCommon("actions.delete"),
         onClick: handleDeleteClick,
         key: "remove",
         disabled: isFullScreen,

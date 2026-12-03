@@ -67,6 +67,7 @@ export const TaskModal = observer(function TaskModal({
   onTaskCreated,
 }: TaskModalProps) {
   const { t, i18n } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const [isModalOpen, setIsModalOpen] = useState(true);
@@ -254,7 +255,7 @@ export const TaskModal = observer(function TaskModal({
 
     return new Promise((resolve) => {
       modalApi.confirm({
-        title: t("common.launch-confirmation-title"),
+        title: tCommon("confirm.launch-title"),
         content: (
           <>
             <Paragraph>
@@ -263,12 +264,12 @@ export const TaskModal = observer(function TaskModal({
                 collectionName,
               })}
             </Paragraph>
-            <Text>{t("common.confirm-continue-question")}</Text>
+            <Text>{tCommon("confirm.continue-question")}</Text>
           </>
         ),
         icon: null,
-        okText: t("common.yes"),
-        cancelText: t("common.no"),
+        okText: tCommon("actions.yes"),
+        cancelText: tCommon("actions.no"),
         maskClosable: false,
         onOk: () => resolve(true),
         onCancel: () => resolve(false),

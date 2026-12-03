@@ -1,3 +1,4 @@
+import { GeneralFilterValuesBodyFieldEnum } from "@saltbox/saltbox-core-api-client";
 import {
   CASE_INSENSITIVE_PREFIX,
   escapeRegExp,
@@ -16,6 +17,12 @@ type FilterValuesPage = {
 };
 
 type ExtraFilterTarget = NonNullable<ReturnType<typeof resolveExtraFilterTarget>>;
+type GeneralFilterValueField =
+  (typeof GeneralFilterValuesBodyFieldEnum)[keyof typeof GeneralFilterValuesBodyFieldEnum];
+
+const GENERAL_FILTER_VALUE_FIELDS = new Set<string>(
+  Object.values(GeneralFilterValuesBodyFieldEnum)
+);
 
 const inFlightFilterValueRequests = new Map<string, Promise<FilterValuesPage | null>>();
 
@@ -38,6 +45,12 @@ const buildCaseInsensitiveFieldQuery = (field: string, value: string) => ({
   },
 });
 
+const isGeneralFilterValueField = (field: string): field is GeneralFilterValueField =>
+  GENERAL_FILTER_VALUE_FIELDS.has(field);
+
+const isIncompleteCustomGrainField = (field: string): boolean =>
+  field === MINION_GRAINS_FIELD_PREFIX || field === "grains";
+
 const fetchGrainFilterValues = async (
   slug: string,
   field: string,
@@ -47,6 +60,28 @@ const fetchGrainFilterValues = async (
   try {
     const result = await apiCoreStore.filtersApi?.filterValues({
       MinionFilterValuesBody: {
+        collection_slug: slug,
+        query: buildCaseInsensitiveFieldQuery(field, value),
+        field,
+        skip: page.skip,
+        limit: page.limit,
+      },
+    });
+    return toFilterValuesPage(result);
+  } catch {
+    return null;
+  }
+};
+
+const fetchGeneralFilterValues = async (
+  slug: string,
+  field: GeneralFilterValueField,
+  value: string,
+  page: GetOptionsPage
+): Promise<FilterValuesPage | null> => {
+  try {
+    const result = await apiCoreStore.filtersApi?.filterGeneralValues({
+      GeneralFilterValuesBody: {
         collection_slug: slug,
         query: buildCaseInsensitiveFieldQuery(field, value),
         field,
@@ -85,9 +120,6 @@ const fetchExtraFilterValues = async (
   }
 };
 
-const isIncompleteCustomGrainField = (field: string): boolean =>
-  field === MINION_GRAINS_FIELD_PREFIX || field === "grains";
-
 export const createMinionFilterGetOptions = (slug: string): GetOptionsCallback => {
   return ({ field, value, fieldData, page }, setOptions) => {
     if (page == null) {
@@ -105,7 +137,9 @@ export const createMinionFilterGetOptions = (slug: string): GetOptionsCallback =
 
     let requestPromise = inFlightFilterValueRequests.get(requestKey);
     if (!requestPromise) {
-      if (field.startsWith(MINION_GRAINS_FIELD_PREFIX)) {
+      if (isGeneralFilterValueField(field)) {
+        requestPromise = fetchGeneralFilterValues(slug, field, normalizedValue, page);
+      } else if (field.startsWith(MINION_GRAINS_FIELD_PREFIX)) {
         requestPromise = fetchGrainFilterValues(slug, field, normalizedValue, page);
       } else {
         const extraTarget = resolveExtraFilterTarget(field, fieldData);

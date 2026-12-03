@@ -28,6 +28,8 @@ type FormListItemsProps = {
 
 function ExtraDataCategoryFieldsFormListItems({ fields, add, remove, move }: FormListItemsProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const form = Form.useFormInstance();
   const fieldValues = Form.useWatch<ExtraDataCategoryFieldFormValue[] | undefined>(
     EXTRA_DATA_CATEGORY_FIELDS_NAME,
@@ -127,8 +129,8 @@ function ExtraDataCategoryFieldsFormListItems({ fields, add, remove, move }: For
                     danger
                     icon={<DeleteOutlined />}
                     onClick={() => remove(fieldName)}
-                    title={t("common.delete")}
-                    aria-label={t("common.delete")}
+                    title={tCommon("actions.delete")}
+                    aria-label={tCommon("actions.delete")}
                   />
                 </div>
               </ExtraDataCategoryFieldsRow>

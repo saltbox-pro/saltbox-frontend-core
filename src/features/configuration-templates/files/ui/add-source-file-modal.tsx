@@ -40,6 +40,7 @@ export function AddSourceFileModal({
   onClose,
 }: AddSourceFileModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [form] = Form.useForm<AddSourceFileFormValues>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<AppError | null>(null);
@@ -96,8 +97,8 @@ export function AddSourceFileModal({
           <CreateTemplateSourceModalFooter
             formId={FORM_ID}
             isSubmitting={isSubmitting}
-            cancelLabel={t(`${I18N_PREFIX}.cancel`)}
-            createLabel={t(`${I18N_PREFIX}.add`)}
+            cancelLabel={tCommon("actions.cancel")}
+            createLabel={tCommon("actions.add")}
             onCancel={handleCancel}
           />
         }

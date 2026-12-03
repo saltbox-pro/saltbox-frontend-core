@@ -1,5 +1,11 @@
 import { SaltKeyMinion, SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
-import { notify, PageHeader, runMutation, useInfoDrawer } from "@saltbox/saltbox-frontend-common";
+import {
+  EMPTY_VALUE,
+  notify,
+  PageHeader,
+  runMutation,
+  useInfoDrawer,
+} from "@saltbox/saltbox-frontend-common";
 import { RowSelectionState } from "@tanstack/react-table";
 import { Flex, Modal, Tabs, Typography } from "antd";
 import { observer } from "mobx-react-lite";
@@ -46,6 +52,7 @@ function toSaltKeyMinions(
 
 const MasterPage = observer(() => {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const { mid: masterId } = useParams();
@@ -118,8 +125,8 @@ const MasterPage = observer(() => {
           count: keys.length,
         }),
         icon: null,
-        okText: t("common.yes"),
-        cancelText: t("common.no"),
+        okText: tCommon("actions.yes"),
+        cancelText: tCommon("actions.no"),
         okButtonProps: { loading: isSendingAction },
         onOk: async () => {
           setIsSendingAction(true);
@@ -138,7 +145,7 @@ const MasterPage = observer(() => {
         },
       });
     },
-    [isSendingAction, masterId, modalApi, saltKeysStore, t]
+    [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]
   );
 
   const handleDeleteKeys = useCallback(
@@ -157,8 +164,8 @@ const MasterPage = observer(() => {
           </Flex>
         ),
         icon: null,
-        okText: t("common.delete"),
-        cancelText: t("common.cancel"),
+        okText: tCommon("actions.delete"),
+        cancelText: tCommon("actions.cancel"),
         okButtonProps: { danger: true, loading: isSendingAction },
         onOk: async () => {
           setIsSendingAction(true);
@@ -176,7 +183,7 @@ const MasterPage = observer(() => {
         },
       });
     },
-    [isSendingAction, masterId, modalApi, saltKeysStore, t]
+    [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]
   );
 
   const handleDeleteDrawerKey = useCallback(
@@ -197,8 +204,8 @@ const MasterPage = observer(() => {
       title: t("master.accept-all-confirm-title"),
       content: t("master.accept-all-confirm-description", { count: saltKeysStore.unacceptedCount }),
       icon: null,
-      okText: t("common.yes"),
-      cancelText: t("common.no"),
+      okText: tCommon("actions.yes"),
+      cancelText: tCommon("actions.no"),
       okButtonProps: { loading: isSendingAction },
       onOk: async () => {
         setIsSendingAction(true);
@@ -216,7 +223,7 @@ const MasterPage = observer(() => {
         saltKeysStore.refresh();
       },
     });
-  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t]);
+  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t, tCommon]);
 
   const handleRejectAll = useCallback(() => {
     if (Object.keys(selection).length !== 0) return;
@@ -225,8 +232,8 @@ const MasterPage = observer(() => {
       title: t("master.reject-all-confirm-title"),
       content: t("master.reject-all-confirm-description", { count: saltKeysStore.unacceptedCount }),
       icon: null,
-      okText: t("common.yes"),
-      cancelText: t("common.no"),
+      okText: tCommon("actions.yes"),
+      cancelText: tCommon("actions.no"),
       okButtonProps: { loading: isSendingAction },
       onOk: async () => {
         setIsSendingAction(true);
@@ -244,7 +251,7 @@ const MasterPage = observer(() => {
         saltKeysStore.refresh();
       },
     });
-  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t]);
+  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t, tCommon]);
 
   const handleDeleteAll = useCallback(() => {
     if (Object.keys(selection).length !== 0) return;
@@ -342,7 +349,7 @@ const MasterPage = observer(() => {
     <>
       {modalContextHolder}
 
-      <PageHeader title={masterId ?? ""} />
+      <PageHeader title={masterId ?? EMPTY_VALUE} />
 
       <Tabs
         activeKey={activeTab}

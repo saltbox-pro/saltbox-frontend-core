@@ -33,6 +33,7 @@ export const TaskTargetMasters = observer(function TaskTargetMasters({
   isPolicy,
 }: TaskTargetMastersProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const { totalMinions, hasNotAcceptedMasters } = summary;
   const isNothingTargeted = isLoaded && totalMinions === 0;
@@ -40,7 +41,7 @@ export const TaskTargetMasters = observer(function TaskTargetMasters({
   const columns = useMemo(
     () => [
       columnHelper.accessor("master_id", {
-        header: t("masters.table-master-id"),
+        header: tCommon("fields.master"),
         cell: ({ row }) => {
           const { master_id: masterId, title } = row.original;
 
@@ -62,7 +63,7 @@ export const TaskTargetMasters = observer(function TaskTargetMasters({
         },
       }),
       columnHelper.accessor("status", {
-        header: t("masters.table-status"),
+        header: tCommon("fields.status"),
         cell: ({ row }) => {
           const { master_id: masterId, status } = row.original;
 
@@ -98,7 +99,7 @@ export const TaskTargetMasters = observer(function TaskTargetMasters({
         meta: { minWidth: 100 },
       }),
     ],
-    [t]
+    [t, tCommon]
   );
 
   return (

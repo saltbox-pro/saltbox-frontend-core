@@ -26,6 +26,7 @@ export function useAcceptSelectedFlow({
   setIsSendingAction,
 }: UseAcceptSelectedFlowParams) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [conflictModalOpen, setConflictModalOpen] = useState(false);
   const [perKeyModalOpen, setPerKeyModalOpen] = useState(false);
@@ -68,8 +69,8 @@ export function useAcceptSelectedFlow({
           count: keys.length,
         }),
         icon: null,
-        okText: t("common.yes"),
-        cancelText: t("common.no"),
+        okText: tCommon("actions.yes"),
+        cancelText: tCommon("actions.no"),
         okButtonProps: { loading: isSendingAction },
         onOk: async () => {
           const { conflictMinions: conflicts, nonConflictMinions: nonConflicts } =
@@ -88,7 +89,7 @@ export function useAcceptSelectedFlow({
         },
       });
     },
-    [isSendingAction, modalApi, runAccept, saltKeysStore, t]
+    [isSendingAction, modalApi, runAccept, saltKeysStore, t, tCommon]
   );
 
   const handleReplaceAll = useCallback(() => {

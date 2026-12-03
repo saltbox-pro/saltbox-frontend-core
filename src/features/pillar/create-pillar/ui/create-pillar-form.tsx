@@ -25,6 +25,7 @@ export function CreatePillarForm({
   onClose,
 }: CreatePillarFormProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [form] = Form.useForm<CreatePillarFormValues>();
 
@@ -101,10 +102,10 @@ export function CreatePillarForm({
 
       <Flex vertical gap="middle">
         <Flex justify="end" gap="small">
-          <Button onClick={onClose}>{t("pillars.create.cancel")}</Button>
+          <Button onClick={onClose}>{tCommon("actions.cancel")}</Button>
 
           <Button type="primary" htmlType="submit" loading={isCreating} disabled={!!createError}>
-            {t("pillars.create.submit")}
+            {tCommon("actions.create")}
           </Button>
         </Flex>
       </Flex>

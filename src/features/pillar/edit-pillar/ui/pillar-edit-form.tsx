@@ -23,6 +23,7 @@ export interface PillarValueFormProps {
 
 export function PillarEditForm({ pillar, onReplacePillar, deleteBlock }: PillarValueFormProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const [form] = Form.useForm<{ value: string }>();
 
@@ -66,7 +67,7 @@ export function PillarEditForm({ pillar, onReplacePillar, deleteBlock }: PillarV
     <Flex vertical flex={1}>
       <Flex justify="end" gap="small">
         <Button icon={<EditOutlined />} onClick={() => setIsEditing(true)} disabled={isEditing}>
-          {t("common.edit")}
+          {tCommon("actions.edit")}
         </Button>
         {deleteBlock}
       </Flex>
@@ -112,9 +113,9 @@ export function PillarEditForm({ pillar, onReplacePillar, deleteBlock }: PillarV
 
         {isEditing && (
           <Flex justify="end" gap="small">
-            <Button onClick={handleCancelEdit}>{t("common.cancel")}</Button>
+            <Button onClick={handleCancelEdit}>{tCommon("actions.cancel")}</Button>
             <Button type="primary" loading={isSaving} onClick={handleSave}>
-              {t("common.save")}
+              {tCommon("actions.save")}
             </Button>
           </Flex>
         )}

@@ -1,4 +1,4 @@
-import { PageLayout } from "@saltbox/saltbox-frontend-common";
+import { EMPTY_VALUE, PageLayout } from "@saltbox/saltbox-frontend-common";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -36,7 +36,7 @@ const TemplateSourceDetailPage = observer(function TemplateSourceDetailPage() {
   }, [navigate, sourceId, store]);
 
   return (
-    <PageLayout title={store?.source?.name ?? ""}>
+    <PageLayout title={store?.source?.name ?? EMPTY_VALUE}>
       {!!store && <TemplateSourceDetail store={store} />}
     </PageLayout>
   );

@@ -29,6 +29,7 @@ export const MasterCard = observer(function MasterCard({
   onChangeStatus,
 }: MasterCardProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const { id, master_id, status } = master;
   const isAccepted = status === "accepted";
   const isChanging = mastersStore.isMasterChanging(id);
@@ -113,11 +114,11 @@ export const MasterCard = observer(function MasterCard({
 
       <dl className={styles.dates}>
         <div>
-          <dt>{t("masters.table-created")}</dt>
+          <dt>{tCommon("fields.created")}</dt>
           <dd>{formatTimeByUserTZ(master.created)}</dd>
         </div>
         <div>
-          <dt>{t("masters.table-modified")}</dt>
+          <dt>{tCommon("fields.modified")}</dt>
           <dd>{formatTimeByUserTZ(master.modified)}</dd>
         </div>
       </dl>

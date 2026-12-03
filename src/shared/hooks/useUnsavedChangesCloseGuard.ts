@@ -15,7 +15,7 @@ export function useUnsavedChangesCloseGuard({
   hasUnsavedChanges,
   onDiscard,
 }: UseUnsavedChangesCloseGuardParams) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   useEffect(() => {
@@ -26,11 +26,11 @@ export function useUnsavedChangesCloseGuard({
 
       return new Promise<boolean>((resolve) => {
         modalApi.confirm({
-          title: t("common.unsaved-changes.title"),
-          content: t("common.unsaved-changes.content"),
+          title: tCommon("unsaved-changes.title"),
+          content: tCommon("unsaved-changes.content"),
           icon: null,
-          okText: t("common.unsaved-changes.leave"),
-          cancelText: t("common.cancel"),
+          okText: tCommon("actions.close"),
+          cancelText: tCommon("actions.cancel"),
           okButtonProps: { danger: true },
           onOk: () => {
             onDiscard();
@@ -44,7 +44,7 @@ export function useUnsavedChangesCloseGuard({
     return () => {
       closeGuardRef.current = null;
     };
-  }, [closeGuardRef, hasUnsavedChanges, modalApi, onDiscard, t]);
+  }, [closeGuardRef, hasUnsavedChanges, modalApi, onDiscard, tCommon]);
 
   return modalContextHolder;
 }

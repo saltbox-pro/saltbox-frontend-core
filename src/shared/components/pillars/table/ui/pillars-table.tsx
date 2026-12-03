@@ -39,6 +39,7 @@ export const PillarsTable = observer<PillarsTableProps>(function PillarsTable({
   hideDateColumns,
 }) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const pillarDrawer = useInfoDrawer<PillarWithTgtInfoSchema, string, HTMLTableSectionElement>({
     getId: (pillar) => pillar.id,
@@ -121,7 +122,7 @@ export const PillarsTable = observer<PillarsTableProps>(function PillarsTable({
         ? []
         : [
             columnHelper.accessor("created", {
-              header: t("pillar.details.created"),
+              header: tCommon("fields.created"),
               cell: (data) => formatTimeByUserTZ(data.getValue()),
               meta: {
                 width: "15%",
@@ -129,7 +130,7 @@ export const PillarsTable = observer<PillarsTableProps>(function PillarsTable({
               },
             }),
             columnHelper.accessor("modified", {
-              header: t("pillar.details.modified"),
+              header: tCommon("fields.modified"),
               cell: (data) => formatTimeByUserTZ(data.getValue()),
               meta: {
                 width: "15%",
@@ -138,7 +139,7 @@ export const PillarsTable = observer<PillarsTableProps>(function PillarsTable({
             }),
           ]),
     ],
-    [hideDateColumns, secretColumn, t, targetDisplayColumn]
+    [hideDateColumns, secretColumn, t, tCommon, targetDisplayColumn]
   );
 
   return (

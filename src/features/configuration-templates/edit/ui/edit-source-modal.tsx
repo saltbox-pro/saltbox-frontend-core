@@ -43,6 +43,8 @@ export const EditSourceModal = observer(function EditSourceModal({
   onSuccess,
 }: EditSourceModalProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
+
   const [form] = Form.useForm<TemplateSourceNameDescriptionFormValues>();
   const [apiError, setApiError] = useState<AppError | null>(null);
   const wasOpenRef = useRef(false);
@@ -104,10 +106,10 @@ export const EditSourceModal = observer(function EditSourceModal({
       footer={
         <>
           <Button disabled={updateInProgress} onClick={handleCancel}>
-            {t("common.cancel")}
+            {tCommon("actions.cancel")}
           </Button>
           <Button loading={updateInProgress} type="primary" form={FORM_ID} htmlType="submit">
-            {t("common.save")}
+            {tCommon("actions.save")}
           </Button>
         </>
       }

@@ -14,16 +14,16 @@ export function ExtraDataCategoryEditorActions({
   isSaving,
   onReset,
 }: ExtraDataCategoryEditorActionsProps) {
-  const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   return (
     <Flex gap="small">
       <Button onClick={onReset} disabled={!hasChanges || isSaving}>
-        {t("common.reset")}
+        {tCommon("actions.reset")}
       </Button>
-      <ActionButtonWithTooltip disabled={!hasChanges} title={t("common.no-changes-to-save")}>
+      <ActionButtonWithTooltip disabled={!hasChanges} title={tCommon("no-changes-to-save")}>
         <Button type="primary" htmlType="submit" loading={isSaving} disabled={!hasChanges}>
-          {t("common.save")}
+          {tCommon("actions.save")}
         </Button>
       </ActionButtonWithTooltip>
     </Flex>

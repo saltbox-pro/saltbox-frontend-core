@@ -48,7 +48,13 @@ export const GrainTable = observer(function GrainTable({
       columnHelper.accessor("value", {
         header: t("dashboard.table-value"),
         enableSorting: false,
-        cell: (data) => <span>{valueToText(data.getValue(), t("dashboard.empty-name"))}</span>,
+        cell: (data) => {
+          const value = data.getValue();
+          if (value === null || value === undefined || value === "") {
+            return null;
+          }
+          return <span>{valueToText(value, "")}</span>;
+        },
         meta: {
           showCopy: true,
           actions: isFilterable

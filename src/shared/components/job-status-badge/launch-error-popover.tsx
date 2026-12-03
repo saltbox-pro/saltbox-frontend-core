@@ -14,6 +14,7 @@ type LaunchErrorPopoverProps = {
 export function LaunchErrorPopover({ errorTypeText, children }: LaunchErrorPopoverProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const handleOpen = (event: MouseEvent) => {
     event.stopPropagation();
@@ -30,7 +31,7 @@ export function LaunchErrorPopover({ errorTypeText, children }: LaunchErrorPopov
             <CopyToClipboardButton text={errorTypeText} />
             <BaseActionButton
               icon={<CloseOutlined />}
-              title={t("action-button.close", { ns: "common" })}
+              title={tCommon("actions.close")}
               onClick={() => setIsPopoverOpen(false)}
             />
           </Flex>

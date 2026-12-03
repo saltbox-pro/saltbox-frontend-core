@@ -18,6 +18,7 @@ export function CollectionTreeNodeActions({
   onDuplicate,
 }: CollectionTreeNodeActionsProps) {
   const { t } = useTranslation();
+  const { t: tCommon } = useTranslation("common");
 
   const handleAction = (action: () => void) => (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
@@ -34,7 +35,7 @@ export function CollectionTreeNodeActions({
       {slug !== ROOT_COLLECTION_SLUG && (
         <BaseActionButton
           icon={<CopyOutlined />}
-          title={t("collection.duplicate")}
+          title={tCommon("actions.duplicate")}
           onClick={handleAction(() => onDuplicate(slug))}
         />
       )}
