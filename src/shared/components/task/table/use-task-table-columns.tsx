@@ -11,7 +11,7 @@ import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badg
 
 const columnHelper = createColumnHelper<TaskListResponseSchema>();
 
-export const TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = ["id", "task_template.name"];
+export const TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = ["id", "task_template.name", "user.name"];
 
 export function useTaskTableColumns({
   taskType,
