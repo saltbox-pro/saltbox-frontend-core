@@ -1,4 +1,4 @@
-import { EllipsisOutlined } from "@ant-design/icons";
+import { EllipsisOutlined, HddOutlined } from "@ant-design/icons";
 import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import {
   Dropdown,
@@ -56,7 +56,8 @@ export const MasterCard = observer(function MasterCard({
   return (
     <article className={isAccepted ? `${styles.card} ${styles.clickable}` : styles.card}>
       <div className={styles.header}>
-        <h2 className={styles.title}>
+        <HddOutlined className={styles.icon} />
+        <h2 className={styles.title} title={master_id}>
           {isAccepted ? (
             <Link className={styles.link} to={buildMasterPagePath(master_id)}>
               {master_id}
@@ -88,13 +89,13 @@ export const MasterCard = observer(function MasterCard({
 
       <div className={styles.badges}>
         <MasterStatusBadge status={status} />
-        <span className={styles.availability}>
+        <div className={styles.availability}>
           <MasterAvailabilityCell
             isAccepted={isAccepted}
             isPinging={mastersStore.isPinging}
             availability={mastersStore.availabilityByMasterId[master_id]}
           />
-        </span>
+        </div>
       </div>
 
       <dl className={styles.counts}>

@@ -7,7 +7,7 @@ import {
   notify,
   runMutation,
 } from "@saltbox/saltbox-frontend-common";
-import { Button, Empty, Select, Skeleton, Spin } from "antd";
+import { Button, Empty, Skeleton, Spin } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,39 +17,10 @@ import { mastersStore } from "saltbox-core/store";
 import { MasterCard } from "./-components/master-card";
 import styles from "./index.module.css";
 
-const sortFieldIds = [
-  "created",
-  "modified",
-  "master_id",
-  "status",
-  "never_active_minions_count",
-  "not_active_minions_count",
-  "minions_count",
-] as const;
-
 function MastersPage() {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
-  const { isLoading, isManualPinging, isPinging, masters, mastersLoad, sorting } = mastersStore;
-  const currentSort = sorting[0];
-  const sortValue = currentSort && `${currentSort.id}:${currentSort.desc ? "desc" : "asc"}`;
-  const sortFieldLabels: Record<(typeof sortFieldIds)[number], string> = {
-    created: tCommon("fields.created"),
-    modified: tCommon("fields.modified"),
-    master_id: tCommon("fields.master"),
-    status: tCommon("fields.status"),
-    never_active_minions_count: t("masters.table-never-active-minions-count"),
-    not_active_minions_count: t("masters.table-not-active-minions-count"),
-    minions_count: t("masters.table-total-minions-count"),
-  };
-  const sortOrders = sortFieldIds.flatMap((id) => [
-    { id, label: sortFieldLabels[id], desc: true, value: `${id}:desc` },
-    { id, label: sortFieldLabels[id], desc: false, value: `${id}:asc` },
-  ]);
-  const sortOptions = sortOrders.map(({ label, desc, value }) => ({
-    value,
-    label: t(desc ? "masters.sort-descending" : "masters.sort-ascending", { field: label }),
-  }));
+  const { isLoading, isManualPinging, isPinging, masters, mastersLoad } = mastersStore;
 
   const handlePingMasters = (manual: boolean) => {
     runMutation({
@@ -106,27 +77,12 @@ function MastersPage() {
         >
           {t("masters.check-availability")}
         </Button>
-        <div className={styles.listControls}>
-          <Select
-            aria-label={t("masters.sort")}
-            className={styles.sort}
-            options={sortOptions}
-            value={sortValue}
-            disabled={isLoading}
-            onChange={(value) => {
-              const order = sortOrders.find((option) => option.value === value);
-              if (order) {
-                mastersStore.setSorting([{ id: order.id, desc: order.desc }]);
-              }
-            }}
-          />
-          <RefreshButton
-            aria-label={tCommon("actions.refresh")}
-            loading={isLoading}
-            disabled={isLoading}
-            onClick={mastersStore.loadMasters}
-          />
-        </div>
+        <RefreshButton
+          aria-label={tCommon("actions.refresh")}
+          loading={isLoading}
+          disabled={isLoading}
+          onClick={mastersStore.loadMasters}
+        />
       </div>
 
       <ErrorZone level="block" loaders={[mastersLoad]}>

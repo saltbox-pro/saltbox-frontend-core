@@ -1,28 +1,38 @@
 .card {
   position: relative;
   min-inline-size: 0;
-  padding: 1rem;
-  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  padding: 16px 24px;
   border-radius: var(--ant-border-radius-lg, 8px);
   background: var(--ant-color-bg-container, #fff);
+  box-shadow: 2px 3px 12px -3px rgba(0, 0, 0, 0.2);
+}
+
+.clickable {
+  transition: box-shadow 0.2s ease;
 }
 
 .clickable:hover,
 .clickable:focus-within {
-  border-color: var(--ant-color-primary-border, #91caff);
+  box-shadow: 2px 3px 20px -3px rgba(0, 0, 0, 0.32);
 }
 
 .header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon {
+  font-size: 20px;
 }
 
 .title {
+  flex: 1;
   margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -39,53 +49,48 @@
 .actions,
 .availability {
   position: relative;
-}
-
-.actions {
   display: flex;
-  flex: none;
+  align-items: center;
 }
 
 .badges {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.5rem 1rem;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 10px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--ant-color-split, #f0f0f0);
+}
+
+.availability {
+  min-inline-size: 0;
+  block-size: 24px;
+  line-height: 0;
 }
 
 .availability:empty {
-  display: none;
+  pointer-events: none;
 }
 
 .counts,
 .dates {
-  margin: 0;
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
 }
 
-.counts > div,
-.dates > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  line-height: 1.5;
+.card dt {
+  display: inline;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
 }
 
-.counts > div {
-  padding-block: 0.375rem;
-  border-block-start: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+.card dt::after {
+  content: ": ";
 }
 
 .card dd {
+  display: inline;
   margin: 0;
-  text-align: end;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
   font-variant-numeric: tabular-nums;
-}
-
-.dates {
-  display: grid;
-  gap: 0.25rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--ant-color-border-secondary, #f0f0f0);
-  color: var(--ant-color-text-secondary, #595959);
-  font-size: 0.8125rem;
 }

@@ -5,9 +5,7 @@ import {
   createHasAcceptedMastersChecker,
   publishAcceptedMastersChanged,
   subscribeAcceptedMastersChanged,
-  toBackendSorting,
 } from "@saltbox/saltbox-frontend-common";
-import type { SortingState } from "@tanstack/react-table";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 
 import {
@@ -17,14 +15,11 @@ import {
 
 import { apiCoreStore } from "./api-core-store";
 
-const DEFAULT_SORTING: SortingState = [{ id: "created", desc: true }];
-
 type PingMastersParams = {
   manual?: boolean;
 };
 
 export class MastersStore {
-  @observable sorting: SortingState;
   @observable masters: Array<MasterViewSchema>;
   @observable availabilityByMasterId: MasterAvailabilityById;
   @observable isPinging: boolean;
@@ -35,7 +30,7 @@ export class MastersStore {
     run: () =>
       apiCoreStore.mastersApi?.mastersList({
         MasterListBody: {
-          sort: toBackendSorting(this.sorting),
+          sort: { created: -1 },
         },
       }),
     onSuccess: (response) => {
@@ -64,7 +59,6 @@ export class MastersStore {
     this.availabilityByMasterId = {};
     this.isPinging = false;
     this.isManualPinging = false;
-    this.sorting = [...DEFAULT_SORTING];
     subscribeAcceptedMastersChanged(() => {
       for (const checker of this.masterAcceptedCheckers.values()) {
         checker.invalidate();
@@ -108,7 +102,6 @@ export class MastersStore {
     this.changingMasterIds.clear();
     this.isPinging = false;
     this.isManualPinging = false;
-    this.sorting = [...DEFAULT_SORTING];
   };
 
   @action
@@ -191,12 +184,6 @@ export class MastersStore {
   @action
   updateMaster = (master: MasterViewSchema) => {
     this.masters = this.masters.map((item) => (item.id === master.id ? master : item));
-  };
-
-  @action
-  setSorting = (sorting: SortingState) => {
-    this.sorting = sorting;
-    this.loadMasters();
   };
 
   hasAcceptedMasters = async (params?: {
