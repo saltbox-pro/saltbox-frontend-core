@@ -44,6 +44,7 @@ export function useTaskTableColumns({
               ),
               meta: { width: "15%", minWidth: 180 },
             }),
+            templateTitleColumn,
           ]
         : [templateTitleColumn]),
       columnHelper.accessor("status.type", {
@@ -90,7 +91,6 @@ export function useTaskTableColumns({
               meta: { width: "10%", minWidth: 150 },
             }),
           ]),
-      ...(includeTargetCollection ? [templateTitleColumn] : []),
       columnHelper.accessor("task_template.name", {
         id: "task_template.name",
         header: t("minions.table-task-template-name"),
