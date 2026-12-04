@@ -1523,6 +1523,12 @@
     "policies-title": "Политики"
   },
   "tasks-bulk": {
+    "select-tasks_policy": "Выберите политики",
+    "stop-error_policy": "Не удалось остановить выбранные политики",
+    "stop-confirm-title_policy": "Остановка политик",
+    "stop-confirm-description_policy": "Остановить выбранные политики ({{count}})?",
+    "failed-tasks_policy": "Политики с ошибкой: {{ids}}",
+    "not-found-tasks_policy": "Политики не найдены: {{ids}}",
     "select-tasks": "Выберите задачи",
     "stop-error": "Не удалось остановить выбранные задачи",
     "api-unavailable": "API задач недоступен",

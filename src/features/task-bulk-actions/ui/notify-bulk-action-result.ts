@@ -5,7 +5,8 @@ import type { TaskBulkActionResult } from "../model/map-bulk-stop-result";
 
 export const notifyBulkActionResult = (
   t: TFunction,
-  { succeeded, failedTaskIds, skipped, notFoundTaskIds }: TaskBulkActionResult
+  { succeeded, failedTaskIds, skipped, notFoundTaskIds }: TaskBulkActionResult,
+  context?: "policy"
 ) => {
   const title = t("tasks-bulk.result", {
     succeeded,
@@ -16,10 +17,10 @@ export const notifyBulkActionResult = (
 
   const descriptionParts = [
     failedTaskIds.length > 0
-      ? t("tasks-bulk.failed-tasks", { ids: failedTaskIds.join(", ") })
+      ? t("tasks-bulk.failed-tasks", { context, ids: failedTaskIds.join(", ") })
       : null,
     notFoundTaskIds.length > 0
-      ? t("tasks-bulk.not-found-tasks", { ids: notFoundTaskIds.join(", ") })
+      ? t("tasks-bulk.not-found-tasks", { context, ids: notFoundTaskIds.join(", ") })
       : null,
   ].filter(Boolean);
 

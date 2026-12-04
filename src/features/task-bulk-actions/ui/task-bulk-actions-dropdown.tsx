@@ -17,11 +17,13 @@ import { getStoppableTasks } from "../model/get-stoppable-tasks";
 import { notifyBulkActionResult } from "./notify-bulk-action-result";
 
 type TaskBulkActionsDropdownProps = {
+  isPolicy?: boolean;
   selectedTasks: TaskListResponseSchema[];
   onCompleted: () => void;
 };
 
 export const TaskBulkActionsDropdown = ({
+  isPolicy = false,
   selectedTasks,
   onCompleted,
 }: TaskBulkActionsDropdownProps) => {
@@ -29,18 +31,21 @@ export const TaskBulkActionsDropdown = ({
   const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
+  const context = isPolicy ? "policy" : undefined;
   const stoppableTasks = getStoppableTasks(selectedTasks);
   const skippedCount = selectedTasks.length - stoppableTasks.length;
 
   const handleStopClick = () => {
     modalApi.confirm({
-      title: t("tasks-bulk.stop-confirm-title"),
+      title: t("tasks-bulk.stop-confirm-title", { context }),
       content: (
         <Flex vertical gap={8}>
           {skippedCount > 0 && (
             <div>{t("tasks-bulk.skipped-description", { count: skippedCount })}</div>
           )}
-          <div>{t("tasks-bulk.stop-confirm-description", { count: stoppableTasks.length })}</div>
+          <div>
+            {t("tasks-bulk.stop-confirm-description", { context, count: stoppableTasks.length })}
+          </div>
         </Flex>
       ),
       icon: null,
@@ -50,7 +55,7 @@ export const TaskBulkActionsDropdown = ({
       onOk: async () => {
         try {
           const result = await stopTasks(stoppableTasks);
-          notifyBulkActionResult(t, { ...result, skipped: result.skipped + skippedCount });
+          notifyBulkActionResult(t, { ...result, skipped: result.skipped + skippedCount }, context);
           if (result.succeeded > 0 || result.skipped > 0) {
             onCompleted();
           }
@@ -59,7 +64,7 @@ export const TaskBulkActionsDropdown = ({
             notify.error(t("tasks-bulk.api-unavailable"));
             return;
           }
-          await notifyApiError(error, t("tasks-bulk.stop-error"));
+          await notifyApiError(error, t("tasks-bulk.stop-error", { context }));
         }
       },
     });
@@ -82,7 +87,7 @@ export const TaskBulkActionsDropdown = ({
       <ActionDropdown
         menu={{ items }}
         disabled={selectedTasks.length === 0}
-        disabledTooltip={t("tasks-bulk.select-tasks")}
+        disabledTooltip={t("tasks-bulk.select-tasks", { context })}
       />
     </>
   );

@@ -1523,6 +1523,12 @@
     "policies-title": "Policies"
   },
   "tasks-bulk": {
+    "select-tasks_policy": "Select policies",
+    "stop-error_policy": "Failed to stop selected policies",
+    "stop-confirm-title_policy": "Stop policies",
+    "stop-confirm-description_policy": "Stop selected policies ({{count}})?",
+    "failed-tasks_policy": "Failed policies: {{ids}}",
+    "not-found-tasks_policy": "Policies not found: {{ids}}",
     "select-tasks": "Select tasks",
     "stop-error": "Failed to stop selected tasks",
     "api-unavailable": "Tasks API is not available",
