@@ -4,3 +4,4 @@ export {
   buildMinionDetailActionPluginItems,
   buildMinionsActionPluginItems,
 } from "./helpers/build-action-plugin-items";
+export type { ActionPluginClickGuard } from "./types";
