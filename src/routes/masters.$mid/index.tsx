@@ -1,8 +1,10 @@
 import { SaltKeyMinion, SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
 import {
   EMPTY_VALUE,
+  type MinionDetailTabPlugin,
   notify,
   PageHeader,
+  resolvePluginLocalizedLabel,
   runMutation,
   useInfoDrawer,
 } from "@saltbox/saltbox-frontend-common";
@@ -12,9 +14,11 @@ import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
+import Parcel from "single-spa-react/parcel";
 
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
-import { SaltKeysStore, type SaltKeyWithId } from "saltbox-core/store";
+import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
+import { appStore, SaltKeysStore, type SaltKeyWithId } from "saltbox-core/store";
 import {
   MinionDetailsDrawer,
   type MinionDetailsDrawerOpenParams,
@@ -51,7 +55,7 @@ function toSaltKeyMinions(
 }
 
 const MasterPage = observer(() => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
@@ -345,6 +349,17 @@ const MasterPage = observer(() => {
     ]
   );
 
+  const plugins = appStore.pluginsStore?.plugins as Record<string, MinionDetailTabPlugin[]> | undefined;
+  const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0];
+  const controllerTabs = masterId
+    ? (plugins?.["master.detail.tabs"] ?? []).map((plugin) => ({
+        key: plugin.key,
+        label: resolvePluginLocalizedLabel(plugin.label ?? plugin.key, language, plugin.key),
+        className: styles.flexTab,
+        children: <Parcel config={asParcelConfig(plugin.parcel)} customProps={{ masterId }} />,
+      }))
+    : [];
+
   return (
     <>
       {modalContextHolder}
@@ -354,7 +369,7 @@ const MasterPage = observer(() => {
       <Tabs
         activeKey={activeTab}
         onChange={handleTabChange}
-        items={tabItems}
+        items={[...tabItems, ...controllerTabs]}
         className={styles.masterTabs}
       />
 
