@@ -2,7 +2,6 @@ import type { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import { ActionDropdown, UiEvent } from "@saltbox/saltbox-frontend-common";
 import { message } from "antd";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import type { OptionList } from "react-querybuilder";
 
 import { useAddExtraDataDropdownItem } from "saltbox-core/features/minion-extra-data-editor";
@@ -13,6 +12,7 @@ import {
   useActionPluginClickGuard,
   usePluginActionsTick,
 } from "saltbox-core/features/plugins";
+import { useRefreshInventoryDropdownItem } from "saltbox-core/features/refresh-inventory";
 
 import { buildMinionsActionItems } from "./helpers/build-minions-action-items";
 
@@ -37,7 +37,6 @@ export function MinionsActionsDropdown({
   clearSelection,
   reloadMinions,
 }: MinionsActionsDropdownProps) {
-  const { t } = useTranslation();
   const [messageApi, messageContextHolder] = message.useMessage();
   const actionPluginClickGuard = useActionPluginClickGuard(messageApi);
   usePluginActionsTick(UiEvent.MinionsActionsChanged);
@@ -73,6 +72,14 @@ export function MinionsActionsDropdown({
 
   const pluginItems = buildMinionsActionPluginItems(pluginActionContext, actionPluginClickGuard);
 
+  const { item: refreshInventoryItem } = useRefreshInventoryDropdownItem({
+    collectionSlug: slug,
+    collectionTitle,
+    query,
+    selectedMinions: pluginActionContext.selectedMinions,
+    actionPluginClickGuard,
+  });
+
   return (
     <MinionsExportDropdownContribution
       enabled={selectedMinions.length > 0}
@@ -83,11 +90,11 @@ export function MinionsActionsDropdown({
       {({ item: exportItem, modalContextHolder: exportModalContextHolder }) => {
         const items = buildMinionsActionItems({
           pluginItems,
+          refreshInventoryItem,
           addExtraDataItem: addExtraDataAction.item,
           exportItem,
           deleteItem: selectedMinions.length > 0 ? removeAction.item : null,
         });
-        const hasActions = items.some((item) => !!item && item.type !== "divider");
 
         return (
           <>
@@ -96,11 +103,7 @@ export function MinionsActionsDropdown({
             {exportModalContextHolder}
             {addExtraDataAction.modal}
 
-            <ActionDropdown
-              menu={{ items }}
-              disabled={!hasActions}
-              disabledTooltip={t("minions.actions-select-items")}
-            />
+            <ActionDropdown menu={{ items }} />
           </>
         );
       }}

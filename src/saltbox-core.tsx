@@ -38,6 +38,10 @@ import {
   type MinionDetailsDrawerWrapperProps,
 } from "./features/minion-details-drawer";
 import { dashboardStore } from "./features/minions-dashboard";
+import {
+  disposeRefreshInventory,
+  ensureRefreshInventoryToastOverlayMounted,
+} from "./features/refresh-inventory";
 import { coreResources } from "./i18n-resources";
 import Root from "./root.component";
 
@@ -272,5 +276,7 @@ export const saltboxModule = {
         dashboardStore.init(userId);
       }
     });
+    disposeRefreshInventory();
+    ensureRefreshInventoryToastOverlayMounted();
   },
 };
