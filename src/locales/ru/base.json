@@ -12,6 +12,8 @@
     "table-os-full-name": "Полное имя ОС",
     "table-domain": "Домен",
     "table-efi": "EFI",
+    "boot-mode-uefi": "UEFI",
+    "boot-mode-legacy": "Legacy",
     "table-client-version": "Версия клиента",
     "table-os": "ОС",
     "table-secure-boot": "Secure Boot",

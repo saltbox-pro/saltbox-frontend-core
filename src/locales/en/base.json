@@ -12,6 +12,8 @@
     "table-os-full-name": "OS Full Name",
     "table-domain": "Domain",
     "table-efi": "EFI",
+    "boot-mode-uefi": "UEFI",
+    "boot-mode-legacy": "Legacy",
     "table-client-version": "Minion Version",
     "table-os": "OS",
     "table-secure-boot": "Secure Boot",

@@ -212,7 +212,8 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         header: t("minions.table-efi"),
         cell: (data) => {
           const value = data.getValue();
-          return typeof value === "boolean" ? <BooleanDisplay value={value} /> : null;
+          if (typeof value !== "boolean") return null;
+          return t(value ? "minions.boot-mode-uefi" : "minions.boot-mode-legacy");
         },
         meta: {
           width: "2%",
