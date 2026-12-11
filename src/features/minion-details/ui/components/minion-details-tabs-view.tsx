@@ -2,7 +2,7 @@ import {
   resolvePluginLocalizedLabel,
   useParentDrawerBridge,
 } from "@saltbox/saltbox-frontend-common";
-import { Flex, Tabs, type TabsProps } from "antd";
+import { Flex, Tabs, Tooltip, type TabsProps } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import {
   getMinionDetailsTabKeys,
   isMinionDetailsTabDisabled,
   type MinionDetailsTabKey,
+  orderMinionDetailsTabs,
   parseMinionDetailsTabKey,
 } from "../../model/tabs";
 import type { MinionDetailsCommonProps } from "../../types/minion-details-props";
@@ -185,11 +186,14 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     const toolkitSlug = buildToolkitSlug(minion);
 
     const pluginTabItems = pluginTabs.map((pluginTab) => {
-      const label = resolvePluginLocalizedLabel(
-        pluginTab.label ?? pluginTab.key,
-        i18nStore.currentLanguage,
-        pluginTab.key
-      );
+      const label =
+        pluginTab.key === "remote-desktop"
+          ? t("minions.tab-remote-access")
+          : resolvePluginLocalizedLabel(
+              pluginTab.label ?? pluginTab.key,
+              i18nStore.currentLanguage,
+              pluginTab.key
+            );
 
       return {
         key: pluginTab.key,
@@ -214,7 +218,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       };
     });
 
-    return [...builtInTabs, ...pluginTabItems];
+    return orderMinionDetailsTabs<TabItem>([...builtInTabs, ...pluginTabItems]);
   }, [
     availableTabKeys,
     collectionSlug,
@@ -237,7 +241,21 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   return (
     <Tabs
       items={tabs}
-      className={styles.minionsTabs}
+      renderTabBar={(props, TabBar) => (
+        <TabBar {...props}>
+          {(node) => {
+            const description = t(`minions.tab-descriptions.${node.key}`, { defaultValue: "" });
+            return description ? (
+              <Tooltip key={node.key} title={description} trigger={["hover", "focus"]}>
+                {node}
+              </Tooltip>
+            ) : (
+              node
+            );
+          }}
+        </TabBar>
+      )}
+      className={isInDrawer ? styles.minionsTabs : `${styles.minionsTabs} ${styles.fullPageTabs}`}
       tabBarExtraContent={fullViewActions}
       onChange={handleTabChange}
       activeKey={tabKey}

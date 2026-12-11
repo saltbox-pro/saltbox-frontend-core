@@ -1,5 +1,21 @@
 {
   "minions": {
+    "tab-remote-access": "Remote access",
+    "tab-descriptions": {
+      "dashboard": "Client overview",
+      "policies": "Assigned policies and collections",
+      "job-returns": "Command history and results",
+      "remote-desktop": "Connect to the client’s graphical desktop",
+      "terminal": "Remote command line",
+      "file-manager": "Client file manager",
+      "services": "Manage system services",
+      "processes": "Monitor and manage processes",
+      "user-sessions": "Active user sessions",
+      "network": "Network interfaces and diagnostics",
+      "extra-data": "Additional hardware and software information",
+      "grains": "Static client data (Salt grains)",
+      "pillars": "Client variables and parameters (Salt pillars)"
+    },
     "title": "Collection",
     "tab-list": "List",
     "tab-tasks": "Tasks",
@@ -41,7 +57,7 @@
     "minion": "Minion",
     "no-minion-data-available": "No minion data available",
     "minion-id-not-specified": "Unable to determine Minion ID",
-    "dashboard": "Dashboard",
+    "dashboard": "Overview",
     "minion-collections": "Minion collections",
     "policies": {
       "empty": "No applicable policies for this minion",
@@ -62,7 +78,7 @@
       "table-weight": "Weight"
     },
     "grains": "Grains",
-    "pillars": "Minion Data",
+    "pillars": "Pillars",
     "extra-data": {
       "tab": "Extra data",
       "category-column": "Category",
@@ -220,7 +236,7 @@
     "delete-selected-confirm-description": "Are you sure you want to delete selected minions: {{count}}? The keys on the master will also be deleted.",
     "delete-selected-success": "Selected minions were deleted successfully: {{count}}",
     "delete-selected-failed": "Failed to delete minions: {{count}}",
-    "job-returns": "Job Returns",
+    "job-returns": "Commands",
     "open-minion-details-page": "Open minion details page",
     "show-details": "Show details",
     "copy-minion-id": "Copy Minion ID",

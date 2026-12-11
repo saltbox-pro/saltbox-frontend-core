@@ -349,7 +349,9 @@ const MasterPage = observer(() => {
     ]
   );
 
-  const plugins = appStore.pluginsStore?.plugins as Record<string, MinionDetailTabPlugin[]> | undefined;
+  const plugins = appStore.pluginsStore?.plugins as
+    | Record<string, MinionDetailTabPlugin[]>
+    | undefined;
   const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0];
   const controllerTabs = masterId
     ? (plugins?.["master.detail.tabs"] ?? []).map((plugin) => ({

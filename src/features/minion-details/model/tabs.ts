@@ -62,3 +62,32 @@ export function parseMinionDetailsTabKey(
 
   return DEFAULT_MINION_DETAILS_TAB;
 }
+
+const TAB_DISPLAY_ORDER: readonly string[] = [
+  "dashboard",
+  "policies",
+  "job-returns",
+  "remote-desktop",
+  "terminal",
+  "file-manager",
+  "services",
+  "processes",
+  "user-sessions",
+  "network",
+  "extra-data",
+  "grains",
+  "pillars",
+];
+
+export function orderMinionDetailsTabs<T extends { key: string }>(tabs: readonly T[]): T[] {
+  const tabsByKey = new Map(tabs.map((tab) => [tab.key, tab]));
+  const ordered: T[] = [];
+  for (const key of TAB_DISPLAY_ORDER) {
+    const tab = tabsByKey.get(key);
+    if (tab) {
+      ordered.push(tab);
+      tabsByKey.delete(key);
+    }
+  }
+  return ordered.concat([...tabsByKey.values()]);
+}

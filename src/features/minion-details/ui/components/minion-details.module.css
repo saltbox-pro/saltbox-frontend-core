@@ -17,6 +17,14 @@
   flex-direction: column;
 }
 
+.fullPageTabs {
+  container-type: inline-size;
+}
+
+.fullPageTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab + .ant-tabs-tab) {
+  margin-inline-start: clamp(16px, calc(8cqi - 84px), 36px);
+}
+
 .minionsTabs :global(.ant-tabs-content-holder) {
   flex: 1;
   min-height: 0;

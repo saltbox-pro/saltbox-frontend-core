@@ -1,5 +1,21 @@
 {
   "minions": {
+    "tab-remote-access": "Удалённый доступ",
+    "tab-descriptions": {
+      "dashboard": "Сводная информация о клиенте",
+      "policies": "Назначенные политики и коллекции",
+      "job-returns": "История выполнения и ответы команд",
+      "remote-desktop": "Графическое подключение к рабочему столу клиента",
+      "terminal": "Удалённая командная строка",
+      "file-manager": "Файловый менеджер клиента",
+      "services": "Управление системными службами",
+      "processes": "Мониторинг и управление процессами",
+      "user-sessions": "Активные сеансы пользователей",
+      "network": "Сетевые интерфейсы и диагностика",
+      "extra-data": "Дополнительные сведения об оборудовании и ПО",
+      "grains": "Статические данные клиента (Salt grains)",
+      "pillars": "Переменные и параметры клиента (Salt pillars)"
+    },
     "title": "Коллекция",
     "tab-list": "Список",
     "tab-tasks": "Задачи",
@@ -41,7 +57,7 @@
     "minion": "Клиент",
     "no-minion-data-available": "Нет данных о клиенте",
     "minion-id-not-specified": "Не удалось определить ID клиента",
-    "dashboard": "Панель управления",
+    "dashboard": "Обзор",
     "minion-collections": "Коллекции клиента",
     "policies": {
       "empty": "Нет применимых политик для этого клиента",
@@ -61,8 +77,8 @@
       "table-policy": "Политика",
       "table-weight": "Вес"
     },
-    "grains": "Данные grains",
-    "pillars": "Данные клиента",
+    "grains": "Grains",
+    "pillars": "Pillars",
     "extra-data": {
       "tab": "Расширенные данные",
       "category-column": "Категория",
@@ -220,7 +236,7 @@
     "delete-selected-confirm-description": "Вы действительно хотите удалить выбранных клиентов: {{count}}? Ключи на контроллере также будут удалены.",
     "delete-selected-success": "Выбранные клиенты успешно удалены: {{count}}",
     "delete-selected-failed": "Не удалось удалить выбранных клиентов: {{count}}",
-    "job-returns": "Ответы команд",
+    "job-returns": "Команды",
     "open-minion-details-page": "Открыть страницу клиента",
     "show-details": "Показать детали",
     "copy-minion-id": "Скопировать ID клиента",
