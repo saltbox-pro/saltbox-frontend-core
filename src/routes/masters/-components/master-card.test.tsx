@@ -57,11 +57,11 @@ afterEach(async () => {
 });
 
 it.each([
-  ["new", ["accept", "reject"]],
-  ["accepted", ["reject"]],
-  ["rejected", ["accept"]],
-  ["keys_stale", []],
-] as const)("shows the applicable actions for a %s controller", async (status, actions) => {
+  ["new", ["accept", "rename", "reject"]],
+  ["accepted", ["rename", "reject"]],
+  ["rejected", ["accept", "rename"]],
+  ["keys_stale", ["rename"]],
+] as const)("shows actions in order for controller status %s", async (status, actions) => {
   const changeStatus = jest.fn();
   const rename = jest.fn();
   await act(async () => {
@@ -97,19 +97,21 @@ it.each([
   await act(async () => actionButton?.click());
 
   const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-  expect(items.map((item) => item.textContent)).toEqual([
-    ...actions.map((action) => `masters.table-${action}`),
-    "masters.rename",
-  ]);
+  expect(items.map((item) => item.textContent)).toEqual(
+    actions.map((action) => (action === "rename" ? "masters.rename" : `masters.table-${action}`))
+  );
 
-  if (actions.length > 0) {
-    await act(async () => items[0].click());
+  const statusActionIndex = actions.findIndex((action) => action !== "rename");
+  if (statusActionIndex !== -1) {
+    await act(async () => items[statusActionIndex].click());
     const mutation =
-      actions[0] === "accept" ? mastersStore.acceptMaster : mastersStore.rejectMaster;
+      actions[statusActionIndex] === "accept"
+        ? mastersStore.acceptMaster
+        : mastersStore.rejectMaster;
     expect(changeStatus).toHaveBeenCalledWith(master.id, mutation);
     await act(async () => actionButton?.click());
   }
-  await act(async () => items.at(-1)?.click());
+  await act(async () => items[actions.indexOf("rename")].click());
   expect(rename).toHaveBeenCalledWith({ ...master, status });
   expect(container.querySelector("article")).not.toBeNull();
 

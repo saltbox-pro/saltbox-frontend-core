@@ -46,6 +46,12 @@ export const MasterCard = observer(function MasterCard({
       onClick: () => onChangeStatus(id, mastersStore.acceptMaster),
     });
   }
+  items.push({
+    key: "rename",
+    label: t("masters.rename"),
+    disabled: isChanging,
+    onClick: () => onRename(master),
+  });
   if (status === "new" || isAccepted) {
     items.push({
       key: "reject",
@@ -55,12 +61,6 @@ export const MasterCard = observer(function MasterCard({
       onClick: () => onChangeStatus(id, mastersStore.rejectMaster),
     });
   }
-  items.push({
-    key: "rename",
-    label: t("masters.rename"),
-    disabled: isChanging,
-    onClick: () => onRename(master),
-  });
 
   return (
     <article className={isAccepted ? `${styles.card} ${styles.clickable}` : styles.card}>
