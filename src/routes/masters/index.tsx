@@ -9,18 +9,20 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Empty, Skeleton, Spin } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { mastersStore } from "saltbox-core/store";
 
 import { MasterCard } from "./-components/master-card";
+import { RenameMasterModal } from "./-components/rename-master-modal";
 import styles from "./index.module.css";
 
 function MastersPage() {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const { isLoading, isManualPinging, isPinging, masters, mastersLoad } = mastersStore;
+  const [masterToRename, setMasterToRename] = useState<MasterViewSchema>();
 
   const handlePingMasters = (manual: boolean) => {
     runMutation({
@@ -91,7 +93,12 @@ function MastersPage() {
             {masters.length > 0 ? (
               <div className={styles.grid}>
                 {masters.map((master) => (
-                  <MasterCard key={master.id} master={master} onChangeStatus={changeMasterStatus} />
+                  <MasterCard
+                    key={master.id}
+                    master={master}
+                    onChangeStatus={changeMasterStatus}
+                    onRename={setMasterToRename}
+                  />
                 ))}
               </div>
             ) : !mastersLoad.isInitialLoad ? (
@@ -100,6 +107,9 @@ function MastersPage() {
           </Spin>
         </Skeleton>
       </ErrorZone>
+      {masterToRename && (
+        <RenameMasterModal master={masterToRename} onClose={() => setMasterToRename(undefined)} />
+      )}
     </>
   );
 }

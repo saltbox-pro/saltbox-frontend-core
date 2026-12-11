@@ -22,15 +22,18 @@ import styles from "./master-card.module.css";
 type MasterCardProps = {
   master: MasterViewSchema;
   onChangeStatus: (id: string, change: (id: string) => Promise<MasterViewSchema>) => void;
+  onRename: (master: MasterViewSchema) => void;
 };
 
 export const MasterCard = observer(function MasterCard({
   master,
   onChangeStatus,
+  onRename,
 }: MasterCardProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const { id, master_id, status } = master;
+  const title = master.title || master_id;
   const isAccepted = status === "accepted";
   const isChanging = mastersStore.isMasterChanging(id);
   const items: ActionDropdownItem[] = [];
@@ -52,37 +55,46 @@ export const MasterCard = observer(function MasterCard({
       onClick: () => onChangeStatus(id, mastersStore.rejectMaster),
     });
   }
+  items.push({
+    key: "rename",
+    label: t("masters.rename"),
+    disabled: isChanging,
+    onClick: () => onRename(master),
+  });
 
   return (
     <article className={isAccepted ? `${styles.card} ${styles.clickable}` : styles.card}>
       <div className={styles.header}>
-        <h2 className={styles.title}>
-          {isAccepted ? (
-            <Link className={styles.link} to={buildMasterPagePath(master_id)}>
-              {master_id}
-            </Link>
-          ) : (
-            master_id
+        <div className={styles.identity}>
+          <h2 className={styles.title}>
+            {isAccepted ? (
+              <Link className={styles.link} to={buildMasterPagePath(master_id)}>
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h2>
+          {title !== master_id && (
+            <div className={styles.masterId}>{t("masters.controller-id", { id: master_id })}</div>
           )}
-        </h2>
+        </div>
         <div className={styles.actions}>
-          {(items.length > 0 || isChanging) && (
-            <Dropdown
-              trigger={["click"]}
-              placement="bottomRight"
-              menu={{ items }}
+          <Dropdown
+            trigger={["click"]}
+            placement="bottomRight"
+            menu={{ items }}
+            disabled={isChanging}
+          >
+            <Button
+              size="small"
+              type="text"
+              icon={<EllipsisOutlined />}
+              aria-label={t("masters.table-actions")}
               disabled={isChanging}
-            >
-              <Button
-                size="small"
-                type="text"
-                icon={<EllipsisOutlined />}
-                aria-label={t("masters.table-actions")}
-                disabled={isChanging}
-                loading={isChanging}
-              />
-            </Dropdown>
-          )}
+              loading={isChanging}
+            />
+          </Dropdown>
         </div>
       </div>
 

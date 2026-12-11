@@ -23,11 +23,20 @@
   gap: 0.5rem;
 }
 
+.identity {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .title {
   margin: 0;
-  overflow-wrap: anywhere;
   font-size: 1rem;
   line-height: 1.5;
+}
+
+.masterId {
+  color: var(--ant-color-text-secondary, #595959);
+  font-size: 0.8125rem;
 }
 
 .link {

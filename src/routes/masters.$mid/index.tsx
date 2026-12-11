@@ -1,9 +1,7 @@
 import { SaltKeyMinion, SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
 import {
-  EMPTY_VALUE,
   type MinionDetailTabPlugin,
   notify,
-  PageHeader,
   resolvePluginLocalizedLabel,
   runMutation,
   useInfoDrawer,
@@ -32,6 +30,7 @@ import {
   rejectSaltKeys,
 } from "./-api/salt-keys-actions";
 import { MasterJobsTab } from "./-components/master-jobs-tab";
+import { MasterPageHeader } from "./-components/master-page-header";
 import { SaltKeyDrawerSection } from "./-components/salt-key-drawer-section";
 import { SaltKeysAcceptConflictModal } from "./-components/salt-keys-accept-conflict-modal";
 import { SaltKeysAcceptPerKeyModal } from "./-components/salt-keys-accept-per-key-modal";
@@ -366,7 +365,7 @@ const MasterPage = observer(() => {
     <>
       {modalContextHolder}
 
-      <PageHeader title={masterId ?? EMPTY_VALUE} />
+      <MasterPageHeader masterId={masterId} />
 
       <Tabs
         activeKey={activeTab}

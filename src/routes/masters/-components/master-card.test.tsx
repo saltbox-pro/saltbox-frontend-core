@@ -20,7 +20,7 @@ jest.mock("react-router", () => {
 });
 
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string, values?: { id: string }) => values?.id ?? key }),
 }));
 
 jest.mock("saltbox-core/store", () => ({
@@ -63,13 +63,20 @@ it.each([
   ["keys_stale", []],
 ] as const)("shows the applicable actions for a %s controller", async (status, actions) => {
   const changeStatus = jest.fn();
+  const rename = jest.fn();
   await act(async () => {
     root.render(
       <MemoryRouter>
         <Routes>
           <Route
             path="/"
-            element={<MasterCard master={{ ...master, status }} onChangeStatus={changeStatus} />}
+            element={
+              <MasterCard
+                master={{ ...master, status }}
+                onChangeStatus={changeStatus}
+                onRename={rename}
+              />
+            }
           />
           <Route path="/core/masters/:id" element={<p>Controller details</p>} />
         </Routes>
@@ -84,22 +91,26 @@ it.each([
     status === "accepted" ? "/core/masters/salt%20master" : undefined
   );
 
-  if (actions.length === 0) {
-    expect(actionButton).toBeNull();
-    return;
-  }
-
+  expect(container.querySelector("h2")?.textContent).toBe("Test controller");
+  expect(container.textContent).toContain("salt master");
   expect(actionButton?.closest("a")).toBeNull();
   await act(async () => actionButton?.click());
 
   const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-  expect(items.map((item) => item.textContent)).toEqual(
-    actions.map((action) => `masters.table-${action}`)
-  );
+  expect(items.map((item) => item.textContent)).toEqual([
+    ...actions.map((action) => `masters.table-${action}`),
+    "masters.rename",
+  ]);
 
-  await act(async () => items[0].click());
-  const mutation = actions[0] === "accept" ? mastersStore.acceptMaster : mastersStore.rejectMaster;
-  expect(changeStatus).toHaveBeenCalledWith(master.id, mutation);
+  if (actions.length > 0) {
+    await act(async () => items[0].click());
+    const mutation =
+      actions[0] === "accept" ? mastersStore.acceptMaster : mastersStore.rejectMaster;
+    expect(changeStatus).toHaveBeenCalledWith(master.id, mutation);
+    await act(async () => actionButton?.click());
+  }
+  await act(async () => items.at(-1)?.click());
+  expect(rename).toHaveBeenCalledWith({ ...master, status });
   expect(container.querySelector("article")).not.toBeNull();
 
   const link = container.querySelector("a");

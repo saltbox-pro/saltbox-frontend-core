@@ -72,7 +72,7 @@
   "dependencies": {
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@saltbox/react-jsonschema-form-generator": "^0.1.16",
-    "@saltbox/saltbox-core-api-client": "0.4.0-42ddb0a34b2d4ba92b8843c4f626dc23eb5d6645",
+    "@saltbox/saltbox-core-api-client": "0.4.0-030f86894602c120623a3c9a49b3c6f003a11b34",
     "@saltbox/saltbox-frontend-common": "^0.8.7",
     "@saltbox/saltbox-gateway-api-client": "0.3.0-d3c301a2a90cc9569087bba31fd36a02410fc34b",
     "antd": "5.29.3",
