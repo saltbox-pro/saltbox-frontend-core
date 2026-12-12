@@ -1,10 +1,18 @@
-import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
+import {
+  ExportOutlined,
+  MinusSquareOutlined,
+  PlusOutlined,
+  PlusSquareOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
 import {
   CreateJobRequestTgtTypeEnum,
   JobReturnModel,
   type MinionDetailSchema,
 } from "@saltbox/saltbox-core-api-client";
 import {
+  BaseActionButton,
+  CopyToClipboardButton,
   FastTable,
   createExpanderColumn,
   FilterToggleButton,
@@ -21,9 +29,20 @@ import {
   Row,
   SortingState,
 } from "@tanstack/react-table";
-import { Flex, message } from "antd";
+import { Button, Flex, message, Spin } from "antd";
+import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -47,6 +66,47 @@ import styles from "./minion-job-returns-tab.module.css";
 const jobReturnsColumnHelper = createColumnHelper<JobReturnModel>();
 const JobReturnsTable = FastTable.Paginated<JobReturnModel>;
 const minionJobReturnsSorting: SortingState = [{ id: "created", desc: true }];
+const JobDetails = lazy(() =>
+  import("saltbox-core/features/job-details").then(({ JobDetails }) => ({ default: JobDetails }))
+);
+
+const ExpandedReturns = createContext<ReadonlySet<string>>(new Set());
+
+interface ReturnHistoryState {
+  minionId: string;
+  pagination: PaginationState;
+  sorting: SortingState;
+  expandedIds: string[];
+  shownFilters: boolean;
+  filters: Pick<JobFilterStore, "currentFilters" | "searchFilters" | "inputMode" | "freeTextQuery">;
+}
+
+function ReturnExpander({
+  row,
+  onToggle,
+}: {
+  row: Row<JobReturnModel>;
+  onToggle: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const expanded = useContext(ExpandedReturns).has(row.id);
+
+  useEffect(() => {
+    if (row.getIsExpanded() !== expanded) row.toggleExpanded(expanded);
+  }, [expanded, row]);
+
+  return (
+    <Button
+      className="fast-table-expander-button"
+      type="link"
+      size="small"
+      icon={expanded ? <MinusSquareOutlined /> : <PlusSquareOutlined />}
+      aria-expanded={expanded}
+      aria-label={t(expanded ? "minions.hide-return" : "minions.show-return")}
+      onClick={() => onToggle(row.id)}
+    />
+  );
+}
 
 interface JobReturnsConfig {
   jobReturns: JobReturnModel[];
@@ -59,6 +119,8 @@ interface JobReturnsConfig {
   onLazyLoad: (pagination: PaginationState, sorting: SortingState) => void;
   onRefresh?: () => void;
   onReplayJob: (row: JobReturnModel) => void;
+  onToggleReturn: (id: string) => void;
+  onOpenJob: (jobId: JobReturnModel["job_id"]) => void;
 }
 
 interface MinionJobReturnsTableProps extends JobReturnsConfig {
@@ -68,7 +130,9 @@ interface MinionJobReturnsTableProps extends JobReturnsConfig {
 interface MinionJobReturnsTabViewProps {
   jobReturnsConfig: JobReturnsConfig;
   isFullView?: boolean;
+  hideHistory: boolean;
   jobReturnsTabActions?: React.ReactNode;
+  drawerFilterButton?: React.ReactNode;
   jobReturnsFilter?: React.ReactNode;
 }
 
@@ -83,29 +147,36 @@ const MinionJobReturnsTable = ({
   pagination,
   onRefresh,
   onReplayJob,
+  onOpenJob,
+  onToggleReturn,
   tableId,
 }: MinionJobReturnsTableProps) => {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
-  const navigate = useNavigate();
-
-  const handleNavigateToJob = useCallback(
-    (jobId: string | null | undefined) => {
-      if (!jobId) {
-        return;
-      }
-      navigate(`/core/jobs/${jobId}`);
-    },
-    [navigate]
-  );
 
   const columns = useMemo<ColumnDef<JobReturnModel>[]>(
     () => [
-      createExpanderColumn(),
+      {
+        ...createExpanderColumn<JobReturnModel>(),
+        cell: ({ row }) => <ReturnExpander row={row} onToggle={onToggleReturn} />,
+      },
       jobReturnsColumnHelper.accessor("jid", {
         header: t("jobs.table-jid"),
+        cell: ({ getValue }) => <span className={styles.jid}>{getValue()}</span>,
         meta: {
-          showCopy: true,
+          renderCopy: (row) => (
+            <>
+              {row.job_id && (
+                <BaseActionButton
+                  icon={<ExportOutlined />}
+                  title={t("minions.open-job")}
+                  onClick={() => onOpenJob(row.job_id)}
+                />
+              )}
+              {row.jid && <CopyToClipboardButton text={row.jid} />}
+            </>
+          ),
+          color: "accent",
           actions: [
             {
               icon: <ReloadOutlined />,
@@ -115,10 +186,13 @@ const MinionJobReturnsTable = ({
               title: t("jobs.replay-job"),
             },
           ],
-          color: "accent",
-          width: "16%",
-          minWidth: 250,
+          width: "13%",
+          minWidth: 290,
         },
+      }),
+      jobReturnsColumnHelper.accessor("fun", {
+        header: t("task.job-returns-table.table-fun"),
+        meta: { width: "14%", minWidth: 180 },
       }),
       jobReturnsColumnHelper.accessor("status", {
         header: tCommon("fields.status"),
@@ -127,14 +201,11 @@ const MinionJobReturnsTable = ({
         ),
         meta: { width: "10%" },
       }),
-      jobReturnsColumnHelper.accessor("fun", {
-        header: t("task.job-returns-table.table-fun"),
-        meta: { width: "14%", minWidth: 150 },
-      }),
       jobReturnsColumnHelper.accessor("fun_args", {
         header: t("jobs.arguments"),
         cell: (data) => (
           <JsonPreview
+            singleLine
             value={data.getValue()}
             title={t("jobs.arguments")}
             emptyLabel={t("jobs.no-arguments")}
@@ -146,6 +217,7 @@ const MinionJobReturnsTable = ({
         header: t("jobs.key-value-arguments"),
         cell: (data) => (
           <JsonPreview
+            singleLine
             value={data.getValue()}
             title={t("jobs.key-value-arguments")}
             emptyLabel={t("jobs.no-key-value-arguments")}
@@ -166,7 +238,7 @@ const MinionJobReturnsTable = ({
         meta: { width: "15%", minWidth: 170 },
       }),
     ],
-    [onReplayJob, t, tCommon]
+    [onOpenJob, onReplayJob, onToggleReturn, t, tCommon]
   );
 
   const renderJobResult = useCallback(
@@ -190,7 +262,7 @@ const MinionJobReturnsTable = ({
         onLazyLoad={onLazyLoad}
         onRefresh={onRefresh}
         getRowId={(row) => row.id}
-        onRowClick={(jobReturn) => handleNavigateToJob(jobReturn.job_id)}
+        onRowClick={(jobReturn) => onToggleReturn(jobReturn.id)}
         useVirtualScroll={false}
         renderSubComponent={renderJobResult}
         getRowCanExpand={() => true}
@@ -202,17 +274,26 @@ const MinionJobReturnsTable = ({
 function MinionJobReturnsTabView({
   jobReturnsConfig,
   isFullView = false,
+  hideHistory,
   jobReturnsTabActions,
+  drawerFilterButton,
   jobReturnsFilter,
 }: MinionJobReturnsTabViewProps) {
   return (
-    <Flex vertical className={styles.jobReturnsWrapper}>
+    <Flex
+      vertical
+      className={styles.jobReturnsWrapper}
+      style={hideHistory ? { display: "none" } : undefined}
+    >
       {jobReturnsFilter && <div className={styles.jobReturnsFilterWrapper}>{jobReturnsFilter}</div>}
       <FastTable.Provider>
-        {isFullView && !!jobReturnsTabActions && (
+        {(jobReturnsTabActions || drawerFilterButton) && (
           <div className="page-actions-buttons">
             {jobReturnsTabActions}
-            <FastTable.Toolbar />
+            <div className={styles.tableTools}>
+              {drawerFilterButton}
+              <FastTable.Toolbar />
+            </div>
           </div>
         )}
         <MinionJobReturnsTable
@@ -227,18 +308,75 @@ function MinionJobReturnsTabView({
 export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   minion,
   isFullView = false,
+  isInDrawer,
+  isActive,
+  filtersExtraContainer,
 }: {
   minion: MinionDetailSchema | null;
   isFullView?: boolean;
+  isInDrawer: boolean;
+  isActive: boolean;
+  filtersExtraContainer: HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const navigate = useNavigate();
-  const { isOpen: shownFilters, toggle: toggleShownFilters } = useFiltersToggle(false);
-  const [filtersExtraContainer, setFiltersExtraContainer] = useState<HTMLElement | null>(null);
-
+  const [restored] = useState<ReturnHistoryState | undefined>(() => {
+    const saved = window.history.state?.minionReturnHistory;
+    return !isInDrawer && saved?.minionId === minion?.id ? saved : undefined;
+  });
+  const { isOpen: shownFilters, toggle: toggleShownFilters } = useFiltersToggle(
+    restored?.shownFilters
+  );
+  const [expandedIds, setExpandedIds] = useState(() => new Set<string>(restored?.expandedIds));
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const jobStore = useMemo(() => new JobStore(minionJobReturnsSorting), []);
   const lastLoadedMinionIdRef = useRef<string | null>(null);
+
+  const jobReturnsFilterStore = useMemo(() => {
+    const store = new JobFilterStore([], `jobReturnsFilter:${minion?.id ?? "unknown"}`);
+    if (restored) Object.assign(store, restored.filters);
+    return store;
+  }, [minion?.id, restored]);
+
+  const handleToggleReturn = useCallback((id: string) => {
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleOpenJob = useCallback(
+    (jobId: JobReturnModel["job_id"]) => {
+      if (!jobId || !minion?.id) return;
+      if (isInDrawer) {
+        setSelectedJobId(jobId);
+        return;
+      }
+      const historyState: ReturnHistoryState = {
+        minionId: minion.id,
+        pagination: { ...jobStore.pagination },
+        sorting: jobStore.sorting.map((sort) => ({ ...sort })),
+        expandedIds: [...expandedIds],
+        shownFilters,
+        filters: {
+          currentFilters: toJS(jobReturnsFilterStore.currentFilters),
+          searchFilters: toJS(jobReturnsFilterStore.searchFilters),
+          inputMode: jobReturnsFilterStore.inputMode,
+          freeTextQuery: jobReturnsFilterStore.freeTextQuery,
+        },
+      };
+      window.history.replaceState(
+        { ...window.history.state, minionReturnHistory: historyState },
+        ""
+      );
+      navigate(`/core/jobs/${jobId}`);
+    },
+    [expandedIds, isInDrawer, jobReturnsFilterStore, jobStore, minion, navigate, shownFilters]
+  );
+  const handleBackToHistory = useCallback(() => setSelectedJobId(null), []);
 
   const minionTargeting = useMemo(
     () => ({
@@ -294,10 +432,6 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   }, []);
 
   const jobReturnsFilterSchema = useMemo(() => getMinionJobReturnsFilterSchema(t), [t]);
-  const jobReturnsFilterStore = useMemo(
-    () => new JobFilterStore([], `jobReturnsFilter:${minion?.id ?? "unknown"}`),
-    [minion?.id]
-  );
 
   useEffect(() => {
     jobReturnsFilterStore.updateFilterSchema(jobReturnsFilterSchema);
@@ -321,8 +455,12 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
 
   useEffect(() => {
     jobStore.reset();
+    if (restored) {
+      jobStore.pagination = { ...restored.pagination };
+      jobStore.sorting = restored.sorting;
+    }
     lastLoadedMinionIdRef.current = null;
-  }, [jobStore, minion?.id]);
+  }, [jobStore, minion?.id, restored]);
 
   useEffect(() => {
     const minionId = minion?.minion_id;
@@ -339,10 +477,6 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
     jobStore.loadJobReturns();
     lastLoadedMinionIdRef.current = minionId;
   }, [jobReturnsFilterStore, jobStore, minion?.master, minion?.minion_id]);
-
-  useEffect(() => {
-    setFiltersExtraContainer(document.getElementById("minion-job-returns-filters-extra"));
-  }, []);
 
   const jobReturnsFilterButton = (
     <FilterToggleButton
@@ -383,25 +517,39 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   return (
     <>
       {contextHolder}
-      {filtersExtraContainer && createPortal(jobReturnsFilterButton, filtersExtraContainer)}
+      {!selectedJobId &&
+        filtersExtraContainer &&
+        createPortal(jobReturnsFilterButton, filtersExtraContainer)}
 
-      <MinionJobReturnsTabView
-        jobReturnsConfig={{
-          jobReturns: jobStore.jobReturns,
-          jobStore,
-          isLoading: jobStore.isJobReturnsLoading,
-          loader: jobStore.jobReturnsLoad,
-          pagination: jobStore.pagination,
-          sorting: jobStore.sorting,
-          total: jobStore.total,
-          onLazyLoad: jobStore.handleLazyLoad,
-          onRefresh: handleRefreshJobReturns,
-          onReplayJob: handleReplayJob,
-        }}
-        isFullView={isFullView}
-        jobReturnsTabActions={jobReturnsTabActions}
-        jobReturnsFilter={jobReturnsFilter}
-      />
+      <ExpandedReturns.Provider value={expandedIds}>
+        <MinionJobReturnsTabView
+          jobReturnsConfig={{
+            jobReturns: jobStore.jobReturns,
+            jobStore,
+            isLoading: jobStore.isJobReturnsLoading,
+            loader: jobStore.jobReturnsLoad,
+            pagination: jobStore.pagination,
+            sorting: jobStore.sorting,
+            total: jobStore.total,
+            onLazyLoad: jobStore.handleLazyLoad,
+            onRefresh: handleRefreshJobReturns,
+            onReplayJob: handleReplayJob,
+            onOpenJob: handleOpenJob,
+            onToggleReturn: handleToggleReturn,
+          }}
+          isFullView={isFullView}
+          hideHistory={!!selectedJobId}
+          jobReturnsTabActions={jobReturnsTabActions}
+          drawerFilterButton={isInDrawer && !selectedJobId ? jobReturnsFilterButton : undefined}
+          jobReturnsFilter={jobReturnsFilter}
+        />
+      </ExpandedReturns.Provider>
+
+      {isActive && selectedJobId && (
+        <Suspense fallback={<Spin />}>
+          <JobDetails jobId={selectedJobId} onBack={handleBackToHistory} />
+        </Suspense>
+      )}
 
       <JobModalShell
         pickerOpen={pickerOpen}

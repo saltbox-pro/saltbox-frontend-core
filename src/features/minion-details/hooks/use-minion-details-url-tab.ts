@@ -17,7 +17,7 @@ function getDetailPluginKeys(): string[] {
 export function useMinionDetailsUrlTab(minion: MinionActivityFlags | null | undefined) {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const urlTabKey = parseMinionDetailsTabKey(searchParams.get("tab"), false, getDetailPluginKeys());
+  const urlTabKey = parseMinionDetailsTabKey(searchParams.get("tab"), getDetailPluginKeys());
 
   useEffect(() => {
     return () => {

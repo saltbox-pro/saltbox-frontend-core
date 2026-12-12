@@ -4,7 +4,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Flex, Tabs, Tooltip, type TabsProps } from "antd";
 import { observer } from "mobx-react-lite";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Parcel from "single-spa-react/parcel";
 
@@ -16,8 +16,8 @@ import { appStore, i18nStore } from "saltbox-core/store";
 import { buildToolkitSlug } from "../../helpers/build-toolkit-slug";
 import { useOnMinionDataRefreshed } from "../../hooks/use-on-minion-data-refreshed";
 import {
-  getMinionDetailsTabKeys,
   isMinionDetailsTabDisabled,
+  MINION_DETAILS_TAB_KEYS,
   type MinionDetailsTabKey,
   orderMinionDetailsTabs,
   parseMinionDetailsTabKey,
@@ -55,8 +55,10 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   const parentDrawer = useParentDrawerBridge();
   const pluginKeys = useMemo(() => pluginTabs.map((plugin) => plugin.key), [pluginTabs]);
   const policiesStore = useMemo(() => new MinionPoliciesStore(), [minion?.id]);
+  const [jobReturnsFilterContainer, setJobReturnsFilterContainer] = useState<HTMLDivElement | null>(
+    null
+  );
 
-  const availableTabKeys = useMemo(() => getMinionDetailsTabKeys(isInDrawer), [isInDrawer]);
   const isNeverActive = isMinionNeverActive(minion);
 
   useOnMinionDataRefreshed(minion?.minion_id, () => {
@@ -67,9 +69,9 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
 
   const handleTabChange = useCallback(
     (key: string) => {
-      onTabChange(parseMinionDetailsTabKey(key, isInDrawer, pluginKeys));
+      onTabChange(parseMinionDetailsTabKey(key, pluginKeys));
     },
-    [isInDrawer, onTabChange, pluginKeys]
+    [onTabChange, pluginKeys]
   );
 
   const handleOpenPoliciesTab = useCallback(() => {
@@ -82,22 +84,19 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   }, [handleTabChange]);
   const handleParcelTabChange = useCallback((key: string) => handleTabChangeRef.current(key), []);
 
-  const fullViewActions = isFullView
+  const tabBarExtraContent = isFullView
     ? {
         right: (
           <div className={styles.tabExtraActions}>
             <Flex gap={8}>
+              {!isInDrawer && tabKey === "job-returns" && (
+                <div ref={setJobReturnsFilterContainer} />
+              )}
               {!isInDrawer && (
-                <>
-                  <div
-                    id="minion-job-returns-filters-extra"
-                    style={{ display: tabKey === "job-returns" ? "block" : "none" }}
-                  />
-                  <div
-                    id="minion-pillars-filters-extra"
-                    style={{ display: tabKey === "pillars" ? "block" : "none" }}
-                  />
-                </>
+                <div
+                  id="minion-pillars-filters-extra"
+                  style={{ display: tabKey === "pillars" ? "block" : "none" }}
+                />
               )}
               {actionsMenu}
             </Flex>
@@ -112,7 +111,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     const tabConfigs: Record<string, TabItem> = {
       dashboard: {
         key: "dashboard",
-        label: t("minions.dashboard"),
+        label: t("minions.tab-labels.dashboard"),
         className: styles.minionTabWithBottomOffset,
         children: tabKey === "dashboard" && (
           <MinionDashboardTab
@@ -138,12 +137,21 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       },
       "job-returns": {
         key: "job-returns",
-        label: t("minions.job-returns"),
-        children: !!minion?.id && <MinionJobReturnsTab minion={minion} isFullView={isFullView} />,
+        label: t("minions.tab-labels.job-returns"),
+        children: !!minion?.id && (
+          <MinionJobReturnsTab
+            key={minion.id}
+            minion={minion}
+            isFullView={isFullView}
+            isInDrawer={isInDrawer}
+            isActive={tabKey === "job-returns"}
+            filtersExtraContainer={jobReturnsFilterContainer}
+          />
+        ),
       },
       grains: {
         key: "grains",
-        label: t("minions.grains"),
+        label: t("minions.tab-labels.grains"),
         className: styles.minionTabWithBottomOffset,
         children: (
           <MinionGrainsTab
@@ -155,7 +163,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       },
       pillars: {
         key: "pillars",
-        label: t("minions.pillars"),
+        label: t("minions.tab-labels.pillars"),
         children: !!minion?.id && (
           <MinionPillarsTab
             targetId={minion.id}
@@ -179,7 +187,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       },
     };
 
-    const builtInTabs = availableTabKeys.map((key) => ({
+    const builtInTabs = MINION_DETAILS_TAB_KEYS.map((key) => ({
       ...tabConfigs[key],
       disabled: isMinionDetailsTabDisabled(key, isNeverActive),
     }));
@@ -189,11 +197,13 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       const label =
         pluginTab.key === "remote-desktop"
           ? t("minions.tab-remote-access")
-          : resolvePluginLocalizedLabel(
-              pluginTab.label ?? pluginTab.key,
-              i18nStore.currentLanguage,
-              pluginTab.key
-            );
+          : t(`minions.tab-labels.${pluginTab.key}`, {
+              defaultValue: resolvePluginLocalizedLabel(
+                pluginTab.label ?? pluginTab.key,
+                i18nStore.currentLanguage,
+                pluginTab.key
+              ),
+            });
 
       return {
         key: pluginTab.key,
@@ -220,7 +230,6 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
 
     return orderMinionDetailsTabs<TabItem>([...builtInTabs, ...pluginTabItems]);
   }, [
-    availableTabKeys,
     collectionSlug,
     handleOpenPoliciesTab,
     handleParcelTabChange,
@@ -229,6 +238,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     isInDrawer,
     isMinionLoading,
     isNeverActive,
+    jobReturnsFilterContainer,
     minion,
     onFilterButton,
     parentDrawer,
@@ -256,7 +266,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
         </TabBar>
       )}
       className={isInDrawer ? styles.minionsTabs : `${styles.minionsTabs} ${styles.fullPageTabs}`}
-      tabBarExtraContent={fullViewActions}
+      tabBarExtraContent={tabBarExtraContent}
       onChange={handleTabChange}
       activeKey={tabKey}
     />

@@ -1,6 +1,18 @@
 {
   "minions": {
     "tab-remote-access": "Удалённый доступ",
+    "open-job": "Открыть команду",
+    "show-return": "Раскрыть ответ",
+    "hide-return": "Свернуть ответ",
+    "tab-labels": {
+      "dashboard": "Панель управления",
+      "job-returns": "Ответы команд",
+      "grains": "Данные grains",
+      "pillars": "Данные клиента",
+      "file-manager": "Файловый менеджер",
+      "user-sessions": "Сеансы пользователей",
+      "network": "Сеть и диагностика"
+    },
     "tab-descriptions": {
       "dashboard": "Сводная информация о клиенте",
       "policies": "Назначенные политики и коллекции",

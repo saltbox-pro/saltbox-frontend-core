@@ -1,10 +1,10 @@
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
+import { CopyToClipboardButton } from "@saltbox/saltbox-frontend-common";
 import { Flex, Skeleton, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import type { JobReturnContentStatus } from "../types/status";
 import {
-  extractStringValue,
   getShortJobReturnOutput,
   getTopLevelRunNumBlocks,
   isJobReturnDataExplicitlyEmpty,
@@ -46,19 +46,18 @@ export function JobReturnOutput({ isFullOutput, jobReturn, inProcess }: JobRetur
   );
 
   const renderValue = (value: unknown, valueStatus: JobReturnContentStatus) => {
-    if (isSimpleStringData(value)) {
-      return <JobReturnContent status={valueStatus}>{extractStringValue(value)}</JobReturnContent>;
+    if (isSimpleStringData(value) || isSimpleBooleanData(value) || typeof value === "number") {
+      const text = typeof value === "boolean" ? (value ? "True" : "False") : String(value);
+      return (
+        <JobReturnContent
+          status={valueStatus}
+          actions={<CopyToClipboardButton text={text} title={t("job-return.copy-response")} />}
+        >
+          {text}
+        </JobReturnContent>
+      );
     }
-
-    if (isSimpleBooleanData(value)) {
-      return <JobReturnContent status={valueStatus}>{value ? "True" : "False"}</JobReturnContent>;
-    }
-
-    return (
-      <JobReturnContent status={valueStatus} isPrimitive={false}>
-        <JobReturnJsonBlock src={value} />
-      </JobReturnContent>
-    );
+    return <JobReturnJsonBlock src={value} status={valueStatus} />;
   };
 
   if (

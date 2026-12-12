@@ -1,6 +1,18 @@
 {
   "minions": {
     "tab-remote-access": "Remote access",
+    "open-job": "Open job",
+    "show-return": "Expand response",
+    "hide-return": "Collapse response",
+    "tab-labels": {
+      "dashboard": "Dashboard",
+      "job-returns": "Job Returns",
+      "grains": "Grains",
+      "pillars": "Minion Data",
+      "file-manager": "File Manager",
+      "user-sessions": "User Sessions",
+      "network": "Network & Diagnostics"
+    },
     "tab-descriptions": {
       "dashboard": "Client overview",
       "policies": "Assigned policies and collections",

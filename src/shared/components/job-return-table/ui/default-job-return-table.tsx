@@ -50,6 +50,7 @@ type OnLazyLoad = ComponentProps<typeof JobReturnsTable>["onLazyLoad"];
 interface DefaultJobReturnTableProps {
   jobReturns: JobReturnModel[];
   jobStore: JobStore;
+  enableMinionDrawer?: boolean;
   isFullOutput?: boolean;
   isStepsView?: boolean;
   isTableViewMode?: boolean;
@@ -73,6 +74,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
   ({
     jobReturns,
     jobStore,
+    enableMinionDrawer = true,
     isFullOutput = false,
     isStepsView = false,
     isTableViewMode = false,
@@ -262,16 +264,16 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
                 forceExpandAll={forceExpand}
                 getRowCanExpand={() => true}
                 renderSubComponent={renderJobResult}
-                activeRowId={drawer.activeRowId}
-                bodyRef={drawer.mainContentRef}
-                onRowClick={handleRowClick}
+                activeRowId={enableMinionDrawer ? drawer.activeRowId : undefined}
+                bodyRef={enableMinionDrawer ? drawer.mainContentRef : undefined}
+                onRowClick={enableMinionDrawer ? handleRowClick : undefined}
                 actionLinkComponent={Link}
               />
             )}
           </Flex>
         </FastTable.Provider>
 
-        <MinionDetailsDrawer drawer={drawer} />
+        {enableMinionDrawer && <MinionDetailsDrawer drawer={drawer} />}
       </>
     );
   }

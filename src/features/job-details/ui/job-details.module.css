@@ -1,3 +1,7 @@
+.drawerHeader {
+  margin-bottom: 12px;
+}
+
 .jobReturnTableWrapper {
   flex: 1;
   min-height: 0;

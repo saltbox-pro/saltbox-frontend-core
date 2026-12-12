@@ -1,6 +1,7 @@
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { ErrorZone } from "@saltbox/saltbox-frontend-common";
 import { Flex, Skeleton } from "antd";
+import clsx from "clsx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -53,7 +54,10 @@ export const JobReturnRow = observer(function JobReturnRow({
   const isLoadingData = load.status === "idle" || load.isLoading || isStale;
 
   return (
-    <Flex className={styles.jobReturnsRow} align="center">
+    <Flex
+      className={clsx(styles.jobReturnsRow, (isLoadingData || isStepsView) && styles.indented)}
+      align="center"
+    >
       <ErrorZone level="block" loaders={[load]}>
         {isLoadingData ? (
           <Skeleton.Input block active />

@@ -13,14 +13,6 @@ export type MinionDetailsTabKey = BuiltinMinionDetailsTabKey | (string & {});
 
 export const DEFAULT_MINION_DETAILS_TAB: MinionDetailsTabKey = "dashboard";
 
-export const MINION_DETAILS_DRAWER_TAB_KEYS = [
-  "dashboard",
-  "policies",
-  "grains",
-  "pillars",
-  "extra-data",
-] as const satisfies readonly BuiltinMinionDetailsTabKey[];
-
 const NEVER_ACTIVE_MINION_TAB_KEYS = [
   "dashboard",
   "policies",
@@ -39,20 +31,11 @@ export function resolveMinionDetailsTabKey(
   return isMinionDetailsTabDisabled(key, isNeverActive) ? DEFAULT_MINION_DETAILS_TAB : key;
 }
 
-export function getMinionDetailsTabKeys(
-  isInDrawer: boolean
-): readonly BuiltinMinionDetailsTabKey[] {
-  return isInDrawer ? MINION_DETAILS_DRAWER_TAB_KEYS : MINION_DETAILS_TAB_KEYS;
-}
-
 export function parseMinionDetailsTabKey(
   value: string | null | undefined,
-  isInDrawer: boolean,
   extraKeys: readonly string[] = []
 ): MinionDetailsTabKey {
-  const allowed = getMinionDetailsTabKeys(isInDrawer);
-
-  if (value && (allowed as readonly string[]).includes(value)) {
+  if (value && (MINION_DETAILS_TAB_KEYS as readonly string[]).includes(value)) {
     return value;
   }
 
@@ -64,19 +47,14 @@ export function parseMinionDetailsTabKey(
 }
 
 const TAB_DISPLAY_ORDER: readonly string[] = [
-  "dashboard",
-  "policies",
-  "job-returns",
-  "remote-desktop",
+  ...MINION_DETAILS_TAB_KEYS,
   "terminal",
   "file-manager",
   "services",
   "processes",
   "user-sessions",
   "network",
-  "extra-data",
-  "grains",
-  "pillars",
+  "remote-desktop",
 ];
 
 export function orderMinionDetailsTabs<T extends { key: string }>(tabs: readonly T[]): T[] {
