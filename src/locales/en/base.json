@@ -1566,7 +1566,7 @@
     "form-validation": "Form validation error"
   },
   "refresh-inventory": {
-    "action": "Update inventory",
+    "action": "Update inventory data",
     "title": "Inventory data collection",
     "title-scope-selection": "Inventory data collection (selected)",
     "title-scope-filter": "Inventory data collection (by filter)",
@@ -1575,6 +1575,6 @@
     "open-task": "Open task",
     "error-task-create": "Failed to create an inventory collection task",
     "error-task-failed": "Failed to start or wait for the inventory collection task",
-    "warning-action": "update inventory"
+    "warning-action": "update inventory data"
   }
 }
