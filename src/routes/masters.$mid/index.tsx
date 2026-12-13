@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import Parcel from "single-spa-react/parcel";
 
+import { MasterConfigurationTab } from "saltbox-core/features/master-configuration";
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
 import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 import { appStore, SaltKeysStore, type SaltKeyWithId } from "saltbox-core/store";
@@ -370,7 +371,22 @@ const MasterPage = observer(() => {
       <Tabs
         activeKey={activeTab}
         onChange={handleTabChange}
-        items={[...tabItems, ...controllerTabs]}
+        items={[
+          ...tabItems,
+          ...controllerTabs,
+          {
+            key: "configuration",
+            label: t("configuration.title"),
+            className: styles.flexTab,
+            children: masterId && (
+              <MasterConfigurationTab
+                key={masterId}
+                masterId={masterId}
+                active={activeTab === "configuration"}
+              />
+            ),
+          },
+        ]}
         className={styles.masterTabs}
       />
 

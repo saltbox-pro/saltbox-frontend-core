@@ -5,8 +5,12 @@ type PluginsStoreInitInput = {
   addPlugins: (manifest: Record<string, unknown[]>) => void;
 };
 
+type AuthStore = AuthStoreWithAccessToken & {
+  user?: { profile?: { zoneinfo?: string } } | null;
+};
+
 class AppStore {
-  authStore: AuthStoreWithAccessToken | null;
+  authStore: AuthStore | null;
   pluginsStore: PluginsStoreApi | null;
 
   constructor() {
@@ -14,7 +18,7 @@ class AppStore {
     this.pluginsStore = null;
   }
 
-  init(authStore: AuthStoreWithAccessToken, pluginsStore: PluginsStoreInitInput) {
+  init(authStore: AuthStore, pluginsStore: PluginsStoreInitInput) {
     this.authStore = authStore;
     this.pluginsStore = pluginsStore as PluginsStoreApi;
   }
