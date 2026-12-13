@@ -69,6 +69,16 @@ export class MinionPoliciesStore {
     this.reloadTree(minionInnerId);
   }
 
+  refreshLoadedPolicies(): void {
+    if (
+      this.loadedPoliciesMinionInnerId &&
+      this.policiesLoad.status === "success" &&
+      !this.policiesLoad.isLoading
+    ) {
+      this.reloadPolicies(this.loadedPoliciesMinionInnerId);
+    }
+  }
+
   private reloadPolicies(minionInnerId: string): void {
     const isSameMinion = this.loadedPoliciesMinionInnerId === minionInnerId;
     this.loadedPoliciesMinionInnerId = minionInnerId;

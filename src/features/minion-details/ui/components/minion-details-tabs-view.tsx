@@ -26,6 +26,7 @@ import type { MinionDetailsCommonProps } from "../../types/minion-details-props"
 
 import { MinionDashboardTab } from "./minion-dashboard-tab";
 import styles from "./minion-details.module.css";
+import { MinionDrawerNavigation } from "./minion-drawer-navigation";
 import { MinionExtraDataTab } from "./minion-extra-data-tab";
 import { MinionGrainsTab } from "./minion-grains-tab";
 import { MinionJobReturnsTab } from "./minion-job-returns-tab";
@@ -120,6 +121,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
             isInDrawer={isInDrawer}
             onFilterButton={onFilterButton}
             onOpenPoliciesTab={handleOpenPoliciesTab}
+            drawerPoliciesStore={isInDrawer ? policiesStore : undefined}
           />
         ),
       },
@@ -247,6 +249,10 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     t,
     tabKey,
   ]);
+
+  if (isInDrawer && minion) {
+    return <MinionDrawerNavigation tabs={tabs} activeKey={tabKey} onChange={handleTabChange} />;
+  }
 
   return (
     <Tabs

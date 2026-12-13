@@ -41,3 +41,99 @@
   align-items: center;
   padding-bottom: 8px;
 }
+
+.minionsTabs.drawerTabs {
+  flex-direction: row;
+  min-width: 0;
+  height: auto;
+  margin: -12px 0 -12px -16px;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) {
+  width: 52px;
+  padding: 10px 6px;
+}
+
+.drawerTabs.expanded > :global(.ant-tabs-nav) {
+  width: 226px;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-extra-content) {
+  width: 100%;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-nav-list) {
+  width: 100%;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab) {
+  padding: 0;
+  border-radius: 6px;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-active) {
+  background: #e6f4ff;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-ink-bar) {
+  display: none;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(30px, calc(8vh - 22px), 36px);
+  width: 100%;
+  gap: 10px;
+}
+
+.drawerTabs.expanded > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn),
+.drawerTabs.expanded > :global(.ant-tabs-nav) :global(.ant-btn) {
+  justify-content: flex-start;
+  padding-left: 12px;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn .anticon) {
+  margin-inline-end: 0;
+  font-size: 17px;
+}
+
+.drawerTabs:not(.expanded) .navLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.drawerTabs > :global(.ant-tabs-content-holder) {
+  min-width: 0;
+}
+
+.drawerTabs
+  > :global(.ant-tabs-content-holder)
+  > :global(.ant-tabs-content)
+  > :global(.ant-tabs-tabpane) {
+  height: 100%;
+  overflow: auto;
+  padding: 16px 0 16px 20px;
+}
+
+.drawerTabs
+  > :global(.ant-tabs-nav)
+  :global(.ant-tabs-tab:not(.ant-tabs-tab-disabled):not(.ant-tabs-tab-active):hover) {
+  background: #f5f5f5;
+}
+
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab[data-node-key="grains"])::before,
+.drawerTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab[data-node-key="terminal"])::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  inset-inline: 5px;
+  border-top: 1px solid #f0f0f0;
+}

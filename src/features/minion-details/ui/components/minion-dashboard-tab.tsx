@@ -10,6 +10,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MasterLink } from "saltbox-core/features/masters";
+import type { MinionPoliciesStore } from "saltbox-core/features/minion-policies";
 import { MinionLastActivityCell } from "saltbox-core/shared/components/minion-last-activity";
 import {
   getMinionActivityStatus,
@@ -29,11 +30,13 @@ import {
 
 import { MinionCollectionsSection } from "./minion-collections-section";
 import styles from "./minion-dashboard-tab.module.css";
+import { MinionDrawerOverview } from "./minion-drawer-overview";
 
 interface MinionDashboardTabProps {
   minion: MinionDetailSchema | null;
   isMinionLoading: boolean;
   isInDrawer?: boolean;
+  drawerPoliciesStore?: MinionPoliciesStore;
   onFilterButton?: OnFilterButtonHandler;
   onOpenPoliciesTab?: () => void;
 }
@@ -42,6 +45,7 @@ export function MinionDashboardTab({
   minion,
   isMinionLoading,
   isInDrawer = false,
+  drawerPoliciesStore,
   onFilterButton,
   onOpenPoliciesTab,
 }: MinionDashboardTabProps) {
@@ -293,41 +297,63 @@ export function MinionDashboardTab({
 
   const isNeverActive = isMinionNeverActive(minion);
 
-  return (
-    <Flex vertical gap="large">
-      {isNeverActive && <Alert type="info" showIcon message={t("minions.never-active-alert")} />}
-
-      <InfoCardsGrid
-        items={infoCardItems}
-        colProps={isInDrawer ? { span: 12 } : { xs: 12, xl: 6 }}
-      />
-
-      <InfoDescriptions
-        items={[
-          ...minionDetailsViewsToDescriptionItems(minionGeneralDetailViews, {
-            schema: minion,
-            onFilterButton,
-          }),
-          {
-            key: "minion-collections",
-            label: t("minions.minion-collections"),
-            children: (
-              <MinionCollectionsSection
-                collectionsCount={minion.collections_count}
-                onOpenPoliciesTab={onOpenPoliciesTab}
-              />
-            ),
-          },
-        ]}
-      />
-
-      {!isNeverActive && (
-        <Collapse
-          items={minionDetailViewGroupsToCollapseItems(minionGroupDetailsViews, {
-            schema: minion,
-            onFilterButton,
-          })}
+  if (drawerPoliciesStore) {
+    minionGeneralDetailViews.unshift(
+      { key: "osfullname", name: t("minions.os-full-name") },
+      { key: "domain", name: t("minions.domain") }
+    );
+  }
+  const generalItems = minionDetailsViewsToDescriptionItems(minionGeneralDetailViews, {
+    schema: minion,
+    onFilterButton,
+  });
+  if (!drawerPoliciesStore || minion.collections_count != null) {
+    generalItems.push({
+      key: "minion-collections",
+      label: t("minions.minion-collections"),
+      children: (
+        <MinionCollectionsSection
+          collectionsCount={minion.collections_count}
+          onOpenPoliciesTab={onOpenPoliciesTab}
         />
+      ),
+    });
+  }
+  const generalInfo = <InfoDescriptions items={generalItems} />;
+  const detailGroups = isNeverActive
+    ? []
+    : (minionDetailViewGroupsToCollapseItems(minionGroupDetailsViews, {
+        schema: minion,
+        onFilterButton,
+      }) ?? []);
+  if (drawerPoliciesStore) {
+    detailGroups.unshift({
+      key: "general",
+      label: t("minions.drawer.general"),
+      children: generalInfo,
+    });
+  }
+
+  return (
+    <Flex vertical gap={drawerPoliciesStore ? "middle" : "large"}>
+      {isNeverActive && <Alert type="info" showIcon message={t("minions.never-active-alert")} />}
+      {drawerPoliciesStore ? (
+        <MinionDrawerOverview
+          key={minion.id}
+          minion={minion}
+          policiesStore={drawerPoliciesStore}
+          onOpenPolicies={onOpenPoliciesTab}
+          detailGroups={detailGroups}
+        />
+      ) : (
+        <>
+          <InfoCardsGrid
+            items={infoCardItems}
+            colProps={isInDrawer ? { span: 12 } : { xs: 12, xl: 6 }}
+          />
+          {generalInfo}
+          {detailGroups.length > 0 && <Collapse items={detailGroups} />}
+        </>
       )}
     </Flex>
   );
