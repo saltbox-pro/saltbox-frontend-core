@@ -670,6 +670,8 @@
     "controller-id": "Controller ID: {{id}}",
     "title-too-short": "Enter a name with at least 3 characters",
     "error-on-rename": "Failed to rename controller",
+    "availability-checked": "Last check",
+    "availability-unknown": "No data",
     "availability-available": "Available",
     "availability-unavailable": "Unavailable",
     "empty": "No controllers",

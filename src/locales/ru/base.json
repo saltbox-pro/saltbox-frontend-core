@@ -670,6 +670,8 @@
     "controller-id": "ID контроллера: {{id}}",
     "title-too-short": "Введите название длиной не менее 3 символов",
     "error-on-rename": "Не удалось переименовать контроллер",
+    "availability-checked": "Последняя проверка",
+    "availability-unknown": "Нет данных",
     "availability-available": "Доступен",
     "availability-unavailable": "Недоступен",
     "empty": "Нет контроллеров",

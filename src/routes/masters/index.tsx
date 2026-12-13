@@ -9,7 +9,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Empty, Skeleton, Spin } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { mastersStore } from "saltbox-core/store";
@@ -21,27 +21,32 @@ import styles from "./index.module.css";
 function MastersPage() {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
-  const { isLoading, isManualPinging, isPinging, masters, mastersLoad } = mastersStore;
+  const { isLoading, isPinging, masters, mastersLoad } = mastersStore;
   const [masterToRename, setMasterToRename] = useState<MasterViewSchema>();
 
-  const handlePingMasters = (manual: boolean) => {
+  const handlePingMasters = () => {
     runMutation({
-      run: () => mastersStore.pingMasters({ manual }),
+      run: mastersStore.pingMasters,
       errorMessage: t("masters.error-on-ping-masters"),
     });
   };
 
-  const pingOnMount = useEffectEvent(() => handlePingMasters(false));
-
   useEffect(() => {
     mastersStore.loadMasters();
-    pingOnMount();
+    const timer = window.setInterval(() => {
+      if (
+        !mastersStore.isLoading &&
+        !mastersStore.isPinging &&
+        !mastersStore.changingMasterIds.size
+      ) {
+        mastersStore.loadMasters();
+      }
+    }, 30_000);
 
     return () => {
+      window.clearInterval(timer);
       mastersStore.reset();
     };
-    // Effect Events are intentionally excluded from dependencies.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const changeMasterStatus = (
@@ -71,12 +76,7 @@ function MastersPage() {
       <PageHeader title={t("masters.title")} />
 
       <div className={`page-actions-buttons ${styles.toolbar}`}>
-        <Button
-          icon={<ApiOutlined />}
-          disabled={isPinging && !isManualPinging}
-          loading={isManualPinging}
-          onClick={() => handlePingMasters(true)}
-        >
+        <Button icon={<ApiOutlined />} loading={isPinging} onClick={handlePingMasters}>
           {t("masters.check-availability")}
         </Button>
         <RefreshButton
@@ -89,7 +89,7 @@ function MastersPage() {
 
       <ErrorZone level="block" loaders={[mastersLoad]}>
         <Skeleton loading={isLoading && mastersLoad.isInitialLoad} active>
-          <Spin spinning={isLoading} wrapperClassName={styles.list}>
+          <Spin spinning={isLoading && mastersLoad.isInitialLoad} wrapperClassName={styles.list}>
             {masters.length > 0 ? (
               <div className={styles.grid}>
                 {masters.map((master) => (

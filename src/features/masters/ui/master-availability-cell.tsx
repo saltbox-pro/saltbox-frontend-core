@@ -1,16 +1,15 @@
 import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import { StatusBadge } from "@saltbox/saltbox-frontend-common";
-import { Skeleton, Tooltip } from "antd";
+import { Skeleton } from "antd";
 import { useTranslation } from "react-i18next";
-
-import type { MasterAvailability } from "../helpers/map-master-ping-result";
 
 import styles from "./master-availability-cell.module.css";
 
 type MasterAvailabilityCellProps = {
   isAccepted: boolean;
   isPinging: boolean;
-  availability?: MasterAvailability;
+  availability?: MasterViewSchema["availability"];
 };
 
 export function MasterAvailabilityCell({
@@ -20,11 +19,12 @@ export function MasterAvailabilityCell({
 }: MasterAvailabilityCellProps) {
   const { t } = useTranslation();
 
-  if (!isAccepted || (!isPinging && !availability)) {
-    return null;
+  if (!isAccepted) return null;
+  if (!availability || availability === "unknown") {
+    return <StatusBadge tone="pending">{t("masters.availability-unknown")}</StatusBadge>;
   }
 
-  const unavailable = availability?.status === "unavailable";
+  const unavailable = availability === "unavailable";
   const badge = (
     <StatusBadge
       tone={unavailable ? "danger" : "success"}
@@ -48,9 +48,5 @@ export function MasterAvailabilityCell({
     );
   }
 
-  return unavailable && availability.error ? (
-    <Tooltip title={availability.error}>{badge}</Tooltip>
-  ) : (
-    badge
-  );
+  return badge;
 }

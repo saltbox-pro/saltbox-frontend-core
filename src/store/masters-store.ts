@@ -8,22 +8,11 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 
-import {
-  mapMasterPingResults,
-  type MasterAvailabilityById,
-} from "saltbox-core/features/masters/helpers/map-master-ping-result";
-
 import { apiCoreStore } from "./api-core-store";
-
-type PingMastersParams = {
-  manual?: boolean;
-};
 
 export class MastersStore {
   @observable masters: Array<MasterViewSchema>;
-  @observable availabilityByMasterId: MasterAvailabilityById;
   @observable isPinging: boolean;
-  @observable isManualPinging: boolean;
   readonly changingMasterIds = observable.set<string>();
 
   readonly mastersLoad = createLoader({
@@ -56,9 +45,7 @@ export class MastersStore {
 
   constructor() {
     this.masters = [];
-    this.availabilityByMasterId = {};
     this.isPinging = false;
-    this.isManualPinging = false;
     subscribeAcceptedMastersChanged(() => {
       for (const checker of this.masterAcceptedCheckers.values()) {
         checker.invalidate();
@@ -97,49 +84,23 @@ export class MastersStore {
   reset = (): void => {
     this.mastersLoad.resetInitial();
     this.masters = [];
-    this.availabilityByMasterId = {};
     this.masterAcceptedCheckers.clear();
     this.changingMasterIds.clear();
     this.isPinging = false;
-    this.isManualPinging = false;
   };
 
   @action
-  clearMasterAvailability = (masterId: string): void => {
-    const { [masterId]: _removedAvailability, ...nextAvailability } = this.availabilityByMasterId;
-    this.availabilityByMasterId = nextAvailability;
-    this.masterAcceptedCheckers.delete(masterId);
-  };
-
-  @action
-  pingMasters = async (params?: PingMastersParams): Promise<void> => {
-    if (this.isPinging) {
-      return;
-    }
-
-    const manual = params?.manual ?? false;
+  pingMasters = async (): Promise<void> => {
+    if (this.isPinging) return;
+    if (!apiCoreStore.systemApi) throw new Error("System API is not available");
 
     this.isPinging = true;
-    this.isManualPinging = manual;
-
-    const request = apiCoreStore.systemApi?.pingMasterSystemPingMastersPost();
-    if (!request) {
-      runInAction(() => {
-        this.isPinging = false;
-        this.isManualPinging = false;
-      });
-      return Promise.reject(new Error("System API is not available"));
-    }
-
     try {
-      const response = await request;
-      runInAction(() => {
-        this.availabilityByMasterId = mapMasterPingResults(response);
-      });
+      await apiCoreStore.systemApi.pingMasterSystemPingMastersPost();
+      await this.mastersLoad.run();
     } finally {
       runInAction(() => {
         this.isPinging = false;
-        this.isManualPinging = false;
       });
     }
   };
@@ -159,7 +120,7 @@ export class MastersStore {
     try {
       const master = await request;
       runInAction(() => {
-        this.clearMasterAvailability(master.master_id);
+        this.masterAcceptedCheckers.delete(master.master_id);
       });
       publishAcceptedMastersChanged();
       this.updateMaster(master);

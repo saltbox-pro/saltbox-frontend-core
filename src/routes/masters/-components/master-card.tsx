@@ -104,7 +104,7 @@ export const MasterCard = observer(function MasterCard({
           <MasterAvailabilityCell
             isAccepted={isAccepted}
             isPinging={mastersStore.isPinging}
-            availability={mastersStore.availabilityByMasterId[master_id]}
+            availability={master.availability}
           />
         </div>
       </div>
@@ -125,6 +125,16 @@ export const MasterCard = observer(function MasterCard({
       </dl>
 
       <dl className={styles.dates}>
+        {isAccepted && (
+          <div>
+            <dt>{t("masters.availability-checked")}</dt>
+            <dd>
+              {master.availability_checked_at
+                ? formatTimeByUserTZ(master.availability_checked_at)
+                : "—"}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>{tCommon("fields.created")}</dt>
           <dd>{formatTimeByUserTZ(master.created)}</dd>

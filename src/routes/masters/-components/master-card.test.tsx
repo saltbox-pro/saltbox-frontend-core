@@ -28,7 +28,6 @@ jest.mock("saltbox-core/store", () => ({
     acceptMaster: jest.fn(),
     rejectMaster: jest.fn(),
     isMasterChanging: () => false,
-    availabilityByMasterId: {},
     isPinging: false,
   },
 }));
@@ -37,6 +36,8 @@ const master: MasterViewSchema = {
   id: "master-record",
   master_id: "salt master",
   title: "Test controller",
+  availability_checked_at: "2026-12-13T10:00:00Z",
+  availability: "available",
   created: "2026-11-26T06:16:32Z",
   modified: "2026-12-01T05:32:57Z",
 };
@@ -93,6 +94,7 @@ it.each([
 
   expect(container.querySelector("h2")?.textContent).toBe("Test controller");
   expect(container.textContent).toContain("salt master");
+  expect(container.textContent?.includes("2026-12-13T10:00:00Z")).toBe(status === "accepted");
   expect(actionButton?.closest("a")).toBeNull();
   await act(async () => actionButton?.click());
 
