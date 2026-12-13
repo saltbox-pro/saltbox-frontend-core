@@ -43,9 +43,11 @@ import {
 import { getPolicyWindow, type PolicyWindowItem } from "../../helpers/policy-window";
 import { useOnMinionDataRefreshed } from "../../hooks/use-on-minion-data-refreshed";
 
-import styles from "./minion-drawer-overview.module.css";
+import styles from "./minion-overview.module.css";
+import { MinionPresence } from "./minion-presence";
 
-interface MinionDrawerOverviewProps {
+interface MinionOverviewProps {
+  collectionSlug: string;
   minion: MinionDetailSchema;
   policiesStore: MinionPoliciesStore;
   onOpenPolicies?: () => void;
@@ -89,7 +91,7 @@ function PolicyRow({
 const PolicyOverview = observer(function PolicyOverview({
   policiesStore: store,
   onOpenPolicies,
-}: Pick<MinionDrawerOverviewProps, "policiesStore" | "onOpenPolicies">) {
+}: Pick<MinionOverviewProps, "policiesStore" | "onOpenPolicies">) {
   const { t } = useTranslation();
   const { previous, current, upcoming } = getPolicyWindow(store.groups);
   const hasWork = !!current || upcoming.length > 0;
@@ -98,11 +100,15 @@ const PolicyOverview = observer(function PolicyOverview({
       policy.status === TaskMinionStatus.Success || policy.status === TaskMinionStatus.Failed
   );
   useEffect(() => {
-    if (!hasWork) return;
-    const interval = window.setInterval(() => {
+    const refresh = () => {
       if (!document.hidden) store.refreshLoadedPolicies();
-    }, policyRefreshMs);
-    return () => window.clearInterval(interval);
+    };
+    const interval = window.setInterval(refresh, hasWork ? policyRefreshMs : 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [store, hasWork]);
 
   return (
@@ -251,12 +257,13 @@ function HardwareOverview({
   );
 }
 
-export function MinionDrawerOverview({
+export function MinionOverview({
+  collectionSlug,
   minion,
   policiesStore,
   onOpenPolicies,
   detailGroups,
-}: MinionDrawerOverviewProps) {
+}: MinionOverviewProps) {
   const { t } = useTranslation();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const details = <Collapse items={detailGroups} defaultActiveKey={["general"]} />;
@@ -285,7 +292,7 @@ export function MinionDrawerOverview({
 
   if (neverActive) {
     return (
-      <Flex vertical gap="middle">
+      <Flex className={styles.dashboard} vertical gap="middle">
         <PolicyOverview policiesStore={policiesStore} onOpenPolicies={onOpenPolicies} />
         {details}
       </Flex>
@@ -323,8 +330,20 @@ export function MinionDrawerOverview({
           </div>
           <div className={styles.activity}>
             <Badge
-              status={status === "active" ? "success" : "error"}
-              text={<strong>{t(`minions.activity-status.${status}`)}</strong>}
+              status={
+                minion.presence_status === "unknown"
+                  ? "default"
+                  : status === "active"
+                    ? "success"
+                    : "error"
+              }
+              text={
+                <strong>
+                  {minion.presence_status === "unknown"
+                    ? t("minions.drawer.presence.unknown")
+                    : t(`minions.activity-status.${status}`)}
+                </strong>
+              }
             />
             <div title={t("minions.table-last-activity")}>
               <RelativeTime
@@ -349,6 +368,11 @@ export function MinionDrawerOverview({
           </div>
         </dl>
       </section>
+      {collectionSlug && (
+        <div hidden={detailsOpen}>
+          <MinionPresence minion={minion} collectionSlug={collectionSlug} />
+        </div>
+      )}
       {detailsOpen ? (
         <Flex vertical align="start" gap="middle">
           <Button icon={<ArrowLeftOutlined />} onClick={() => setDetailsOpen(false)}>

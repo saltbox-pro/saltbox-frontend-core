@@ -70,11 +70,7 @@ export class MinionPoliciesStore {
   }
 
   refreshLoadedPolicies(): void {
-    if (
-      this.loadedPoliciesMinionInnerId &&
-      this.policiesLoad.status === "success" &&
-      !this.policiesLoad.isLoading
-    ) {
+    if (this.loadedPoliciesMinionInnerId && !this.policiesLoad.isLoading) {
       this.reloadPolicies(this.loadedPoliciesMinionInnerId);
     }
   }

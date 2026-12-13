@@ -38,20 +38,20 @@ const tabIcons: Record<string, typeof DashboardOutlined> = {
   "remote-desktop": DesktopOutlined,
 };
 
-interface MinionDrawerNavigationProps {
+interface MinionNavigationProps {
   tabs: NonNullable<TabsProps["items"]>;
   activeKey: string;
   onChange: (key: string) => void;
 }
 
-export function MinionDrawerNavigation({ tabs, activeKey, onChange }: MinionDrawerNavigationProps) {
+export function MinionNavigation({ tabs, activeKey, onChange }: MinionNavigationProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const toggleLabel = t(expanded ? "minions.drawer.hide-labels" : "minions.drawer.show-labels");
 
   return (
     <Tabs
-      className={clsx(styles.minionsTabs, styles.drawerTabs, expanded && styles.expanded)}
+      className={clsx(styles.minionsTabs, expanded && styles.expanded)}
       tabPosition="left"
       activeKey={activeKey}
       onChange={onChange}

@@ -1,10 +1,29 @@
 {
+  "fast-table": {
+    "expand-row": "$t(common:fast-table.expand-row)",
+    "collapse-row": "$t(common:fast-table.collapse-row)"
+  },
   "minions": {
     "tab-remote-access": "Удалённый доступ",
     "open-job": "Открыть команду",
-    "show-return": "Раскрыть ответ",
-    "hide-return": "Свернуть ответ",
     "drawer": {
+      "presence": {
+        "title": "Присутствие в сети",
+        "week": {
+          "previous": "Предыдущая неделя",
+          "next": "Следующая неделя",
+          "current": "Текущая неделя"
+        },
+        "daily-online": "Время в сети",
+        "future": "Время ещё не наступило",
+        "online": "В сети",
+        "offline": "Вне сети",
+        "unknown": "Нет данных",
+        "intervals": "Интервалы"
+      },
+      "expand": "Развернуть карточку",
+      "collapse": "Свернуть карточку",
+      "copy-link": "Копировать ссылку на раздел",
       "show-labels": "Показать подписи",
       "hide-labels": "Скрыть подписи",
       "general": "Общие сведения",
@@ -280,7 +299,7 @@
     "delete-selected-success": "Выбранные клиенты успешно удалены: {{count}}",
     "delete-selected-failed": "Не удалось удалить выбранных клиентов: {{count}}",
     "job-returns": "Команды",
-    "open-minion-details-page": "Открыть страницу клиента",
+    "open-minion-details-page": "Открыть развёрнутую карточку клиента",
     "show-details": "Показать детали",
     "copy-minion-id": "Скопировать ID клиента",
     "copied": "Скопировано в буфер обмена",

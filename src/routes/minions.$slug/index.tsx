@@ -91,7 +91,7 @@ const MinionsPage = observer(() => {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
 
-  const { slug } = useParams();
+  const { slug, mid } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -125,10 +125,8 @@ const MinionsPage = observer(() => {
   const deferredShownMinionsFilters = useDeferredValue(shownMinionsFilters);
   const showMinionsFilters = shownMinionsFilters && deferredShownMinionsFilters;
 
-  const tabKey = useMemo(
-    () => searchParams.get(COLLECTION_TAB_QUERY_PARAM) || "list",
-    [searchParams]
-  );
+  // In a direct client link, "tab" belongs to the drawer, not the collection.
+  const tabKey = mid ? "list" : searchParams.get(COLLECTION_TAB_QUERY_PARAM) || "list";
 
   useLayoutEffect(() => {
     if (location.state?.resetFilters) {

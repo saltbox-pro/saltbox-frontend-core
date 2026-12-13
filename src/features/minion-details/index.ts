@@ -1,10 +1,7 @@
 export { useMinionDetailsDrawerTab } from "./hooks/use-minion-details-drawer-tab";
 export { useOnMinionDataRefreshed } from "./hooks/use-on-minion-data-refreshed";
 export { buildMinionDetailsPagePath, buildMasterMinionRedirectPath } from "./model/paths";
-export {
-  MinionDetailsFullPage,
-  type MinionDetailsFullPageProps,
-} from "./ui/minion-details-full-page";
+export type { MinionDetailsTabKey } from "./model/tabs";
 
 export {
   MinionDetailsInDrawer,

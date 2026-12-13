@@ -1,5 +1,4 @@
 import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
-import type { ReactNode } from "react";
 
 export interface OnFilterButtonParams {
   name: string;
@@ -17,6 +16,6 @@ export interface MinionDetailsCommonProps {
   isMinionRefreshing?: boolean;
   collectionSlug: string;
   onFilterButton?: OnFilterButtonHandler;
-  isFullView?: boolean;
-  actionsMenu?: ReactNode;
+  syncUrl?: boolean;
+  onRefreshMinion: () => void;
 }

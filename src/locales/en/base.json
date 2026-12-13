@@ -1,10 +1,29 @@
 {
+  "fast-table": {
+    "expand-row": "$t(common:fast-table.expand-row)",
+    "collapse-row": "$t(common:fast-table.collapse-row)"
+  },
   "minions": {
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
-    "show-return": "Expand response",
-    "hide-return": "Collapse response",
     "drawer": {
+      "presence": {
+        "title": "Network presence",
+        "week": {
+          "previous": "Previous week",
+          "next": "Next week",
+          "current": "This week"
+        },
+        "daily-online": "Time online",
+        "future": "Future time",
+        "online": "Online",
+        "offline": "Offline",
+        "unknown": "No data",
+        "intervals": "Intervals"
+      },
+      "expand": "Expand minion details",
+      "collapse": "Collapse minion details",
+      "copy-link": "Copy link to section",
       "show-labels": "Show labels",
       "hide-labels": "Hide labels",
       "general": "General information",
@@ -278,7 +297,7 @@
     "delete-selected-success": "Selected minions were deleted successfully: {{count}}",
     "delete-selected-failed": "Failed to delete minions: {{count}}",
     "job-returns": "Commands",
-    "open-minion-details-page": "Open minion details page",
+    "open-minion-details-page": "Open expanded minion details",
     "show-details": "Show details",
     "copy-minion-id": "Copy Minion ID",
     "copied": "Copied",

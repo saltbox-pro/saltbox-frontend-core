@@ -11,7 +11,6 @@ export { mastersStore } from "./masters-store";
 export { TasksStore } from "./tasks-store";
 export { TaskStore } from "./task-store";
 export { MinionsStore } from "./minions-store";
-export { MinionStore } from "./minion-store";
 export { MinionFilterStore } from "./minion-filter-store";
 export { CollectionStore } from "./collection-store";
 export { CollectionPopoverFilterStore } from "./collection-popover-filter-store";

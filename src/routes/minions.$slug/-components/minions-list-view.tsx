@@ -9,7 +9,7 @@ import { Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import Parcel from "single-spa-react/parcel";
 
 import { MinionsExportButton } from "saltbox-core/features/minions-export";
@@ -44,6 +44,7 @@ type MinionListViewProps = {
 type SelectedMinion = TaskTargetMinion & { mid: string };
 
 export const MinionsListView = observer((props: MinionListViewProps) => {
+  const { mid } = useParams();
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const { token } = theme.useToken();
@@ -157,6 +158,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
         )}
 
         <MinionsTableWithDetailsDrawer
+          linkedMinionId={mid}
           slug={props.slug}
           minionsStore={minionsStore}
           rowSelection={selection}

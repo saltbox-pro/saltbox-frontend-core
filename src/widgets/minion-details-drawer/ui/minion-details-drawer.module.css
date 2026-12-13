@@ -1,0 +1,13 @@
+/* Leave part of the list visible even if the drawer width was saved on a larger screen. */
+.compact > :global(.ant-drawer-content-wrapper) {
+  --list-offset: clamp(0px, 100vw - 1000px, 96px);
+  max-width: calc(100vw - var(--list-offset));
+}
+
+.compact
+  > :global(.ant-drawer-content-wrapper)
+  > div
+  > :global(.ant-splitter)
+  > :global(.ant-splitter-panel:first-child) {
+  min-width: var(--list-offset);
+}

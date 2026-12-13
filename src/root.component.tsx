@@ -24,7 +24,6 @@ import MastersPage from "./routes/masters";
 import MinionRedirectPage from "./routes/masters.$master_id.minion.$minion_id";
 import MasterPage from "./routes/masters.$mid";
 import MinionsPage from "./routes/minions.$slug";
-import MinionPage from "./routes/minions.$slug.$mid";
 import NotFound from "./routes/not-found";
 import PillarsPage from "./routes/pillars";
 import AggregatedPoliciesPage from "./routes/policies";
@@ -49,7 +48,7 @@ const { createRoutes } = createModuleErrorBoundaryKit({
 const coreRoutes = createRoutes(Route, [
   { path: MAIN_PATH, element: <DefaultMinionsPage /> },
   { path: `${MAIN_PATH}/:slug/tasks/:taskid`, element: <TaskPage /> },
-  { path: `${MAIN_PATH}/:slug/:mid`, element: <MinionPage /> },
+  { path: `${MAIN_PATH}/:slug/:mid`, element: <MinionsPage /> },
   { path: `${MAIN_PATH}/:slug`, element: <MinionsPage /> },
   { path: "/core/masters", element: <MastersPage /> },
   { path: MASTER_PAGE_ROUTE, element: <MasterPage /> },

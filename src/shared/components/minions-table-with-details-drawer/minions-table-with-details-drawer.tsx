@@ -17,9 +17,9 @@ import {
 import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
 import { message } from "antd";
 import { observer } from "mobx-react-lite";
-import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { buildMinionDetailsPagePath } from "saltbox-core/features/minion-details";
 import { MinionLastActivityCell } from "saltbox-core/shared/components/minion-last-activity";
@@ -50,6 +50,7 @@ const getMinionRowClassName = (minion: MinionShortSchema) =>
 
 export type MinionsTableWithDetailsDrawerProps = {
   slug: string;
+  linkedMinionId?: string;
   minionsStore: MinionsStore;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: (updater: RowSelectionState) => void;
@@ -64,6 +65,7 @@ export type MinionsTableWithDetailsDrawerProps = {
 
 export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithDetailsDrawer({
   slug,
+  linkedMinionId,
   minionsStore,
   rowSelection,
   onRowSelectionChange,
@@ -76,10 +78,37 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
 }: MinionsTableWithDetailsDrawerProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
+  const navigate = useNavigate();
   const drawer = useInfoDrawer<MinionDetailsDrawerOpenParams, string, HTMLTableSectionElement>({
     getId: (params) => params.drawerId ?? params.minionId,
     drawerId: DRAWER_IDS.minionDetails,
+    onClose: () => {
+      if (
+        linkedMinionId &&
+        window.location.pathname.replace(/\/$/, "") ===
+          buildMinionDetailsPagePath(slug, linkedMinionId)
+      ) {
+        navigate("/core/minions/" + slug, { replace: true });
+      }
+    },
   });
+  const { open, close } = drawer;
+  const wasLinked = useRef(false);
+  useEffect(() => {
+    if (linkedMinionId) {
+      open({
+        slug,
+        innerId: linkedMinionId,
+        drawerId: linkedMinionId,
+        minionId: "",
+        fromLink: true,
+      });
+    } else if (wasLinked.current) {
+      close();
+    }
+    wasLinked.current = Boolean(linkedMinionId);
+  }, [linkedMinionId, slug, open, close]);
+
   const enableRowSelection = rowSelection !== undefined && onRowSelectionChange !== undefined;
   const isDrawerOpenedRef = useRef(drawer.isOpened);
   isDrawerOpenedRef.current = drawer.isOpened;
@@ -260,6 +289,10 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
 
   const handleRowClick = useCallback(
     (minion: MinionShortSchema) => {
+      if (linkedMinionId && linkedMinionId !== minion.id) {
+        navigate(buildMinionDetailsPagePath(slug, minion.id), { replace: true });
+        return;
+      }
       drawer.toggle({
         slug,
         minionId: minion.minion_id ?? minion.id,
@@ -267,7 +300,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         innerId: minion.id,
       });
     },
-    [drawer.toggle, slug]
+    [drawer.toggle, linkedMinionId, navigate, slug]
   );
 
   return (

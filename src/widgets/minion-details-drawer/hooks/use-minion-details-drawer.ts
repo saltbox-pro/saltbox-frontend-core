@@ -1,8 +1,8 @@
 import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { createLoader, type LoadSource } from "@saltbox/saltbox-frontend-common";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useOnMinionDataRefreshed } from "saltbox-core/features/minion-details/hooks/use-on-minion-data-refreshed";
+import { useOnMinionDataRefreshed } from "saltbox-core/features/minion-details";
 import { isAbortError } from "saltbox-core/shared/helpers/is-abort-error";
 import { isApiNotFoundError } from "saltbox-core/shared/helpers/is-api-not-found-error";
 import { apiCoreStore } from "saltbox-core/store";
@@ -14,6 +14,7 @@ export type UseMinionDetailsDrawerResult = {
   isMinionMissing: boolean;
   isMinionLoading: boolean;
   isMinionRefreshing: boolean;
+  refreshMinion: () => void;
   minionLoad: LoadSource;
   hasData: boolean;
   slug: string | null;
@@ -74,7 +75,7 @@ export function useMinionDetailsDrawer({
 
     if ("slug" in params) {
       return {
-        resolvedDisplayId: params.minionId ?? "",
+        resolvedDisplayId: params.minionId || minion?.minion_id || "",
         resolvedInnerId: params.innerId ?? "",
         slug: params.slug ?? null,
       };
@@ -85,7 +86,7 @@ export function useMinionDetailsDrawer({
       resolvedInnerId: minion?.id ?? "",
       slug: "root",
     };
-  }, [minion?.id, openedArg]);
+  }, [minion?.id, minion?.minion_id, openedArg]);
 
   const hasData = Boolean(minion?.id) || isMinionMissing;
 
@@ -122,8 +123,8 @@ export function useMinionDetailsDrawer({
     };
   }, [allowMissingMinion, isOpened, minionLoad, openedArg]);
 
-  useOnMinionDataRefreshed(isOpened ? openedArg?.minionId : null, () => {
-    if (!openedArg || !apiCoreStore.minionsApi) {
+  const refreshMinion = useCallback(() => {
+    if (!isOpened || !openedArg || !apiCoreStore.minionsApi) {
       return;
     }
 
@@ -152,7 +153,9 @@ export function useMinionDetailsDrawer({
         }
       }
     })();
-  });
+  }, [isOpened, openedArg]);
+
+  useOnMinionDataRefreshed(isOpened ? resolvedDisplayId : null, refreshMinion);
 
   useEffect(() => {
     return () => {
@@ -165,6 +168,7 @@ export function useMinionDetailsDrawer({
     isMinionMissing,
     isMinionLoading: minionLoad.isLoading,
     isMinionRefreshing,
+    refreshMinion,
     minionLoad,
     hasData,
     slug,

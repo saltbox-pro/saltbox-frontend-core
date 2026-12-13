@@ -13,12 +13,5 @@ export function MinionDetailsInDrawer({
   onActiveTabChange,
   ...props
 }: MinionDetailsInDrawerProps) {
-  return (
-    <MinionDetailsTabsView
-      isInDrawer
-      tabKey={activeTab}
-      onTabChange={onActiveTabChange}
-      {...props}
-    />
-  );
+  return <MinionDetailsTabsView tabKey={activeTab} onTabChange={onActiveTabChange} {...props} />;
 }

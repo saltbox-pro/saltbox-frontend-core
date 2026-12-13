@@ -1,24 +1,12 @@
-import { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
-import {
-  formatInfoCardTextValue,
-  InfoCardsGrid,
-  type InfoCardsGridProps,
-  InfoDescriptions,
-} from "@saltbox/saltbox-frontend-common";
-import { Alert, Collapse, Flex, Spin, Typography } from "antd";
-import { useMemo, type ReactNode } from "react";
+import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
+import { InfoDescriptions } from "@saltbox/saltbox-frontend-common";
+import { Alert, Flex, Spin, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { MasterLink } from "saltbox-core/features/masters";
 import type { MinionPoliciesStore } from "saltbox-core/features/minion-policies";
-import { MinionLastActivityCell } from "saltbox-core/shared/components/minion-last-activity";
-import {
-  getMinionActivityStatus,
-  isMinionNeverActive,
-} from "saltbox-core/shared/helpers/minion-activity";
-import { transformGrainValueToString } from "saltbox-core/shared/utils/transform-grain-value-to-string";
+import { isMinionNeverActive } from "saltbox-core/shared/helpers/minion-activity";
 
-import { MINION_DASHBOARD_SUMMARY_TILES } from "../../constants/dashboard-summary-tiles";
 import type { OnFilterButtonHandler } from "../../types/minion-details-props";
 import {
   minionDetailViewGroupsToCollapseItems,
@@ -30,71 +18,30 @@ import {
 
 import { MinionCollectionsSection } from "./minion-collections-section";
 import styles from "./minion-dashboard-tab.module.css";
-import { MinionDrawerOverview } from "./minion-drawer-overview";
+import { MinionOverview } from "./minion-overview";
 
 interface MinionDashboardTabProps {
+  collectionSlug: string;
   minion: MinionDetailSchema | null;
   isMinionLoading: boolean;
-  isInDrawer?: boolean;
-  drawerPoliciesStore?: MinionPoliciesStore;
+  policiesStore: MinionPoliciesStore;
   onFilterButton?: OnFilterButtonHandler;
   onOpenPoliciesTab?: () => void;
 }
 
 export function MinionDashboardTab({
+  collectionSlug,
   minion,
   isMinionLoading,
-  isInDrawer = false,
-  drawerPoliciesStore,
+  policiesStore,
   onFilterButton,
   onOpenPoliciesTab,
 }: MinionDashboardTabProps) {
   const { t } = useTranslation();
 
-  const infoCardItems = useMemo((): InfoCardsGridProps["items"] => {
-    if (!minion) {
-      return [];
-    }
-
-    return MINION_DASHBOARD_SUMMARY_TILES.map((tile) => {
-      const title = t(tile.labelKey);
-
-      if (tile.kind === "lastActivity") {
-        return {
-          key: tile.labelKey,
-          title,
-          value: (
-            <MinionLastActivityCell
-              date={minion.last_activity}
-              status={getMinionActivityStatus(minion)}
-              fallback={<>{t("minions.never-synced")}</>}
-            />
-          ),
-        };
-      }
-
-      if (tile.kind === "minionId") {
-        return {
-          key: tile.labelKey,
-          title,
-          value: formatInfoCardTextValue(minion.minion_id),
-          copyText: minion.minion_id || undefined,
-        };
-      }
-
-      const grainValue = minion.grains[tile.grainKey];
-      const copyText = transformGrainValueToString(grainValue as ReactNode);
-
-      return {
-        key: tile.grainKey,
-        title,
-        value: formatInfoCardTextValue(copyText),
-        copyText: copyText.trim() !== "" ? copyText : undefined,
-      };
-    });
-  }, [minion, t]);
-
   const minionGeneralDetailViews: MinionDetailView[] = [
+    { key: "osfullname", name: t("minions.os-full-name") },
+    { key: "domain", name: t("minions.domain") },
     { key: "virtual", name: t("minions.virtualization") },
     { key: "host", name: t("minions.hostname") },
     { key: "fqdn", name: t("minions.fqdn") },
@@ -297,17 +244,11 @@ export function MinionDashboardTab({
 
   const isNeverActive = isMinionNeverActive(minion);
 
-  if (drawerPoliciesStore) {
-    minionGeneralDetailViews.unshift(
-      { key: "osfullname", name: t("minions.os-full-name") },
-      { key: "domain", name: t("minions.domain") }
-    );
-  }
   const generalItems = minionDetailsViewsToDescriptionItems(minionGeneralDetailViews, {
     schema: minion,
     onFilterButton,
   });
-  if (!drawerPoliciesStore || minion.collections_count != null) {
+  if (minion.collections_count != null) {
     generalItems.push({
       key: "minion-collections",
       label: t("minions.minion-collections"),
@@ -326,35 +267,23 @@ export function MinionDashboardTab({
         schema: minion,
         onFilterButton,
       }) ?? []);
-  if (drawerPoliciesStore) {
-    detailGroups.unshift({
-      key: "general",
-      label: t("minions.drawer.general"),
-      children: generalInfo,
-    });
-  }
+  detailGroups.unshift({
+    key: "general",
+    label: t("minions.drawer.general"),
+    children: generalInfo,
+  });
 
   return (
-    <Flex vertical gap={drawerPoliciesStore ? "middle" : "large"}>
+    <Flex vertical gap="middle">
       {isNeverActive && <Alert type="info" showIcon message={t("minions.never-active-alert")} />}
-      {drawerPoliciesStore ? (
-        <MinionDrawerOverview
-          key={minion.id}
-          minion={minion}
-          policiesStore={drawerPoliciesStore}
-          onOpenPolicies={onOpenPoliciesTab}
-          detailGroups={detailGroups}
-        />
-      ) : (
-        <>
-          <InfoCardsGrid
-            items={infoCardItems}
-            colProps={isInDrawer ? { span: 12 } : { xs: 12, xl: 6 }}
-          />
-          {generalInfo}
-          {detailGroups.length > 0 && <Collapse items={detailGroups} />}
-        </>
-      )}
+      <MinionOverview
+        collectionSlug={collectionSlug}
+        key={minion.id}
+        minion={minion}
+        policiesStore={policiesStore}
+        onOpenPolicies={onOpenPoliciesTab}
+        detailGroups={detailGroups}
+      />
     </Flex>
   );
 }
