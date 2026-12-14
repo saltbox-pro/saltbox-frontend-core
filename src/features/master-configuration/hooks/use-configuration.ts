@@ -20,15 +20,23 @@ export function useConfiguration(api: MastersApi | undefined, masterId: string, 
   const [data, setData] = useState<MasterConfigurationView>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const pending = useRef<AbortController | undefined>(undefined);
+  const pending = useRef<{ controller: AbortController; background: boolean } | undefined>(
+    undefined
+  );
 
   const load = useCallback(
     async (refresh: boolean, update?: ConfigurationUpdate) => {
-      if (!api || pending.current) return;
+      if (!api) return;
+      const background = !refresh && !update;
+      if (pending.current) {
+        // Only a passive read may be superseded. Never cancel an in-flight write.
+        if (background || !pending.current.background) return;
+        pending.current.controller.abort();
+      }
       const controller = new AbortController();
       const { signal } = controller;
-      pending.current = controller;
-      if (refresh || update) setBusy(true);
+      pending.current = { controller, background };
+      if (!background) setBusy(true);
       try {
         const params = { master_id: masterId };
         const next = await (update
@@ -68,7 +76,7 @@ export function useConfiguration(api: MastersApi | undefined, masterId: string, 
     if (!active || !api) return;
     load(false);
     return () => {
-      pending.current?.abort();
+      pending.current?.controller.abort();
       setBusy(false);
       pending.current = undefined;
     };
