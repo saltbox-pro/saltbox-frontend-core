@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 

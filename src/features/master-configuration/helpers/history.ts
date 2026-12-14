@@ -1,7 +1,7 @@
 import type {
   ConfigurationRevisionInfo,
   ConfigurationChange,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 export type HistoryRow = Omit<ConfigurationRevisionInfo, "changes"> & {
   first: boolean;

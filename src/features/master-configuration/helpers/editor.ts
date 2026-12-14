@@ -2,7 +2,7 @@ import type {
   ConfigurationParameter,
   ConfigurationPatch,
   ConfigurationUpdate,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 export type Value = string | number | boolean | null;
 export type Changes = Record<string, Value>;
@@ -75,8 +75,6 @@ export function preview(rows: ConfigurationParameter[], draft: Changes, action: 
     const after = key in draft ? draft[key] : saved;
     const before =
       action === "save" || (action === "save_apply" && after === running) ? saved : running;
-    return action === "rollback" || before === after || after === undefined
-      ? []
-      : [{ key, before, after }];
+    return before === after || after === undefined ? [] : [{ key, before, after }];
   });
 }

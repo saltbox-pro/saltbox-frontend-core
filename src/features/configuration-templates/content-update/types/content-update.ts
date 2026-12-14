@@ -1,5 +1,6 @@
 import type {
   SourceType,
+  PolicyListResponseSchema,
   TaskListResponseSchema,
   TaskTemplatePublicSchema,
 } from "@saltbox/saltbox-core-api-client";
@@ -16,7 +17,7 @@ export type ContentUpdateCheckResult = {
   token: string;
   files: ContentUpdateFile[];
   templates: TaskTemplatePublicSchema[];
-  dependant_tasks: TaskListResponseSchema[];
+  dependant_tasks: Array<TaskListResponseSchema | PolicyListResponseSchema>;
 };
 
 export type ContentUpdateApplyResult = {

@@ -1,4 +1,5 @@
 import type {
+  PolicyCreateRequestSchema,
   TaskCreateRequestSchema,
   TaskData,
   TaskTargetingMasterSchema,
@@ -7,6 +8,7 @@ import type {
 } from "@saltbox/saltbox-core-api-client";
 import { isValidDataWithAjv } from "@saltbox/saltbox-frontend-common";
 
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { apiCoreStore } from "saltbox-core/store";
@@ -18,18 +20,19 @@ import type {
   TaskCreationContext,
 } from "../type/types";
 
+type ExecutionCreateRequest = TaskCreateRequestSchema | PolicyCreateRequestSchema;
+
 export class TaskCreationService {
   buildCreateRequest(
     formData: CompleteTaskConfiguration,
     context: TaskCreationContext,
     taskTemplate?: TaskTemplateModel
-  ): TaskCreateRequestSchema {
+  ): ExecutionCreateRequest {
     const isCustomFunction = isDefaultTaskTemplate(taskTemplate);
 
     return {
       task_template_id: isCustomFunction ? null : formData.task_template_id,
       fun: isCustomFunction ? taskTemplate?.fun : undefined,
-      task_type: context.taskType,
       ...this.buildTargeting(context),
       batch_size: formData.batch_size,
       max_retries: formData.max_retries,
@@ -43,7 +46,23 @@ export class TaskCreationService {
     };
   }
 
-  async createTask(request: TaskCreateRequestSchema): Promise<string> {
+  async createTask(
+    request: ExecutionCreateRequest,
+    executionKind: ExecutionKind | undefined
+  ): Promise<string> {
+    if (executionKind === ExecutionKind.Policy) {
+      const pending = apiCoreStore.policiesApi?.policyCreate({
+        PolicyCreateRequestSchema: request,
+      });
+
+      if (!pending) {
+        return Promise.reject(new Error("Policies API is not available"));
+      }
+
+      const policy = await pending;
+      return policy.id;
+    }
+
     const pending = apiCoreStore.tasksApi?.taskCreate({
       TaskCreateRequestSchema: request,
     });
@@ -67,14 +86,20 @@ export class TaskCreationService {
   }
 
   async loadTargetingMasters(
-    body: TaskTargetingMastersBody
+    body: TaskTargetingMastersBody,
+    executionKind?: ExecutionKind
   ): Promise<Array<TaskTargetingMasterSchema>> {
-    const response = await apiCoreStore.tasksApi?.taskTargetingMasters({
-      TaskTargetingMastersBody: body,
-    });
+    const response =
+      executionKind === ExecutionKind.Policy
+        ? await apiCoreStore.policiesApi?.policyTargetingMasters({
+            TaskTargetingMastersBody: body,
+          })
+        : await apiCoreStore.tasksApi?.taskTargetingMasters({
+            TaskTargetingMastersBody: body,
+          });
 
     if (!response) {
-      throw new Error("Tasks API is not available");
+      throw new Error("Execution API is not available");
     }
 
     return response;

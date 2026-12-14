@@ -1,5 +1,4 @@
 import { ExportOutlined, IssuesCloseOutlined } from "@ant-design/icons";
-import { type TaskMinionListResponse, TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
 import {
   ExportToCsv,
   FastTable,
@@ -20,13 +19,14 @@ import { MinionTaskResultsDrawer } from "saltbox-core/features/task/job-return";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
 import { exportTaskMinionsCsv } from "saltbox-core/shared/components/task/task-minions/service/export-task-minions-csv.service";
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
+import { type ExecutionMinionRow, ExecutionMinionStatus } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
 import { useRestartFailedMinionHandler } from "saltbox-core/widgets/task/minion-task-restart-failed-button";
 
 import styles from "./task-minions.module.css";
 
-const TaskMinionsTable = FastTable.Paginated<TaskMinionListResponse>;
-const columnHelper = createColumnHelper<TaskMinionListResponse>();
+const TaskMinionsTable = FastTable.Paginated<ExecutionMinionRow>;
+const columnHelper = createColumnHelper<ExecutionMinionRow>();
 
 const TASK_MINIONS_DEFAULT_HIDDEN_COLUMN_IDS = ["master"];
 
@@ -38,7 +38,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
 
-  const taskDrawer = useInfoDrawer<TaskMinionListResponse, string, HTMLTableSectionElement>({
+  const taskDrawer = useInfoDrawer<ExecutionMinionRow, string, HTMLTableSectionElement>({
     getId: (minion) => minion.id,
     drawerId: DRAWER_IDS.minionTaskResults,
   });
@@ -63,14 +63,23 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
     }
 
     const result = await runMutation({
-      run: () => exportTaskMinionsCsv(taskId, buildCsvExportFilename(`task_results_${taskId}`)),
+      run: () =>
+        exportTaskMinionsCsv(
+          taskId,
+          buildCsvExportFilename(
+            `${taskStore.isPolicy ? "policy_results" : "task_results"}_${taskId}`
+          ),
+          taskStore.kind
+        ),
       errorMessage: tCommon("export-to-csv.error", {
-        subject: t("task.export-subject"),
+        subject: t("task.export-subject", {
+          context: taskStore.isPolicy ? "policy" : undefined,
+        }),
       }),
     });
 
     return result.ok;
-  }, [t, tCommon, taskId]);
+  }, [t, tCommon, taskId, taskStore.isPolicy, taskStore.kind]);
 
   const columns = useMemo(
     () => [
@@ -78,7 +87,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
         header: tCommon("fields.minion-id"),
         meta: {
           showCopy: true,
-          copyValue: (row: TaskMinionListResponse) => row.minion_id ?? "",
+          copyValue: (row: ExecutionMinionRow) => row.minion_id ?? "",
           actions: [
             {
               icon: <ExportOutlined />,
@@ -91,7 +100,8 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
               icon: <IssuesCloseOutlined />,
               title: t("task.restart-failed-minion"),
               visible: (_, row) =>
-                row.status === TaskMinionStatus.Failed && !!taskStore.handleRestartFailedMinion,
+                row.status === ExecutionMinionStatus.Failed &&
+                !!taskStore.handleRestartFailedMinion,
               onClick: async (_, row) => {
                 await handleRestartFailedMinionClick(row.minion_inner_id, row.minion_id);
               },
@@ -153,7 +163,9 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
             {taskId ? (
               <ExportToCsv
                 key={taskId}
-                scope={t("task.export-scope")}
+                scope={t("task.export-scope", {
+                  context: taskStore.isPolicy ? "policy" : undefined,
+                })}
                 onExport={handleExportToCsv}
               />
             ) : null}

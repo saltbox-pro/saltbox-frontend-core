@@ -2,7 +2,7 @@ import {
   type ConfigurationUpdate,
   type MasterConfigurationView,
   MastersApi,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 

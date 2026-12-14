@@ -1,7 +1,7 @@
 import {
   ConfigurationRevisionInfoFromJSON,
   MasterConfigurationViewFromJSON,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { asYaml, formatTime, formatValue, visibleOperation } from "./configuration";
 

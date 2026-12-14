@@ -1,7 +1,7 @@
 import type {
   ConfigurationRevisionInfo,
   MasterConfigurationHistoryRequest,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { fetchHistoryPage } from "./configuration-history";
 

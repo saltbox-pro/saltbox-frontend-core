@@ -1,7 +1,7 @@
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import { type FC, useCallback } from "react";
 
 import { TemplatePickerModal, type PickedTemplate } from "saltbox-core/features/template-picker";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 
 import { getTemplateCacheKey } from "../helpers/get-template-cache-key";
 import { useTaskCreateFlow } from "../hooks/use-task-create-flow";
@@ -55,7 +55,7 @@ export const TaskCreate: FC<TaskCreateProps> = ({ isOpen, context, onClose, onTa
     <>
       {isPickerMounted && (
         <TemplatePickerModal
-          mode={context.taskType === TaskType.Policy ? "policy" : "task"}
+          mode={context.executionKind === ExecutionKind.Policy ? "policy" : "task"}
           isOpen={isOpen && isPickerModalOpen}
           onClose={handlePickerCloseRequest}
           onAfterClose={handlePickerAfterClose}

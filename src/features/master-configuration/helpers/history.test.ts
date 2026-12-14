@@ -1,4 +1,4 @@
-import type { ConfigurationRevisionInfo } from "@saltbox/saltbox-core-api-client-next";
+import type { ConfigurationRevisionInfo } from "@saltbox/saltbox-core-api-client";
 
 import { historyRowId, historyRows } from "./history";
 

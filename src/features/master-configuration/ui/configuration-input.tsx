@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 import { InputNumber, Select, Switch, Flex, Checkbox, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 

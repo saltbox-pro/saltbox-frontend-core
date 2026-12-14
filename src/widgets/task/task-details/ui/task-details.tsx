@@ -1,4 +1,3 @@
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   EMPTY_VALUE,
   InfoDescriptions,
@@ -10,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import ReactJson from "react-json-view";
 
 import { CollectionAppliedFilterPopover } from "saltbox-core/shared/components/collection-applied-filter-popover";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { formatDurationDisplay } from "saltbox-core/shared/utils/duration-display";
 import { formatTtlDisplay } from "saltbox-core/shared/utils/job-ttl-utils";
 import { createObjectMemoizer } from "saltbox-core/shared/utils/memoize-object";
@@ -35,7 +35,7 @@ export function TaskDetails({
 }: TaskDetailsProps) {
   const { t } = useTranslation();
   const { template, parameters, system, target, pillars } = data;
-  const isPolicy = system.taskType === TaskType.Policy;
+  const isPolicy = system.executionKind === ExecutionKind.Policy;
   const neverActiveMinionsCount = target.neverActiveMinionsCount ?? 0;
   const entityType = t(isPolicy ? "task.type-policy-genitive" : "task.type-classic-genitive");
 

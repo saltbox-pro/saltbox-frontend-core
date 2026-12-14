@@ -1,7 +1,7 @@
 import type {
   MastersApi,
   PaginatedResponseConfigurationRevisionInfo,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 import { createLoader, FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper, type PaginationState } from "@tanstack/react-table";
 import { observer } from "mobx-react-lite";

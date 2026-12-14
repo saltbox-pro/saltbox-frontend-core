@@ -11,7 +11,7 @@ import {
 import type {
   ConfigurationParameter,
   MasterConfigurationView,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 import { CopyToClipboardButton, FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Button, Empty, Flex, Input, Radio, Tooltip, Typography } from "antd";

@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 
 import en from "../../../locales/en/base.json";
 import ru from "../../../locales/ru/base.json";

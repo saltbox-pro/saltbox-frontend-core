@@ -3,6 +3,7 @@ import {
   ExtraDataApi,
   FiltersApi,
   JobsApi,
+  MastersApi,
   MinionCollectionsApi,
   MinionsApi,
   PillarsApi,
@@ -10,11 +11,11 @@ import {
   TaskTemplatesFilesApi,
   TaskTemplatesSourcesApi,
   TaskTemplatesTemplatesApi,
+  PoliciesApi,
   SystemApi,
   TasksApi,
   UtilsApi,
 } from "@saltbox/saltbox-core-api-client";
-import * as ResourceApi from "@saltbox/saltbox-core-api-client-next";
 import { computed, makeObservable, observable } from "mobx";
 
 import { appStore, envStore } from "saltbox-core/store";
@@ -22,21 +23,16 @@ import { appStore, envStore } from "saltbox-core/store";
 class ApiCoreStore {
   @observable public serviceName: string;
 
-  private get connectionOptions() {
+  private get apiConfig() {
     if (!this.env || !appStore.authStore?.user?.access_token) {
       return undefined;
     }
-    return {
+    return new Configuration({
       basePath: this.env?.api_base_path,
       headers: {
         Authorization: `Bearer ${appStore.authStore.user.access_token}`,
       },
-    };
-  }
-
-  private get apiConfig() {
-    const options = this.connectionOptions;
-    return options && new Configuration(options);
+    });
   }
 
   constructor(serviceName: string) {
@@ -73,6 +69,10 @@ class ApiCoreStore {
     return this.apiConfig && new TasksApi(this.apiConfig);
   }
 
+  @computed get policiesApi() {
+    return this.apiConfig && new PoliciesApi(this.apiConfig);
+  }
+
   @computed get taskTemplateSourcesApi() {
     return this.apiConfig && new TaskTemplatesSourcesApi(this.apiConfig);
   }
@@ -86,8 +86,7 @@ class ApiCoreStore {
   }
 
   @computed get mastersApi() {
-    const options = this.connectionOptions;
-    return options && new ResourceApi.MastersApi(new ResourceApi.Configuration(options));
+    return this.apiConfig && new MastersApi(this.apiConfig);
   }
 
   @computed get pillarsApi() {

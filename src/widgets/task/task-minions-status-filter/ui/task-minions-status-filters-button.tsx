@@ -1,16 +1,17 @@
-import { TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
 import { Statistic } from "antd";
+
+import { ExecutionMinionStatus } from "saltbox-core/shared/execution";
 
 import styles from "./task-minions-status-filter-button.module.css";
 
 export type TaskMinionsStatsCardProps = {
-  category: TaskMinionStatus | null;
+  category: ExecutionMinionStatus | null;
   title: string;
   value: number;
   total: number;
   color: string;
-  selectedCategory: TaskMinionStatus | null;
-  onSelectCategory: (category: TaskMinionStatus | null) => void;
+  selectedCategory: ExecutionMinionStatus | null;
+  onSelectCategory: (category: ExecutionMinionStatus | null) => void;
 };
 
 export const TaskMinionsStatusFiltersButton = ({

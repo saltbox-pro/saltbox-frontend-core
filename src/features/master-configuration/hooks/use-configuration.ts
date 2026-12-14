@@ -3,7 +3,7 @@ import {
   type MastersApi,
   type ConfigurationUpdate,
   ResponseError,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function requestError(error: unknown) {

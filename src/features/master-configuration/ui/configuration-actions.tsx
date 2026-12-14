@@ -1,8 +1,8 @@
-import { EditOutlined, RollbackOutlined } from "@ant-design/icons";
+import { EditOutlined } from "@ant-design/icons";
 import type {
   ConfigurationUpdate,
   MasterConfigurationView,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 import { Alert, Button, Flex, Modal, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
@@ -20,8 +20,9 @@ import {
 
 import styles from "./configuration.module.css";
 
-export type Draft = { revision: number; values: Changes };
-export type ActionDialog = { action: Action; revision: number };
+type EditBase = Pick<MasterConfigurationView, "revision" | "edit_token">;
+export type Draft = EditBase & { values: Changes };
+export type ActionDialog = EditBase & { action: Action };
 type Props = {
   dialog?: ActionDialog;
   setDialog: (value?: ActionDialog) => void;
@@ -47,15 +48,15 @@ export function ConfigurationActions({
   const action = dialog?.action;
 
   const values = draft?.values ?? {};
-  const stale =
-    (draft && data.revision !== draft.revision) || (dialog && dialog.revision !== data.revision);
+  const stale = [draft, dialog].some(
+    (base) => base && (base.revision !== data.revision || base.edit_token !== data.edit_token)
+  );
   const rows = draftRows(data.parameters, values);
   const changes = changedFields(rows, values);
   const invalid = rows.some(
     (row) => fieldKey(row) in values && invalidValue(row, values[fieldKey(row)])
   );
-  const permitted = action === "rollback" ? data.can_rollback : data.editable;
-  const disabled = busy || !permitted || !!stale || invalid || (!!draft && !changes.length);
+  const disabled = busy || !data.editable || !!stale || invalid || (!!draft && !changes.length);
   const review = action ? preview(rows, values, action) : [];
   const customKeys = new Set(rows.filter((row) => row.kind === "custom").map(fieldKey));
   const reviewedKeys = new Set(review.map((item) => item.key));
@@ -65,13 +66,15 @@ export function ConfigurationActions({
       .map(risk)
       .filter(Boolean)
   );
-  const restart = action === "apply" || action === "save_apply" || action === "rollback";
-  const open = (next: Action) => setDialog({ action: next, revision: data.revision });
+  const restart = action === "apply" || action === "save_apply";
+  const open = (next: Action) =>
+    setDialog({ action: next, revision: data.revision, edit_token: data.edit_token });
   const send = async () => {
     if (!action || !dialog || disabled) return;
     const next = await submit({
       action,
       revision: dialog.revision,
+      edit_token: dialog.edit_token,
       operation_id: crypto.randomUUID(),
       changes,
     });
@@ -83,7 +86,7 @@ export function ConfigurationActions({
     )
       setDraft();
   };
-  if (!data.editable && !data.can_rollback && !draft && !dialog) return null;
+  if (!data.editable && !draft && !dialog) return null;
   return (
     <>
       {draft ? (
@@ -107,17 +110,14 @@ export function ConfigurationActions({
         </Flex>
       ) : (
         <Flex gap="small" wrap>
-          {data.can_rollback && (
-            <Button disabled={busy} icon={<RollbackOutlined />} onClick={() => open("rollback")}>
-              {t("rollback")}
-            </Button>
-          )}
           {data.editable && (
             <Button
               type="primary"
               disabled={busy}
               icon={<EditOutlined />}
-              onClick={() => setDraft({ revision: data.revision, values: {} })}
+              onClick={() =>
+                setDraft({ revision: data.revision, edit_token: data.edit_token, values: {} })
+              }
             >
               {t("edit")}
             </Button>

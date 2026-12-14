@@ -1,4 +1,4 @@
-import type { OptionHint } from "@saltbox/saltbox-core-api-client-next";
+import type { OptionHint } from "@saltbox/saltbox-core-api-client";
 import { AutoComplete, Flex, Input, Modal, Select, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

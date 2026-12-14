@@ -40,6 +40,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
 
   if (!data && !error) return <Spin className={styles.loader} />;
   const confirmed = data?.confirmed_at;
+  const reason = data?.operation && "reason" in data.operation ? data.operation.reason : undefined;
   const warning = error || data?.error || (data?.stale ? "stale" : undefined);
   const pendingCount = data?.parameters.filter((row) => row.pending).length ?? 0;
   const showPending = mode === "parameters" && !draft && !waiting && pendingCount > 0;
@@ -94,7 +95,13 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
               <Button
                 size="small"
                 disabled={busy}
-                onClick={() => setDialog({ action: "apply", revision: data.revision })}
+                onClick={() =>
+                  setDialog({
+                    action: "apply",
+                    revision: data.revision,
+                    edit_token: data.edit_token,
+                  })
+                }
               >
                 {t("apply")}
               </Button>
@@ -113,6 +120,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
                 : "warning"
           }
           message={t("status." + data.operation.result)}
+          description={reason ? t("reason." + reason) : undefined}
         />
       )}
       {warning && (
