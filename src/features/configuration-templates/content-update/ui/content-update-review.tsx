@@ -1,4 +1,3 @@
-import { TaskType, type TaskListResponseSchema } from "@saltbox/saltbox-core-api-client";
 import { getLocalizedText } from "@saltbox/saltbox-frontend-common";
 import { Alert, Checkbox, Collapse, type CollapseProps, Flex, Tag, Typography } from "antd";
 import { useMemo } from "react";
@@ -6,6 +5,12 @@ import { useTranslation } from "react-i18next";
 
 import { TemplateSourceTemplatesList } from "saltbox-core/features/template-source-ui";
 import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badge";
+import {
+  buildExecutionPagePath,
+  isPolicyExecution,
+  resolveExecutionKind,
+  type ExecutionListItem,
+} from "saltbox-core/shared/execution";
 
 import { CollapsePanelLabel } from "../../shared/ui/collapse-panel-label";
 import collapseStyles from "../../shared/ui/template-source-extras-collapse.module.css";
@@ -26,7 +31,7 @@ type ContentUpdateReviewProps = {
   onStopDependentsChange: (value: boolean) => void;
 };
 
-function DependantTaskRow({ task }: { task: TaskListResponseSchema }) {
+function DependantTaskRow({ task }: { task: ExecutionListItem }) {
   const { t, i18n } = useTranslation();
   const title =
     getLocalizedText(task.task_template?.title, i18n.language) ||
@@ -37,7 +42,11 @@ function DependantTaskRow({ task }: { task: TaskListResponseSchema }) {
     <Flex align="center" justify="space-between" gap="middle" className={styles.row} wrap>
       <Flex vertical className={styles.taskInfo}>
         <Flex align="center" gap="small">
-          <Link href={`/core/task/${encodeURIComponent(task.id)}`} target="_blank" rel="noreferrer">
+          <Link
+            href={buildExecutionPagePath(resolveExecutionKind(task), encodeURIComponent(task.id))}
+            target="_blank"
+            rel="noreferrer"
+          >
             {title}
           </Link>
           {task.source?.type === SCHEDULER_SOURCE_TYPE && (
@@ -63,8 +72,8 @@ export function ContentUpdateReview({
 
   const { tasks, policies } = useMemo(
     () => ({
-      tasks: result.dependant_tasks.filter((task) => task.task_type !== TaskType.Policy),
-      policies: result.dependant_tasks.filter((task) => task.task_type === TaskType.Policy),
+      tasks: result.dependant_tasks.filter((task) => !isPolicyExecution(task)),
+      policies: result.dependant_tasks.filter((task) => isPolicyExecution(task)),
     }),
     [result.dependant_tasks]
   );

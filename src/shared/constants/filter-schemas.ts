@@ -1,4 +1,4 @@
-import { JobReturnStatus, JobStatus, TaskStatus, TaskType } from "@saltbox/saltbox-core-api-client";
+import { JobReturnStatus, JobStatus } from "@saltbox/saltbox-core-api-client";
 import {
   defaultDateTimeOperators,
   defaultListOperators,
@@ -15,33 +15,27 @@ import {
   JOB_SOURCE_TYPE_FILTER_VALUES,
   TASK_SOURCE_TYPE_FILTER_VALUES,
 } from "saltbox-core/shared/entity-source";
+import { ExecutionKind } from "saltbox-core/shared/execution";
+import {
+  buildExecutionFilterSchema,
+  getExecutionStatusSelectOptions,
+  type ExecutionFilterSchemaOptions,
+} from "saltbox-core/shared/helpers/build-execution-filter-schema";
+import { apiCoreStore } from "saltbox-core/store";
 
-export type TasksFilterSchemaOptions = {
-  includeTargetCollection?: boolean;
-  includeSourceType?: boolean;
-  taskType?: TaskType;
-};
+export type TasksFilterSchemaOptions = ExecutionFilterSchemaOptions;
 
 const templateFilterOperators = [
   ...defaultStringOperators,
   ...defaultOperators.filter(({ name }) => name === "null" || name === "notNull"),
 ];
 
-const statusSelectOptions = (t: TFunction) => [
-  { label: t("task.created"), value: TaskStatus.Created },
-  { label: t("task.running"), value: TaskStatus.Running },
-  { label: t("task.stopping"), value: TaskStatus.Stopping },
-  { label: t("task.stopped"), value: TaskStatus.Stopped },
-  { label: t("task.finished"), value: TaskStatus.Finished },
-  { label: t("task.wait-minions"), value: TaskStatus.WaitMinions },
-];
-
 export const getTasksFilterSchema = (
   t: TFunction,
   options: TasksFilterSchemaOptions = {}
 ): OptionList => {
-  const { includeTargetCollection = false, includeSourceType = false, taskType } = options;
-  const showSourceType = includeSourceType && taskType === "classic";
+  const { includeTargetCollection = false, includeSourceType = false, executionKind } = options;
+  const showSourceType = includeSourceType && executionKind !== ExecutionKind.Policy;
 
   const fields: Array<Record<string, unknown>> = [];
 
@@ -93,7 +87,7 @@ export const getTasksFilterSchema = (
       label: t("fields.status", { ns: "common" }),
       operators: defaultListOperators,
       type: "multiselect",
-      selectOptions: statusSelectOptions(t),
+      selectOptions: getExecutionStatusSelectOptions(t, executionKind),
     },
     {
       name: "minions_count.total",
@@ -118,6 +112,28 @@ export const getTasksFilterSchema = (
 
   return fields as OptionList;
 };
+
+export async function loadExecutionFilterSchema(
+  t: TFunction,
+  options: TasksFilterSchemaOptions = {}
+): Promise<OptionList> {
+  const localSchema = getTasksFilterSchema(t, options);
+
+  try {
+    const remoteSchema =
+      options.executionKind === ExecutionKind.Policy
+        ? await apiCoreStore.policiesApi?.policiesFilterSchema()
+        : await apiCoreStore.tasksApi?.tasksFilterSchema();
+
+    if (!remoteSchema?.length) {
+      return localSchema;
+    }
+
+    return buildExecutionFilterSchema(remoteSchema, t, options);
+  } catch {
+    return localSchema;
+  }
+}
 
 const jobStatusSelectOptions = (t: TFunction) => [
   { label: t("jobs.table-status-starting"), value: JobStatus.Starting },

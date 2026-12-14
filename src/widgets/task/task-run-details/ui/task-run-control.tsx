@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { type TaskRunControlInput, useTaskPermissions } from "../hooks/useTaskPermissions";
 
 export interface TaskRunControlProps extends TaskRunControlInput {
+  isPolicy: boolean;
   onRunTask: () => Promise<void>;
   onStopTask: () => Promise<void>;
   onRestartFailed: () => Promise<void>;
@@ -15,6 +16,7 @@ export interface TaskRunControlProps extends TaskRunControlInput {
 }
 
 export function TaskRunControl({
+  isPolicy,
   taskStatus,
   failedCount,
   pendingCount,
@@ -27,13 +29,20 @@ export function TaskRunControl({
 }: TaskRunControlProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
+  const errorContext = isPolicy ? "policy" : undefined;
 
   const handleRunClick = () => {
-    runMutation({ run: onRunTask, errorMessage: t("task.run-error") });
+    runMutation({
+      run: onRunTask,
+      errorMessage: t("task.run-error", { context: errorContext }),
+    });
   };
 
   const handleStopClick = () => {
-    runMutation({ run: onStopTask, errorMessage: t("task.stop-error") });
+    runMutation({
+      run: onStopTask,
+      errorMessage: t("task.stop-error", { context: errorContext }),
+    });
   };
 
   const handleRestartFailedClick = () => {

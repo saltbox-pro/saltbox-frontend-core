@@ -1,6 +1,7 @@
-import type { JobReturnModel, TaskMinionListResponse } from "@saltbox/saltbox-core-api-client";
+import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { Flex } from "antd";
 
+import type { ExecutionMinionRow } from "saltbox-core/shared/execution";
 import { type MinionTaskRestartFailedButtonProps } from "saltbox-core/widgets/task/minion-task-restart-failed-button";
 
 import { MinionTaskResultsJobResult } from "./minion-task-results-job-result";
@@ -8,7 +9,7 @@ import { MinionTaskResultsShortInfo } from "./minion-task-results-short-info";
 import { type MinionTaskResultsTtlProps } from "./minion-task-results-ttl";
 
 export interface MinionTaskResultsProps {
-  selectedMinion: TaskMinionListResponse | null;
+  selectedMinion: ExecutionMinionRow | null;
   jobReturns: JobReturnModel[];
   isJobReturnsLoading: boolean;
   onRestartFailedMinion: MinionTaskRestartFailedButtonProps["onRestartFailedMinion"];

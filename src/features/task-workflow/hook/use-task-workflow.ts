@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { buildExecutionPagePath, ExecutionKind } from "saltbox-core/shared/execution";
+
 type ModalType = "task" | "policy" | null;
 
 export const useTaskWorkflow = () => {
@@ -21,11 +23,14 @@ export const useTaskWorkflow = () => {
 
   const goToTaskPage = useCallback(
     (taskId: string, slug?: string) => {
-      if (slug) {
-        navigate(`/core/minions/${slug}/tasks/${taskId}`);
-      } else {
-        navigate(`/core/task/${taskId}`);
-      }
+      navigate(buildExecutionPagePath(ExecutionKind.Task, taskId, slug));
+    },
+    [navigate]
+  );
+
+  const goToPolicyPage = useCallback(
+    (policyId: string, slug?: string) => {
+      navigate(buildExecutionPagePath(ExecutionKind.Policy, policyId, slug));
     },
     [navigate]
   );
@@ -37,5 +42,6 @@ export const useTaskWorkflow = () => {
     openPolicyCreate,
     closeModal,
     goToTaskPage,
+    goToPolicyPage,
   };
 };

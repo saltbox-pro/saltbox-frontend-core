@@ -1,4 +1,4 @@
-import { TaskBulkStopResult, TaskStatus } from "@saltbox/saltbox-core-api-client";
+import { ExecutionStatus } from "saltbox-core/shared/execution";
 
 export type TaskBulkActionResult = {
   succeeded: number;
@@ -7,11 +7,16 @@ export type TaskBulkActionResult = {
   notFoundTaskIds: string[];
 };
 
+type BulkStopStatus = {
+  id: string;
+  status: string;
+};
+
 export const mapBulkStopResult = (
   taskIds: string[],
-  results: TaskBulkStopResult[]
+  results: BulkStopStatus[]
 ): TaskBulkActionResult => {
-  const statuses = new Map(results.map(({ task_id, status }) => [task_id, status]));
+  const statuses = new Map(results.map(({ id, status }) => [id, status]));
   const result: TaskBulkActionResult = {
     succeeded: 0,
     skipped: 0,
@@ -23,9 +28,9 @@ export const mapBulkStopResult = (
     const status = statuses.get(id);
     if (status === undefined) {
       result.notFoundTaskIds.push(id);
-    } else if (status === TaskStatus.Stopping || status === TaskStatus.Stopped) {
+    } else if (status === ExecutionStatus.Stopping || status === ExecutionStatus.Stopped) {
       result.succeeded++;
-    } else if (status === TaskStatus.Finished || status === TaskStatus.Created) {
+    } else if (status === ExecutionStatus.Finished || status === ExecutionStatus.Created) {
       result.skipped++;
     } else {
       result.failedTaskIds.push(id);

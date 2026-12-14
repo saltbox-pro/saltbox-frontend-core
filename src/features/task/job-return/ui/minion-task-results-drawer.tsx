@@ -1,9 +1,9 @@
-import type { TaskMinionListResponse } from "@saltbox/saltbox-core-api-client";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 
 import { BaseMinionDrawer } from "saltbox-core/shared/components/minion-base-drawer";
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
+import type { ExecutionMinionRow } from "saltbox-core/shared/execution";
 import { TaskStore } from "saltbox-core/store";
 import { type MinionTaskRestartFailedButtonProps } from "saltbox-core/widgets/task/minion-task-restart-failed-button";
 
@@ -14,7 +14,7 @@ import { MinionTaskResults } from "./components/minion-task-results";
 interface MinionTaskResultsDrawerProps {
   taskStore: TaskStore;
   taskId: string | null | undefined;
-  selectedMinion: TaskMinionListResponse | null;
+  selectedMinion: ExecutionMinionRow | null;
   isOpened: boolean;
   openedId: string | null | undefined;
   slug: string | null | undefined;
@@ -48,7 +48,9 @@ export const MinionTaskResultsDrawer = observer<MinionTaskResultsDrawerProps>(
 
     const errorMessage =
       taskStore.taskJobReturnsError === "missing-context"
-        ? t("task.minion.job-returns-missing-context")
+        ? t("task.minion.job-returns-missing-context", {
+            context: taskStore.isPolicy ? "policy" : undefined,
+          })
         : null;
 
     const transitionKey =

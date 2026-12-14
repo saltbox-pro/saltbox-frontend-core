@@ -458,11 +458,15 @@
     "restart-failed": "Перезапустить завершенные с ошибкой",
     "restart-failed-minion": "Перезапустить",
     "run-error": "Ошибка при запуске задачи",
+    "run-error_policy": "Ошибка при запуске политики",
     "stop-error": "Ошибка при остановке задачи",
+    "stop-error_policy": "Ошибка при остановке политики",
     "restart-failed-error": "Ошибка при перезапуске клиентов с ошибкой",
     "restart-failed-minion-error": "Ошибка при перезапуске клиента {{minionId}}",
     "export-scope": "все результаты выполнения этой задачи",
+    "export-scope_policy": "все результаты выполнения этой политики",
     "export-subject": "результаты выполнения задачи",
+    "export-subject_policy": "результаты выполнения политики",
     "job-returns": "Ответы команд",
     "status": "Статус",
     "pending-jobs": "Ожидающие задачи",
@@ -543,6 +547,7 @@
       "job-title": "Команда (попытка запуска №{{run}})",
       "job-running": "Выполняется",
       "job-returns-missing-context": "Не задан идентификатор задачи или клиента",
+      "job-returns-missing-context_policy": "Не задан идентификатор политики или клиента",
       "attempt-status-success": "Успешно",
       "attempt-status-failed": "С ошибкой"
     },
@@ -1229,6 +1234,9 @@
     "type": {
       "rest": "Вручную",
       "task": "Задача",
+      "task_system": "Задача (служебная)",
+      "policy": "Политика",
+      "policy_system": "Политика (служебная)",
       "scheduler": "Планировщик",
       "migration": "Сценарий",
       "system": "Система"
@@ -1582,5 +1590,59 @@
     "error-task-create": "Не удалось создать задачу сбора инвентаризационных данных",
     "error-task-failed": "Не удалось запустить или дождаться завершения задачи сбора инвентаризационных данных",
     "warning-action": "обновления данных инвентаризации"
+  },
+  "execution": {
+    "filter-fields": {
+      "arg": "Аргументы",
+      "batch_size": "Размер пакета",
+      "description": "Описание",
+      "fun": "Функция Salt",
+      "kwarg": "Именованные аргументы",
+      "last_started_dt": "Последний запуск",
+      "last_sync_dt": "Последняя синхронизация",
+      "max_jobs_count_at_same_time": "Максимум одновременных команд",
+      "max_retries": "Максимум повторов",
+      "pillars": "Pillars",
+      "retry_delay": "Задержка повтора",
+      "status_data": "Данные статуса",
+      "status_dt": "Дата статуса",
+      "target_collection_id": "ID коллекции",
+      "target_query": "Запрос выборки",
+      "task_template_id": "ID шаблона задачи",
+      "ttl_jobs": "TTL команд",
+      "ttl_task": "TTL выполнения",
+      "weight": "Вес",
+      "minions_count": {
+        "blocked": "Заблокированные клиенты",
+        "busy": "Занятые клиенты",
+        "in_work": "Клиенты в процессе",
+        "pending": "Ожидающие клиенты",
+        "success": "Успешные клиенты",
+        "unreachable": "Недоступные клиенты"
+      },
+      "requirements": {
+        "result_type": "Тип результата задачи",
+        "task_id": "ID задачи"
+      },
+      "status": {
+        "created": "Дата создания статуса",
+        "data": "Данные статуса",
+        "modified": "Дата изменения статуса"
+      },
+      "task_template": {
+        "defaults": {
+          "batch_size": "Размер пакета шаблона",
+          "max_jobs_count_at_same_time": "Максимум одновременных команд шаблона",
+          "max_retries": "Максимум повторов шаблона",
+          "retry_delay": "Задержка повтора шаблона",
+          "ttl": "TTL шаблона"
+        }
+      },
+      "user": {
+        "email": "Email пользователя",
+        "email_verified": "Email подтверждён",
+        "sub": "ID пользователя"
+      }
+    }
   }
 }

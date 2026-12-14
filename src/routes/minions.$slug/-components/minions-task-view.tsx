@@ -1,4 +1,3 @@
-import { TaskListResponseSchema, TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   FastTable,
   SelectedItemsCounter,
@@ -8,8 +7,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { TaskBulkActionsDropdown, useTaskSelection } from "saltbox-core/features/task-bulk-actions";
@@ -17,26 +15,31 @@ import {
   TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS,
   useTaskTableColumns,
 } from "saltbox-core/shared/components/task/table";
-import { getTasksFilterSchema } from "saltbox-core/shared/constants/filter-schemas";
+import {
+  buildExecutionPagePath,
+  ExecutionKind,
+  type ExecutionListItem,
+} from "saltbox-core/shared/execution";
+import { useExecutionFilterSchema } from "saltbox-core/shared/hooks/useExecutionFilterSchema";
 import { apiCoreStore, appStore, TasksStore, TasksFilterStore } from "saltbox-core/store";
 
 import styles from "./minions-task-view.module.css";
 import { TasksQueryBuilder } from "./tasks-query-builder";
 
-const TasksTable = FastTable.Paginated<TaskListResponseSchema>;
+const TasksTable = FastTable.Paginated<ExecutionListItem>;
 
 type MinionsTaskViewProps = {
   slug?: string;
-  taskType?: TaskType;
+  executionKind?: ExecutionKind;
   filterStore: TasksFilterStore;
 };
 
 export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { filterStore } = props;
+  const executionKind = props.executionKind ?? ExecutionKind.Task;
 
-  const [tasksStore] = useState(new TasksStore(props.taskType));
+  const [tasksStore] = useState(() => new TasksStore(executionKind));
 
   const {
     rowSelection,
@@ -51,37 +54,31 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
     tasksStore.loadTasks();
   };
 
-  const filterSchema = useMemo(
-    () =>
-      getTasksFilterSchema(t, {
-        includeTargetCollection: false,
-        includeSourceType: true,
-        taskType: props.taskType,
-      }),
-    [props.taskType, t]
-  );
-
-  const [webSocketService] = useState(() => new WebSocketService<TaskListResponseSchema>());
-
-  const taskColumns = useTaskTableColumns({
-    taskType: props.taskType,
+  const filterSchema = useExecutionFilterSchema({
+    includeTargetCollection: false,
+    includeSourceType: true,
+    executionKind,
   });
 
-  const columns = useMemo(
-    () => [createSelectColumn<TaskListResponseSchema>(), ...taskColumns],
-    [taskColumns]
-  );
+  const [webSocketService] = useState(() => new WebSocketService<ExecutionListItem>());
+
+  const taskColumns = useTaskTableColumns({
+    executionKind,
+  });
+
+  const columns = [createSelectColumn<ExecutionListItem>(), ...taskColumns];
+  const listTag = executionKind === ExecutionKind.Policy ? "policy" : "task";
+  const listPath = executionKind === ExecutionKind.Policy ? "/policies" : "/tasks";
 
   useEffect(() => {
     webSocketService.connect(
-      `${apiCoreStore.env?.ws_server_url}/tasks`,
+      `${apiCoreStore.env?.ws_server_url}${listPath}`,
       appStore.authStore?.user?.access_token,
       {
-        onMessage: (messages: Array<WebSocketMessage<TaskListResponseSchema>>) => {
+        onMessage: (messages: Array<WebSocketMessage<ExecutionListItem>>) => {
           if (messages?.length > 0) {
             const filteredMessages = messages
-              .filter((message) => message.message_tag === "task")
-              .filter((message) => !props.taskType || message.payload.task_type === props.taskType)
+              .filter((message) => message.message_tag === listTag)
               .map((message) => message.payload)
               .filter((task) => task.target_collection.slug === tasksStore.collectionSlug);
 
@@ -95,7 +92,7 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
       webSocketService.disconnect();
       tasksStore.init();
     };
-  }, [props.taskType, syncSelectedTasks, tasksStore, webSocketService]);
+  }, [listPath, listTag, syncSelectedTasks, tasksStore, webSocketService]);
 
   useEffect(() => {
     filterStore.updateFilterSchema(filterSchema);
@@ -135,7 +132,7 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
       <FastTable.Provider>
         <div className="page-actions-buttons">
           <TaskBulkActionsDropdown
-            isPolicy={props.taskType === TaskType.Policy}
+            isPolicy={executionKind === ExecutionKind.Policy}
             selectedTasks={selectedTasks}
             onCompleted={handleBulkActionCompleted}
           />
@@ -144,7 +141,7 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
         </div>
         <TasksTable
           tableId={
-            props.taskType === TaskType.Policy ? "core-minion-policies" : "core-minion-tasks"
+            executionKind === ExecutionKind.Policy ? "core-minion-policies" : "core-minion-tasks"
           }
           columns={columns}
           defaultHiddenColumnIds={TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS}
@@ -159,7 +156,9 @@ export const MinionsTaskView = observer((props: MinionsTaskViewProps) => {
           rowSelection={rowSelection}
           onRowSelectionChange={handleRowSelectionChange}
           onLazyLoad={(pagination, sorting) => tasksStore.handleLazyLoad(pagination, sorting)}
-          onRowClick={(task) => navigate(`/core/minions/${props.slug}/tasks/${task.id}`)}
+          onRowClick={(task) =>
+            navigate(buildExecutionPagePath(executionKind, task.id, props.slug))
+          }
           useVirtualScroll
         />
       </FastTable.Provider>

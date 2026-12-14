@@ -15,7 +15,7 @@ function makeGroup(
       id: `tm-${taskId}`,
       created: "2026-01-01T00:00:00Z",
       modified: "2026-01-01T00:00:00Z",
-      task_id: taskId,
+      obj_id: taskId,
       status: "pending",
       task: {
         id: taskId,

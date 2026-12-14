@@ -1,15 +1,15 @@
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import { Alert, Flex } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { CollectionAppliedFilterPopover } from "saltbox-core/shared/components/collection-applied-filter-popover";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 
 import type { TaskTargetMode } from "../helpers/get-task-target-mode";
 import type { TaskCreationContext } from "../type/types";
 
 export type TaskTargetScopeWarningProps = {
   mode: Exclude<TaskTargetMode, "selected">;
-  taskType?: TaskType;
+  executionKind?: ExecutionKind;
   collectionName: string;
   userQuery?: object;
   userQueryFilterSchema?: TaskCreationContext["queryFilterSchema"];
@@ -17,14 +17,16 @@ export type TaskTargetScopeWarningProps = {
 
 export function TaskTargetScopeWarning({
   mode,
-  taskType,
+  executionKind,
   collectionName,
   userQuery,
   userQueryFilterSchema,
 }: TaskTargetScopeWarningProps) {
   const { t } = useTranslation();
 
-  const entityType = t(taskType === TaskType.Policy ? "task.type-policy" : "task.type-classic");
+  const entityType = t(
+    executionKind === ExecutionKind.Policy ? "task.type-policy" : "task.type-classic"
+  );
 
   const messageKey =
     mode === "filtered"

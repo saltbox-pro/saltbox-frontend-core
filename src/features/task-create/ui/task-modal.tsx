@@ -1,4 +1,4 @@
-import { type TaskTemplateModel, TaskType } from "@saltbox/saltbox-core-api-client";
+import { type TaskTemplateModel } from "@saltbox/saltbox-core-api-client";
 import {
   type AppError,
   createLoader,
@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { taskTemplateService } from "saltbox-core/shared/services/task-template.service";
 import { buildDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { parseTtlValue } from "saltbox-core/shared/utils/job-modal-utils";
@@ -95,7 +96,7 @@ export const TaskModal = observer(function TaskModal({
   );
 
   const collectionName = context.collection?.title ?? context.slug;
-  const isPolicy = context.taskType === TaskType.Policy;
+  const isPolicy = context.executionKind === ExecutionKind.Policy;
 
   useEffect(() => {
     const scrollToTop = () => {
@@ -151,7 +152,7 @@ export const TaskModal = observer(function TaskModal({
     applyTemplateRef.current = applyTemplate;
 
     if (selection.kind === "custom-function") {
-      applyTemplate(buildDefaultTaskTemplate(selection.fun, context.taskType));
+      applyTemplate(buildDefaultTaskTemplate(selection.fun, context.executionKind));
       return;
     }
 
@@ -297,7 +298,8 @@ export const TaskModal = observer(function TaskModal({
     const result = await runMutation({
       run: () =>
         taskCreationService.createTask(
-          taskCreationService.buildCreateRequest(configuration, context, template)
+          taskCreationService.buildCreateRequest(configuration, context, template),
+          context.executionKind
         ),
       successMessage: t(
         isPolicy
@@ -357,7 +359,7 @@ export const TaskModal = observer(function TaskModal({
     return (
       <TaskTargetScopeWarning
         mode={targetMode}
-        taskType={context.taskType}
+        executionKind={context.executionKind}
         collectionName={collectionName}
         userQuery={context.query}
         userQueryFilterSchema={context.queryFilterSchema}
@@ -392,7 +394,7 @@ export const TaskModal = observer(function TaskModal({
         disabled: activeTabKey !== TabKey.Overview,
         children: overviewData && (
           <TaskOverviewTab
-            type={context.taskType}
+            type={context.executionKind}
             isLoading={isCreating}
             overviewData={overviewData}
             pluginButtons={pluginButtons}
@@ -406,7 +408,7 @@ export const TaskModal = observer(function TaskModal({
     activeTabKey,
     configuration,
     configurationTopContent,
-    context.taskType,
+    context.executionKind,
     handleBackToConfiguration,
     handleConfigurationSubmit,
     handleCreateTask,

@@ -1,8 +1,6 @@
 import {
   JobReturnModel,
   TaskCreateRequestSchema,
-  TaskMinionListResponse,
-  TaskMinionStatus,
   TaskModel,
 } from "@saltbox/saltbox-core-api-client";
 import { createLoader, toBackendSorting } from "@saltbox/saltbox-frontend-common";
@@ -14,26 +12,33 @@ import {
   type TaskJobReturnsContext,
   type TaskJobReturnsErrorKey,
 } from "saltbox-core/features/task/job-return";
+import {
+  ExecutionKind,
+  ExecutionMinionStatus,
+  type ExecutionMinionRow,
+  type ExecutionModel,
+} from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
 const PAGE_SIZE = 50;
 const DEFAULT_SORTING: SortingState = [{ id: "start_last_dt", desc: true }];
 
 export class TaskStore {
-  @observable task: TaskModel | null;
-  @observable minions: Array<TaskMinionListResponse>;
+  @observable task: ExecutionModel | null;
+  @observable kind: ExecutionKind;
+  @observable minions: Array<ExecutionMinionRow>;
   @observable totalMinions: number;
   @observable isRunTaskLoading: boolean;
   @observable isStopTaskLoading: boolean;
   @observable isRestartFailedLoading: boolean;
   @observable minionsPagination: PaginationState;
   @observable minionsSorting: SortingState;
-  @observable minionCategoryFilter: TaskMinionStatus | null;
+  @observable minionCategoryFilter: ExecutionMinionStatus | null;
   @observable loadingCounter: number;
   taskJobReturnsStore: TaskJobReturnsStore;
 
   readonly taskLoad = createLoader({
-    run: (taskId: string) => apiCoreStore.tasksApi?.taskRetrieve({ tid: taskId }),
+    run: (taskId: string) => this.retrieveExecution(taskId),
     onSuccess: (task, taskId) => {
       this.task = task;
       this.minionCategoryFilter = null;
@@ -43,25 +48,16 @@ export class TaskStore {
   });
 
   readonly taskMinionsLoad = createLoader({
-    run: (taskId: string) =>
-      apiCoreStore.tasksApi?.tasksMinions({
-        tid: taskId,
-        TaskMinionListBody: {
-          limit: this.minionsPagination.pageSize,
-          skip: this.minionsPagination.pageIndex * this.minionsPagination.pageSize,
-          sort: toBackendSorting(this.minionsSorting),
-          query:
-            this.minionCategoryFilter != null ? { status: this.minionCategoryFilter } : undefined,
-        },
-      }),
+    run: (taskId: string) => this.listExecutionMinions(taskId),
     onSuccess: (response) => {
       this.minions = response.data;
       this.totalMinions = response.total;
     },
   });
 
-  constructor() {
+  constructor(kind: ExecutionKind) {
     this.task = null;
+    this.kind = kind;
     this.minions = [];
     this.totalMinions = 0;
     this.isRunTaskLoading = false;
@@ -72,7 +68,10 @@ export class TaskStore {
     this.minionsSorting = [...DEFAULT_SORTING];
     this.minionCategoryFilter = null;
     this.loadingCounter = 0;
-    this.taskJobReturnsStore = new TaskJobReturnsStore(() => this.task?.id ?? null);
+    this.taskJobReturnsStore = new TaskJobReturnsStore(
+      () => this.task?.id ?? null,
+      () => this.kind
+    );
     makeObservable(this);
   }
 
@@ -106,18 +105,25 @@ export class TaskStore {
     return this.taskJobReturnsStore.taskJobReturnsFetched;
   }
 
-  get taskJobReturnsDrawerMinion(): TaskMinionListResponse | null {
+  get taskJobReturnsDrawerMinion(): ExecutionMinionRow | null {
     return this.taskJobReturnsStore.drawerMinion;
   }
 
   @computed
   get failedMinionsCount() {
-    return this.minions?.filter((minion) => minion.status === TaskMinionStatus.Failed).length ?? 0;
+    return (
+      this.minions?.filter((minion) => minion.status === ExecutionMinionStatus.Failed).length ?? 0
+    );
   }
 
   @computed
   get isTaskLoading() {
     return this.loadingCounter > 0 || this.taskLoad.isLoading;
+  }
+
+  @computed
+  get isPolicy(): boolean {
+    return this.kind === ExecutionKind.Policy;
   }
 
   @action
@@ -129,6 +135,46 @@ export class TaskStore {
   private finishLoading = () => {
     this.loadingCounter = Math.max(0, this.loadingCounter - 1);
   };
+
+  private async retrieveExecution(taskId: string): Promise<ExecutionModel> {
+    if (this.kind === ExecutionKind.Policy) {
+      const policy = await apiCoreStore.policiesApi?.policyRetrieve({ pid: taskId });
+      if (!policy) {
+        throw new Error("Policies API is not available");
+      }
+      return policy;
+    }
+
+    const task = await apiCoreStore.tasksApi?.taskRetrieve({ tid: taskId });
+    if (!task) {
+      throw new Error("Tasks API is not available");
+    }
+    return task;
+  }
+
+  private listExecutionMinions(taskId: string) {
+    const body = {
+      TaskMinionListBody: {
+        limit: this.minionsPagination.pageSize,
+        skip: this.minionsPagination.pageIndex * this.minionsPagination.pageSize,
+        sort: toBackendSorting(this.minionsSorting),
+        query:
+          this.minionCategoryFilter != null ? { status: this.minionCategoryFilter } : undefined,
+      },
+    };
+
+    if (this.kind === ExecutionKind.Policy) {
+      return apiCoreStore.policiesApi?.policiesMinions({
+        pid: taskId,
+        ...body,
+      });
+    }
+
+    return apiCoreStore.tasksApi?.tasksMinions({
+      tid: taskId,
+      ...body,
+    });
+  }
 
   @action
   reload = (taskId: string) => {
@@ -154,7 +200,7 @@ export class TaskStore {
   };
 
   @action
-  setMinionCategoryFilter = (status: TaskMinionStatus | null) => {
+  setMinionCategoryFilter = (status: ExecutionMinionStatus | null) => {
     this.minionCategoryFilter = status;
     this.minionsPagination.pageIndex = 0;
     if (this.task?.id) {
@@ -170,14 +216,15 @@ export class TaskStore {
     this.isRunTaskLoading = true;
     this.startLoading();
 
-    const promise = apiCoreStore.tasksApi?.taskRun({
-      tid: this.task.id,
-    });
+    const promise =
+      this.kind === ExecutionKind.Policy
+        ? apiCoreStore.policiesApi?.policyRun({ pid: this.task.id })
+        : apiCoreStore.tasksApi?.taskRun({ tid: this.task.id });
 
     if (!promise) {
       this.finishLoading();
       this.isRunTaskLoading = false;
-      return Promise.reject(new Error("Tasks API is not available"));
+      return Promise.reject(new Error("Execution API is not available"));
     }
 
     try {
@@ -201,14 +248,15 @@ export class TaskStore {
     this.isStopTaskLoading = true;
     this.startLoading();
 
-    const promise = apiCoreStore.tasksApi?.taskStop({
-      tid: this.task.id,
-    });
+    const promise =
+      this.kind === ExecutionKind.Policy
+        ? apiCoreStore.policiesApi?.policyStop({ pid: this.task.id })
+        : apiCoreStore.tasksApi?.taskStop({ tid: this.task.id });
 
     if (!promise) {
       this.finishLoading();
       this.isStopTaskLoading = false;
-      return Promise.reject(new Error("Tasks API is not available"));
+      return Promise.reject(new Error("Execution API is not available"));
     }
 
     try {
@@ -229,13 +277,19 @@ export class TaskStore {
       return Promise.reject(new Error("Task is not loaded"));
     }
 
-    const promise = apiCoreStore.tasksApi?.taskUpdate({
-      tid: this.task.id,
-      TaskSafeUpdateSchema: { ttl_task: ttlTask },
-    });
+    const promise =
+      this.kind === ExecutionKind.Policy
+        ? apiCoreStore.policiesApi?.policyUpdate({
+            pid: this.task.id,
+            PolicySafeUpdateSchema: { ttl_task: ttlTask },
+          })
+        : apiCoreStore.tasksApi?.taskUpdate({
+            tid: this.task.id,
+            TaskSafeUpdateSchema: { ttl_task: ttlTask },
+          });
 
     if (!promise) {
-      return Promise.reject(new Error("Tasks API is not available"));
+      return Promise.reject(new Error("Execution API is not available"));
     }
 
     const task = await promise;
@@ -252,15 +306,21 @@ export class TaskStore {
     this.isRestartFailedLoading = true;
     this.startLoading();
 
-    const promise = apiCoreStore.tasksApi?.restartFailed({
-      tid: this.task.id,
-      RestartFailedBody: {},
-    });
+    const promise =
+      this.kind === ExecutionKind.Policy
+        ? apiCoreStore.policiesApi?.policyRestartFailed({
+            pid: this.task.id,
+            RestartFailedBody: {},
+          })
+        : apiCoreStore.tasksApi?.restartFailed({
+            tid: this.task.id,
+            RestartFailedBody: {},
+          });
 
     if (!promise) {
       this.finishLoading();
       this.isRestartFailedLoading = false;
-      return Promise.reject(new Error("Tasks API is not available"));
+      return Promise.reject(new Error("Execution API is not available"));
     }
 
     try {
@@ -284,15 +344,21 @@ export class TaskStore {
     this.isRestartFailedLoading = true;
     this.startLoading();
 
-    const promise = apiCoreStore.tasksApi?.restartFailed({
-      tid: this.task.id,
-      RestartFailedBody: { minions_by_ids: [minionInnerId] },
-    });
+    const promise =
+      this.kind === ExecutionKind.Policy
+        ? apiCoreStore.policiesApi?.policyRestartFailed({
+            pid: this.task.id,
+            RestartFailedBody: { minions_by_ids: [minionInnerId] },
+          })
+        : apiCoreStore.tasksApi?.restartFailed({
+            tid: this.task.id,
+            RestartFailedBody: { minions_by_ids: [minionInnerId] },
+          });
 
     if (!promise) {
       this.finishLoading();
       this.isRestartFailedLoading = false;
-      return Promise.reject(new Error("Tasks API is not available"));
+      return Promise.reject(new Error("Execution API is not available"));
     }
 
     try {
@@ -303,7 +369,7 @@ export class TaskStore {
           item.minion_inner_id === minionInnerId
             ? {
                 ...item,
-                status: TaskMinionStatus.Pending,
+                status: ExecutionMinionStatus.Pending,
               }
             : item
         );
@@ -325,7 +391,7 @@ export class TaskStore {
   };
 
   @action
-  updateTasks = (tasks: TaskModel[]) => {
+  updateTasks = (tasks: ExecutionModel[]) => {
     if (!tasks?.length) {
       return;
     }
@@ -336,7 +402,6 @@ export class TaskStore {
       return;
     }
 
-    // Newest modified wins; equal modified → later in the WS batch.
     let bestIndex = 0;
     for (let index = 1; index < relevant.length; index++) {
       const bestModified = new Date(relevant[bestIndex].modified).getTime();
@@ -358,7 +423,7 @@ export class TaskStore {
   };
 
   @action
-  updateMinions = (minions: TaskMinionListResponse[]) => {
+  updateMinions = (minions: ExecutionMinionRow[]) => {
     const sortedMinions = minions.sort(
       (a, b) => new Date(a.modified).getTime() - new Date(b.modified).getTime()
     );
@@ -379,7 +444,7 @@ export class TaskStore {
   };
 
   @action
-  updateMinion = (minion: TaskMinionListResponse) => {
+  updateMinion = (minion: ExecutionMinionRow) => {
     this.minions = this.minions.map((item) =>
       item.minion_inner_id === minion.minion_inner_id ? minion : item
     );
@@ -388,14 +453,14 @@ export class TaskStore {
 
   resetTaskJobReturns = () => this.taskJobReturnsStore.reset();
 
-  setTaskJobReturnsContext = (minion: TaskMinionListResponse | null) =>
+  setTaskJobReturnsContext = (minion: ExecutionMinionRow | null) =>
     this.taskJobReturnsStore.setContext(minion);
 
   setTaskJobReturnsLoadError = (key: TaskJobReturnsErrorKey) =>
     this.taskJobReturnsStore.setLoadError(key);
 
   applyTaskJobReturnsDrawerMinionFromTableRow = (
-    row: TaskMinionListResponse | null,
+    row: ExecutionMinionRow | null,
     openedMongoId: string | null | undefined
   ) => {
     this.taskJobReturnsStore.applyDrawerMinionFromTableRow(row, openedMongoId);
