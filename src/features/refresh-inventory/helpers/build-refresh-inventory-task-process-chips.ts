@@ -1,4 +1,3 @@
-import { TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
 import type { ProcessNoticeChip } from "@saltbox/saltbox-frontend-common";
 import type { TFunction } from "i18next";
 
@@ -6,17 +5,18 @@ import {
   getTaskMinionStatusLabelKey,
   type TaskMinionsCountView,
 } from "saltbox-core/shared/components/minion-task-status";
+import { ExecutionMinionStatus } from "saltbox-core/shared/execution";
 
 const TASK_CHIP_DEFS: Array<{
   id: keyof Omit<TaskMinionsCountView, "total" | "blocked" | "unreachable">;
-  status: TaskMinionStatus;
+  status: ExecutionMinionStatus;
   color: string;
 }> = [
-  { id: "success", status: TaskMinionStatus.Success, color: "green" },
-  { id: "failed", status: TaskMinionStatus.Failed, color: "red" },
-  { id: "inWork", status: TaskMinionStatus.InWork, color: "blue" },
-  { id: "busy", status: TaskMinionStatus.Busy, color: "orange" },
-  { id: "pending", status: TaskMinionStatus.Pending, color: "default" },
+  { id: "success", status: ExecutionMinionStatus.Success, color: "green" },
+  { id: "failed", status: ExecutionMinionStatus.Failed, color: "red" },
+  { id: "inWork", status: ExecutionMinionStatus.InWork, color: "blue" },
+  { id: "busy", status: ExecutionMinionStatus.Busy, color: "orange" },
+  { id: "pending", status: ExecutionMinionStatus.Pending, color: "default" },
 ];
 
 export function buildRefreshInventoryTaskProcessChips(

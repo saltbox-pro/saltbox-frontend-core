@@ -2,7 +2,7 @@ import type {
   MinionPolicyGroupSchema,
   PolicyMinionForPolicySchema,
   PolicyMinionStatusCode,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { getPolicyWindow } from "./policy-window";
 

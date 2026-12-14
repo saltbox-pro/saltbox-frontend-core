@@ -1,4 +1,4 @@
-import type { MinionPolicyGroupSchema } from "@saltbox/saltbox-core-api-client-next";
+import type { MinionPolicyGroupSchema } from "@saltbox/saltbox-core-api-client";
 
 export function buildPolicyCountByCollectionId(
   groups: MinionPolicyGroupSchema[]

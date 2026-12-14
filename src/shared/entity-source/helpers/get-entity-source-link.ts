@@ -1,3 +1,5 @@
+import { buildExecutionPagePath, ExecutionKind } from "saltbox-core/shared/execution";
+
 import { parseScenarioSourceId } from "./parse-scenario-source-id";
 
 export type EntitySourceLinkTarget = {
@@ -12,7 +14,10 @@ export function getEntitySourceLinkTarget(
   switch (type) {
     case "task":
     case "task_system":
-      return { to: `/core/task/${sourceId}` };
+      return { to: buildExecutionPagePath(ExecutionKind.Task, sourceId) };
+    case "policy":
+    case "policy_system":
+      return { to: buildExecutionPagePath(ExecutionKind.Policy, sourceId) };
     case "scheduler":
       return { to: `/scheduler/list/${sourceId}` };
     case "migration": {

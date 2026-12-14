@@ -1,5 +1,5 @@
 import { CheckCircleOutlined, CloseCircleOutlined, MinusCircleOutlined } from "@ant-design/icons";
-import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client-next";
+import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client";
 import { Tag } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";

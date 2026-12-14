@@ -1,4 +1,4 @@
-import type { History } from "@saltbox/saltbox-core-api-client-next";
+import type { History } from "@saltbox/saltbox-core-api-client";
 import { createLoader } from "@saltbox/saltbox-frontend-common";
 import { useEffect, useState } from "react";
 

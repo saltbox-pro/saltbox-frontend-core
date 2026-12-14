@@ -2,7 +2,7 @@ import type {
   MinionPolicyGroupSchema,
   PolicyMinionForPolicySchema,
   PolicyRequirementResultType,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTree, type PolicyTreeNode } from "./build-policy-tree";
 

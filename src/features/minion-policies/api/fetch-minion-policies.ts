@@ -1,4 +1,4 @@
-import type { MinionPolicyGroupSchema } from "@saltbox/saltbox-core-api-client-next";
+import type { MinionPolicyGroupSchema } from "@saltbox/saltbox-core-api-client";
 
 import { apiCoreStore } from "saltbox-core/store/api-core-store";
 

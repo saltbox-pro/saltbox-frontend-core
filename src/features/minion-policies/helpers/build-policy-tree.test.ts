@@ -1,6 +1,7 @@
-import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client-next";
+import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTree } from "./build-policy-tree";
+import { getPolicyMinionId } from "./get-policy-minion-id";
 
 function makePolicy(
   policyId: string,
@@ -38,9 +39,9 @@ describe("buildPolicyTree", () => {
 
     const tree = buildPolicyTree(policies);
 
-    expect(tree.map((node) => node.policy.obj_id)).toEqual(["root", "other-root"]);
+    expect(tree.map((node) => getPolicyMinionId(node.policy))).toEqual(["root", "other-root"]);
     expect(tree[0].children).toHaveLength(1);
-    expect(tree[0].children[0].policy.obj_id).toBe("child");
+    expect(getPolicyMinionId(tree[0].children[0].policy)).toBe("child");
     expect(tree[0].children[0].condition).toBe("only_success");
   });
 
@@ -56,8 +57,8 @@ describe("buildPolicyTree", () => {
 
     const tree = buildPolicyTree(policies);
 
-    expect(tree.map((node) => node.policy.obj_id)).toEqual(["a", "b"]);
-    expect(tree[0].children.map((node) => node.policy.obj_id)).toEqual(["child"]);
+    expect(tree.map((node) => getPolicyMinionId(node.policy))).toEqual(["a", "b"]);
+    expect(tree[0].children.map((node) => getPolicyMinionId(node.policy))).toEqual(["child"]);
     expect(tree[0].children[0].condition).toBe("any");
     expect(tree[1].children).toEqual([]);
   });
@@ -70,8 +71,8 @@ describe("buildPolicyTree", () => {
 
     const tree = buildPolicyTree(policies);
     const flatIds = tree.flatMap((node) => [
-      node.policy.obj_id,
-      ...node.children.map((child) => child.policy.obj_id),
+      getPolicyMinionId(node.policy),
+      ...node.children.map((child) => getPolicyMinionId(child.policy)),
     ]);
 
     expect(flatIds.sort()).toEqual(["a", "b"]);

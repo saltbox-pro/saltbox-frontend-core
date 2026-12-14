@@ -1,8 +1,9 @@
-import { type CollectionModel, TaskType } from "@saltbox/saltbox-core-api-client";
+import { type CollectionModel } from "@saltbox/saltbox-core-api-client";
 import { type FC, useMemo } from "react";
 import type { OptionList } from "react-querybuilder";
 
 import { TaskCreate } from "saltbox-core/features/task-create";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 
 export type PolicyCreateModalProps = {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const PolicyCreateModal: FC<PolicyCreateModalProps> = ({
 }) => {
   const context = useMemo(
     () => ({
-      taskType: TaskType.Policy,
+      executionKind: ExecutionKind.Policy,
       slug,
       collection,
       query,

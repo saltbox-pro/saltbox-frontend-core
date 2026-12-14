@@ -29,6 +29,7 @@ import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-sta
 import { INSTANT_COLLAPSE_MOTION } from "saltbox-core/shared/constants/collapse-motion";
 
 import { buildPolicyTableRows, type MinionPolicyTableRow } from "../helpers/flatten-policy-groups";
+import { getPolicyMinionId } from "../helpers/get-policy-minion-id";
 import { groupPoliciesByCollectionLevel } from "../helpers/group-policies-by-collection-level";
 import { getPolicyTemplateLabel } from "../helpers/policy-title";
 import type { MinionPoliciesStore } from "../store/minion-policies-store";
@@ -141,7 +142,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
         (row) =>
           t("task.page-title", {
             templateName: getPolicyTemplateLabel(row.policy, i18n.language) || EMPTY_VALUE,
-            taskId: row.policy.obj_id,
+            taskId: getPolicyMinionId(row.policy),
           }),
         {
           id: "title",

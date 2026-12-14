@@ -1,8 +1,7 @@
-import { TaskListResponseSchema } from "@saltbox/saltbox-core-api-client";
-
 import { getTaskPermissions } from "saltbox-core/features/task-permissions";
+import type { ExecutionListItem } from "saltbox-core/shared/execution";
 
-export const getStoppableTasks = (tasks: TaskListResponseSchema[]): TaskListResponseSchema[] =>
+export const getStoppableTasks = (tasks: ExecutionListItem[]): ExecutionListItem[] =>
   tasks.filter(
     (task) =>
       getTaskPermissions({

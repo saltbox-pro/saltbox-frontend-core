@@ -1,4 +1,4 @@
-import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client-next";
+import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
 import { getLocalizedText } from "@saltbox/saltbox-frontend-common";
 
 export function getPolicyTemplateLabel(

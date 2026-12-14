@@ -1,4 +1,4 @@
-import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client-next";
+import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client";
 
 export const POLICY_CONDITION_LABEL_KEY: Record<PolicyRequirementResultType, string> = {
   [PolicyRequirementResultType.Any]: "minions.policies.condition-any",

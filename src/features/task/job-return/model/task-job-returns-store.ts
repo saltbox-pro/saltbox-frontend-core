@@ -1,7 +1,8 @@
-import type { JobReturnModel, TaskMinionListResponse } from "@saltbox/saltbox-core-api-client";
+import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { createLoader } from "@saltbox/saltbox-frontend-common";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 
+import { ExecutionKind, type ExecutionMinionRow } from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
 import { sortJobReturnsChronologically } from "../utils/chronological-job-return-sort";
@@ -15,17 +16,14 @@ export type TaskJobReturnsErrorKey = null | "missing-context";
 
 export class TaskJobReturnsStore {
   @observable taskJobReturnsContext: TaskJobReturnsContext | null = null;
-  @observable drawerMinion: TaskMinionListResponse | null = null;
+  @observable drawerMinion: ExecutionMinionRow | null = null;
   @observable taskJobReturns: JobReturnModel[] = [];
   @observable taskJobReturnsError: TaskJobReturnsErrorKey = null;
   @observable taskJobReturnsFetched: boolean = false;
 
   readonly taskJobReturnsLoad = createLoader({
     run: (taskId: string, taskMinionMongoId: string, signal: AbortSignal) =>
-      apiCoreStore.tasksApi?.taskJobsReturns(
-        { tid: taskId, task_minion_mongo_id: taskMinionMongoId },
-        { signal }
-      ),
+      this.loadJobReturns(taskId, taskMinionMongoId, { signal }),
     onSuccess: (list, _taskId, taskMinionMongoId) => {
       this.replace(list ?? []);
       this.taskJobReturnsFetched = true;
@@ -41,7 +39,10 @@ export class TaskJobReturnsStore {
   private inFlightReturnsReload: Promise<void> | null = null;
   private queuedReturnsReload: boolean = false;
 
-  constructor(private readonly getTaskId: () => string | null) {
+  constructor(
+    private readonly getTaskId: () => string | null,
+    private readonly getKind: () => ExecutionKind
+  ) {
     makeObservable(this);
   }
 
@@ -69,7 +70,7 @@ export class TaskJobReturnsStore {
   };
 
   @action
-  setContext = (minion: TaskMinionListResponse | null) => {
+  setContext = (minion: ExecutionMinionRow | null) => {
     if (!minion?.id) {
       this.reset();
       return;
@@ -122,10 +123,7 @@ export class TaskJobReturnsStore {
     // Тихая догрузка по сокету: ошибку показывать нечем, данные на экране остаются прежними.
     const promise = (async () => {
       try {
-        const list = await apiCoreStore.tasksApi?.taskJobsReturns({
-          tid: expectedTaskId,
-          task_minion_mongo_id: expectedTaskMinionMongoId,
-        });
+        const list = await this.loadJobReturns(expectedTaskId, expectedTaskMinionMongoId);
         if (!list) return;
 
         const isStillSameContext =
@@ -149,7 +147,7 @@ export class TaskJobReturnsStore {
     return await promise;
   };
 
-  load = async (taskId: string, taskMinionMongoId: string, minion: TaskMinionListResponse) => {
+  load = async (taskId: string, taskMinionMongoId: string, minion: ExecutionMinionRow) => {
     const key = taskMinionMongoId;
     if (this.loadedKey === key && this.taskJobReturnsFetched) {
       return;
@@ -195,7 +193,10 @@ export class TaskJobReturnsStore {
 
     for (const jobReturn of incoming) {
       const src = jobReturn.source;
-      if (src?.type !== "task" || src?.id !== currentTaskId) continue;
+      const kind = this.getKind();
+      const allowedTypes =
+        kind === ExecutionKind.Policy ? ["policy", "policy_system"] : ["task", "task_system"];
+      if (!src?.type || !allowedTypes.includes(src.type) || src?.id !== currentTaskId) continue;
       if (jobReturn.minion_id !== ctx.minion_id || jobReturn.salt_master !== ctx.master) continue;
 
       const idx = list.findIndex((r) => r.id === jobReturn.id);
@@ -222,6 +223,25 @@ export class TaskJobReturnsStore {
   };
 
   @action
+  private loadJobReturns = (
+    taskId: string,
+    minionMongoId: string,
+    init?: { signal: AbortSignal }
+  ) => {
+    if (this.getKind() === ExecutionKind.Policy) {
+      return apiCoreStore.policiesApi?.policyJobsReturns(
+        { pid: taskId, policy_minion_mongo_id: minionMongoId },
+        init
+      );
+    }
+
+    return apiCoreStore.tasksApi?.taskJobsReturns(
+      { tid: taskId, task_minion_mongo_id: minionMongoId },
+      init
+    );
+  };
+
+  @action
   applyJobReturnTtl = (jobReturnId: string, ttl: number | null) => {
     this.taskJobReturns = this.taskJobReturns.map((jobReturn) =>
       jobReturn.id === jobReturnId ? { ...jobReturn, ttl } : jobReturn
@@ -230,7 +250,7 @@ export class TaskJobReturnsStore {
 
   @action
   applyDrawerMinionFromTableRow = (
-    row: TaskMinionListResponse | null,
+    row: ExecutionMinionRow | null,
     openedMongoId: string | null | undefined
   ) => {
     const id = openedMongoId?.trim();
@@ -241,7 +261,7 @@ export class TaskJobReturnsStore {
   };
 
   @action
-  syncDrawerMinionFromTaskMinion = (minion: TaskMinionListResponse) => {
+  syncDrawerMinionFromTaskMinion = (minion: ExecutionMinionRow) => {
     const ctx = this.taskJobReturnsContext;
     if (!ctx?.taskMinionMongoId || !minion?.id) return;
     if (minion.id !== ctx.taskMinionMongoId) return;

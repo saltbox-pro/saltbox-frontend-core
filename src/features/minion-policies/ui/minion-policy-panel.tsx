@@ -1,8 +1,5 @@
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import type {
-  PolicyMinionForPolicySchema,
-  PolicyModel,
-} from "@saltbox/saltbox-core-api-client-next";
+import type { PolicyMinionForPolicySchema, PolicyModel } from "@saltbox/saltbox-core-api-client";
 import {
   createLoader,
   EMPTY_VALUE,
@@ -19,6 +16,7 @@ import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-sta
 import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badge";
 
 import { fetchPolicy } from "../api/fetch-policy";
+import { getPolicyMinionId } from "../helpers/get-policy-minion-id";
 import { getPolicyTemplateLabel } from "../helpers/policy-title";
 import type { MinionPoliciesStore } from "../store/minion-policies-store";
 
@@ -34,7 +32,7 @@ const PolicyDetails = observer(function PolicyDetails({ assignment, onBack }: Po
   const { t: tCommon } = useTranslation("common");
   const [policy, setPolicy] = useState<PolicyModel>();
   const [loader] = useState(() => createLoader({ run: fetchPolicy, onSuccess: setPolicy }));
-  const id = assignment.obj_id;
+  const id = getPolicyMinionId(assignment);
 
   useEffect(() => {
     const request = new AbortController();
@@ -127,7 +125,11 @@ export const MinionPolicyPanel = observer(function MinionPolicyPanel({
         {children}
       </div>
       {selected && (
-        <PolicyDetails key={selected.obj_id} assignment={selected} onBack={store.closePolicy} />
+        <PolicyDetails
+          key={getPolicyMinionId(selected)}
+          assignment={selected}
+          onBack={store.closePolicy}
+        />
       )}
     </>
   );

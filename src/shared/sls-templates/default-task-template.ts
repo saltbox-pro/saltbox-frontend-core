@@ -1,4 +1,6 @@
-import { type TaskTemplateModel, TaskType } from "@saltbox/saltbox-core-api-client";
+import { type TaskTemplateModel } from "@saltbox/saltbox-core-api-client";
+
+import { ExecutionKind } from "saltbox-core/shared/execution";
 
 import type { BuiltinJobSchemaMeta } from "./types";
 
@@ -7,19 +9,19 @@ const DEFAULT_TASK_TEMPLATE_TITLE = {
   ru: "Произвольная Salt-функция",
 };
 
-const DEFAULT_TEMPLATE_DESCRIPTION_BY_TASK_TYPE = {
-  [TaskType.Classic]: {
+const DEFAULT_TEMPLATE_DESCRIPTION_BY_EXECUTION_KIND = {
+  [ExecutionKind.Task]: {
     en: "Task without a template: the Salt function is run with the arguments below",
     ru: "Задача без шаблона: Salt-функция запускается с указанными ниже аргументами",
   },
-  [TaskType.Policy]: {
+  [ExecutionKind.Policy]: {
     en: "Policy without a template: the Salt function is run with the arguments below",
     ru: "Политика без шаблона: Salt-функция запускается с указанными ниже аргументами",
   },
 } as const;
 
 const DEFAULT_TASK_TEMPLATE_DESCRIPTION =
-  DEFAULT_TEMPLATE_DESCRIPTION_BY_TASK_TYPE[TaskType.Classic];
+  DEFAULT_TEMPLATE_DESCRIPTION_BY_EXECUTION_KIND[ExecutionKind.Task];
 
 const DEFAULT_TASK_TEMPLATE_I18N = {
   en: {
@@ -73,10 +75,11 @@ export const DEFAULT_TASK_TEMPLATE: BuiltinJobSchemaMeta = {
 
 export const buildDefaultTaskTemplate = (
   fun: string,
-  taskType: TaskType = TaskType.Classic
+  executionKind: ExecutionKind = ExecutionKind.Task
 ): TaskTemplateModel => {
   const description =
-    DEFAULT_TEMPLATE_DESCRIPTION_BY_TASK_TYPE[taskType] ?? DEFAULT_TASK_TEMPLATE_DESCRIPTION;
+    DEFAULT_TEMPLATE_DESCRIPTION_BY_EXECUTION_KIND[executionKind] ??
+    DEFAULT_TASK_TEMPLATE_DESCRIPTION;
 
   return {
     id: "",

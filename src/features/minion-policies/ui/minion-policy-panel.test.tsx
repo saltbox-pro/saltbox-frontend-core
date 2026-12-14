@@ -1,4 +1,4 @@
-import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client-next";
+import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 

@@ -1,7 +1,7 @@
 import type {
   CollectionTreeNodeSchema,
   MinionPolicyGroupSchema,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { groupPoliciesByCollectionLevel } from "./group-policies-by-collection-level";
 
@@ -11,21 +11,21 @@ function makeGroup(
 ): MinionPolicyGroupSchema {
   return {
     target_collection: collection,
-    policies: policyIds.map((policyId) => ({
-      id: `tm-${policyId}`,
+    policies: policyIds.map((taskId) => ({
+      id: `tm-${taskId}`,
       created: "2026-01-01T00:00:00Z",
       modified: "2026-01-01T00:00:00Z",
-      obj_id: policyId,
+      obj_id: taskId,
       status: "pending",
       task: {
-        id: policyId,
+        id: taskId,
         description: "",
         requirements: [],
       },
       task_template: {
-        id: `tpl-${policyId}`,
-        title: `Policy ${policyId}`,
-        name: `policy_${policyId}`,
+        id: `tpl-${taskId}`,
+        title: `Policy ${taskId}`,
+        name: `policy_${taskId}`,
       },
     })),
   } as MinionPolicyGroupSchema;

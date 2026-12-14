@@ -1,4 +1,3 @@
-import { TaskListResponseSchema, TaskModel, TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   createLoader,
   isMongoQueryEmpty,
@@ -7,45 +6,58 @@ import {
 import { PaginationState, SortingState } from "@tanstack/react-table";
 import { action, computed, makeObservable, observable } from "mobx";
 
+import {
+  ExecutionKind,
+  type ExecutionListItem,
+  type ExecutionModel,
+} from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
 const DEFAULT_SORTING: SortingState = [{ id: "created", desc: true }];
 
 export class TasksStore {
-  @observable tasks: Array<TaskListResponseSchema>;
+  @observable tasks: Array<ExecutionListItem>;
   @observable collectionSlug: string | null;
   @observable mongoDBQuery: object | undefined;
-  @observable taskType: TaskType;
+  @observable executionKind: ExecutionKind;
 
   @observable total: number;
   @observable pagination: PaginationState;
   @observable sorting: SortingState;
 
   readonly tasksLoad = createLoader({
-    run: () =>
-      apiCoreStore.tasksApi?.tasksList({
-        TaskListBody: {
-          query: {
-            ...(this.collectionSlug ? { "target_collection.slug": this.collectionSlug } : {}),
-            task_type: this.taskType,
-            ...this.mongoDBQuery,
-          },
-          limit: this.pagination.pageSize,
-          skip: this.pagination.pageIndex * this.pagination.pageSize,
-          sort: toBackendSorting(this.sorting),
+    run: () => {
+      const body = {
+        query: {
+          ...(this.collectionSlug ? { "target_collection.slug": this.collectionSlug } : {}),
+          ...this.mongoDBQuery,
         },
-      }),
+        limit: this.pagination.pageSize,
+        skip: this.pagination.pageIndex * this.pagination.pageSize,
+        sort: toBackendSorting(this.sorting),
+      };
+
+      if (this.executionKind === ExecutionKind.Policy) {
+        return apiCoreStore.policiesApi?.policiesList({
+          TaskListBody: body,
+        });
+      }
+
+      return apiCoreStore.tasksApi?.tasksList({
+        TaskListBody: body,
+      });
+    },
     onSuccess: (tasks) => {
       this.total = tasks.total ?? 0;
       this.tasks = tasks.data ?? [];
     },
   });
 
-  constructor(taskType: TaskType) {
+  constructor(executionKind: ExecutionKind) {
     this.tasks = [];
     this.total = 0;
     this.collectionSlug = null;
-    this.taskType = taskType;
+    this.executionKind = executionKind;
     this.pagination = {
       pageIndex: 0,
       pageSize: 50,
@@ -90,7 +102,7 @@ export class TasksStore {
     return !isMongoQueryEmpty(this.mongoDBQuery);
   }
 
-  @action updateTask = (task: TaskModel) => {
+  @action updateTask = (task: ExecutionModel | ExecutionListItem) => {
     const exists = this.tasks.some((item) => item.id === task.id);
     if (exists) {
       this.tasks = this.tasks.map((item) => (item.id === task.id ? task : item));
@@ -104,7 +116,7 @@ export class TasksStore {
     }
   };
 
-  @action updateTasks = (tasks: TaskListResponseSchema[]) => {
+  @action updateTasks = (tasks: Array<ExecutionModel | ExecutionListItem>) => {
     tasks.map((task) => this.updateTask(task));
   };
 

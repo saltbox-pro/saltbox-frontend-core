@@ -1,7 +1,7 @@
 import type {
   CollectionTreeNodeSchema,
   MinionPolicyGroupSchema,
-} from "@saltbox/saltbox-core-api-client-next";
+} from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTableRows, type MinionPolicyTableRow } from "./flatten-policy-groups";
 

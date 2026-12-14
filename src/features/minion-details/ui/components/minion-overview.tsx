@@ -16,10 +16,7 @@ import {
   SettingOutlined,
   WindowsOutlined,
 } from "@ant-design/icons";
-import {
-  type MinionDetailSchema,
-  PolicyMinionStatusCode,
-} from "@saltbox/saltbox-core-api-client-next";
+import { type MinionDetailSchema, PolicyMinionStatusCode } from "@saltbox/saltbox-core-api-client";
 import { ErrorZone, RelativeTime } from "@saltbox/saltbox-frontend-common";
 import { Badge, Button, Collapse, type CollapseProps, Flex, Skeleton, Tag, Typography } from "antd";
 import { observer } from "mobx-react-lite";
