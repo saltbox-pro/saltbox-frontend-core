@@ -68,6 +68,10 @@ export class JobStore {
         },
       }),
     onSuccess: (jobReturns) => {
+      const previousById = new Map(this.jobReturns.map((row) => [row.id, row]));
+      for (const row of jobReturns.data) {
+        this.invalidateChangedReturn(previousById.get(row.id), row);
+      }
       this.jobReturns = jobReturns.data;
       this.total = jobReturns.total;
     },
@@ -207,12 +211,12 @@ export class JobStore {
 
   getJobReturnData = (jobReturnId: string): unknown => this.jobReturnDataById[jobReturnId];
 
-  @action
-  invalidateJobReturnData = (jobReturnId: string) => {
-    if (!jobReturnId) return;
-    const { [jobReturnId]: _data, ...nextData } = this.jobReturnDataById;
-    this.jobReturnDataById = nextData;
-  };
+  private invalidateChangedReturn(previous: JobReturnModel | undefined, current: JobReturnModel) {
+    if (!current.id || !previous || previous.status === current.status) return;
+
+    this.staleJobReturnDataIds.add(current.id);
+    delete this.jobReturnDataById[current.id];
+  }
 
   @action
   mergeJobReturnsFromSocket = (incoming: JobReturnModel[]) => {
@@ -225,18 +229,9 @@ export class JobStore {
       if (!jobReturn?.id || jobReturn.job_id !== this.jobId) continue;
       const idx = next.findIndex((r) => r.id === jobReturn.id);
       if (idx !== -1) {
-        const prev = next[idx];
-        const prevStatus = prev?.status;
-        const nextStatus = jobReturn?.status;
-
+        this.invalidateChangedReturn(next[idx], jobReturn);
         next[idx] = jobReturn;
         changed = true;
-
-        const statusChanged = prevStatus !== nextStatus;
-        if (statusChanged) {
-          this.staleJobReturnDataIds.add(jobReturn.id);
-          this.invalidateJobReturnData(jobReturn.id);
-        }
       }
     }
 
@@ -476,5 +471,3 @@ export class JobStore {
     };
   }
 }
-
-export const jobStore = new JobStore();

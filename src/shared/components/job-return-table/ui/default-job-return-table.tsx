@@ -1,11 +1,6 @@
 import { ExportOutlined } from "@ant-design/icons";
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
-import {
-  FastTable,
-  createExpanderColumn,
-  useInfoDrawer,
-  type LoadSource,
-} from "@saltbox/saltbox-frontend-common";
+import { FastTable, createExpanderColumn, type LoadSource } from "@saltbox/saltbox-frontend-common";
 import {
   type PaginationState,
   type SortingState,
@@ -20,22 +15,16 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { EditableTtl, setMinionsTtl } from "saltbox-core/features/job-ttl";
-import { buildMasterMinionRedirectPath } from "saltbox-core/features/minion-details";
 import {
   JobReturnExecutionTime,
   JobReturnStatusBadge,
 } from "saltbox-core/shared/components/job-return";
 import { JobReturnRow } from "saltbox-core/shared/components/job-return-row";
-import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
 import {
   isJobReturnTtlEditable,
   resolveEffectiveTtl,
 } from "saltbox-core/shared/utils/job-ttl-utils";
 import type { JobStore } from "saltbox-core/store";
-import {
-  MinionDetailsDrawer,
-  type MinionDetailsDrawerOpenParams,
-} from "saltbox-core/widgets/minion-details-drawer";
 
 import { ExecutionDuration } from "./components/execution-duration";
 import { TableView } from "./components/table-view/table-view";
@@ -50,7 +39,11 @@ type OnLazyLoad = ComponentProps<typeof JobReturnsTable>["onLazyLoad"];
 interface DefaultJobReturnTableProps {
   jobReturns: JobReturnModel[];
   jobStore: JobStore;
-  enableMinionDrawer?: boolean;
+  getMinionHref: (saltMaster: string, minionId: string) => string;
+  minionDrawer?: Pick<
+    ComponentProps<typeof JobReturnsTable>,
+    "activeRowId" | "bodyRef" | "onRowClick"
+  >;
   isFullOutput?: boolean;
   isStepsView?: boolean;
   isTableViewMode?: boolean;
@@ -74,7 +67,8 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
   ({
     jobReturns,
     jobStore,
-    enableMinionDrawer = true,
+    getMinionHref,
+    minionDrawer,
     isFullOutput = false,
     isStepsView = false,
     isTableViewMode = false,
@@ -96,11 +90,6 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
     const { t } = useTranslation();
     const { t: tCommon } = useTranslation("common");
     const [isTableInfoAlertVisible, setIsTableInfoAlertVisible] = useState(true);
-
-    const drawer = useInfoDrawer<MinionDetailsDrawerOpenParams, string, HTMLTableSectionElement>({
-      getId: (params) => params.drawerId ?? params.minionId,
-      drawerId: DRAWER_IDS.minionDetails,
-    });
 
     const handleMinionTtlSubmit = useCallback(
       async (minionId: string, ttlSeconds: number | null) => {
@@ -139,7 +128,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
             actions: [
               {
                 icon: <ExportOutlined />,
-                getHref: (_, row) => buildMasterMinionRedirectPath(row.salt_master, row.minion_id),
+                getHref: (_, row) => getMinionHref(row.salt_master, row.minion_id),
                 title: t("minions.open-minion-details-page"),
               },
             ],
@@ -202,18 +191,7 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
           meta: { width: 200 },
         }),
       ],
-      [handleMinionTtlSubmit, jobReturns, jobStore.job?.ttl, t, tCommon]
-    );
-
-    const handleRowClick = useCallback(
-      (jobReturn: JobReturnModel) => {
-        drawer.toggle({
-          masterId: jobReturn.salt_master,
-          minionId: jobReturn.minion_id,
-          drawerId: jobReturn.id,
-        });
-      },
-      [drawer]
+      [getMinionHref, handleMinionTtlSubmit, jobReturns, jobStore.job?.ttl, t, tCommon]
     );
 
     const renderJobResult = useCallback(
@@ -229,52 +207,46 @@ export const DefaultJobReturnTable = observer<DefaultJobReturnTableProps>(
     );
 
     return (
-      <>
-        <FastTable.Provider>
-          {toolbar}
+      <FastTable.Provider>
+        {toolbar}
 
-          <Flex vertical className={styles.jobReturnTableContainer}>
-            {isTableViewMode && onTableLazyLoad ? (
-              <TableView
-                columns={tableColumns}
-                rows={tableRows}
-                total={total}
-                pagination={pagination}
-                isLoading={isTableLoading}
-                loader={tableLoader}
-                onLazyLoad={onTableLazyLoad}
-                onRefresh={onRefresh}
-                isInfoAlertVisible={isTableInfoAlertVisible}
-                onInfoAlertClose={() => setIsTableInfoAlertVisible(false)}
-              />
-            ) : (
-              <JobReturnsTable
-                tableId="core-job-returns-standard"
-                columns={columns}
-                getRowId={(row) => row.id}
-                data={jobReturns}
-                total={total}
-                isLoading={isLoading}
-                loader={loader}
-                pagination={pagination}
-                sorting={sorting}
-                onLazyLoad={onLazyLoad}
-                onRefresh={onRefresh}
-                useVirtualScroll
-                forceExpandAll={forceExpand}
-                getRowCanExpand={() => true}
-                renderSubComponent={renderJobResult}
-                activeRowId={enableMinionDrawer ? drawer.activeRowId : undefined}
-                bodyRef={enableMinionDrawer ? drawer.mainContentRef : undefined}
-                onRowClick={enableMinionDrawer ? handleRowClick : undefined}
-                actionLinkComponent={Link}
-              />
-            )}
-          </Flex>
-        </FastTable.Provider>
-
-        {enableMinionDrawer && <MinionDetailsDrawer drawer={drawer} />}
-      </>
+        <Flex vertical className={styles.jobReturnTableContainer}>
+          {isTableViewMode && onTableLazyLoad ? (
+            <TableView
+              columns={tableColumns}
+              rows={tableRows}
+              total={total}
+              pagination={pagination}
+              isLoading={isTableLoading}
+              loader={tableLoader}
+              onLazyLoad={onTableLazyLoad}
+              onRefresh={onRefresh}
+              isInfoAlertVisible={isTableInfoAlertVisible}
+              onInfoAlertClose={() => setIsTableInfoAlertVisible(false)}
+            />
+          ) : (
+            <JobReturnsTable
+              tableId="core-job-returns-standard"
+              columns={columns}
+              getRowId={(row) => row.id}
+              data={jobReturns}
+              total={total}
+              isLoading={isLoading}
+              loader={loader}
+              pagination={pagination}
+              sorting={sorting}
+              onLazyLoad={onLazyLoad}
+              onRefresh={onRefresh}
+              useVirtualScroll
+              forceExpandAll={forceExpand}
+              getRowCanExpand={() => true}
+              renderSubComponent={renderJobResult}
+              {...minionDrawer}
+              actionLinkComponent={Link}
+            />
+          )}
+        </Flex>
+      </FastTable.Provider>
     );
   }
 );

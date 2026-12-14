@@ -2,9 +2,6 @@ import { PlusOutlined } from "@ant-design/icons";
 import { AcceptedMastersActionButton } from "@saltbox/saltbox-frontend-common";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
-import Parcel from "single-spa-react/parcel";
-
-import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 
 import { useCreateJobButton } from "../hooks/use-create-job-button";
 
@@ -30,7 +27,6 @@ export const CreateJobButton = observer(function CreateJobButton({
     setTargeting,
     checkHasAcceptedMasters,
     openFunctionPicker,
-    jobModalCreatePlugins,
   } = useCreateJobButton(fixedMaster);
 
   return (
@@ -58,10 +54,6 @@ export const CreateJobButton = observer(function CreateJobButton({
         onTargetingChange={setTargeting}
         fixedMaster={fixedMaster}
       />
-
-      {jobModalCreatePlugins?.map((plugin) => (
-        <Parcel key={plugin.key} config={asParcelConfig(plugin.parcel)} wrapWith="div" />
-      ))}
     </>
   );
 });

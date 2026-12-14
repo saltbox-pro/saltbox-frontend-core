@@ -1,4 +1,7 @@
-import { type MinionPolicyGroupSchema, TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
+import {
+  type MinionPolicyGroupSchema,
+  PolicyMinionStatusCode,
+} from "@saltbox/saltbox-core-api-client";
 
 const windowSize = 5;
 const rowsAbove = Math.floor(windowSize / 2);
@@ -8,7 +11,9 @@ export function getPolicyWindow(groups: MinionPolicyGroupSchema[]) {
   const ordered = groups.flatMap(({ target_collection, policies }) =>
     (policies ?? []).map((policy) => ({ policy, collection: target_collection }))
   );
-  const currentIndex = ordered.findIndex(({ policy }) => policy.status === TaskMinionStatus.InWork);
+  const currentIndex = ordered.findIndex(
+    ({ policy }) => policy.status === PolicyMinionStatusCode.InWork
+  );
   const current = currentIndex < 0 ? null : ordered[currentIndex];
   const earlier: typeof ordered = [];
   const waiting: typeof ordered = [];
@@ -16,9 +21,9 @@ export function getPolicyWindow(groups: MinionPolicyGroupSchema[]) {
     if (index === currentIndex) return;
     const { status } = item.policy;
     const resolved =
-      status === TaskMinionStatus.Success ||
-      status === TaskMinionStatus.Failed ||
-      status === TaskMinionStatus.Unreachable;
+      status === PolicyMinionStatusCode.Success ||
+      status === PolicyMinionStatusCode.Failed ||
+      status === PolicyMinionStatusCode.Unreachable;
     if (resolved || index < currentIndex) {
       earlier.push(item);
     } else {

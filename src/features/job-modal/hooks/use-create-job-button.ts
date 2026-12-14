@@ -2,7 +2,7 @@ import { message } from "antd";
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
 
-import { appStore, mastersStore } from "saltbox-core/store";
+import { mastersStore } from "saltbox-core/store";
 
 import { createDefaultJobModalTargeting, useJobModalFlowState } from "./use-job-modal-flow-state";
 
@@ -29,8 +29,6 @@ export const useCreateJobButton = (fixedMaster?: string) => {
     setPickerOpen(true);
   }, [setPickerOpen, setTargeting]);
 
-  const jobModalCreatePlugins = appStore.pluginsStore?.plugins?.["jobs.jobmodal.create"];
-
   return {
     navigate,
     messageApi,
@@ -43,6 +41,5 @@ export const useCreateJobButton = (fixedMaster?: string) => {
     setTargeting,
     checkHasAcceptedMasters,
     openFunctionPicker,
-    jobModalCreatePlugins,
   };
 };

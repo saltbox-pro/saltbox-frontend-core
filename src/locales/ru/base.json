@@ -119,7 +119,6 @@
     "minion": "Клиент",
     "no-minion-data-available": "Нет данных о клиенте",
     "minion-id-not-specified": "Не удалось определить ID клиента",
-    "dashboard": "Обзор",
     "minion-collections": "Коллекции клиента",
     "policies": {
       "empty": "Нет применимых политик для этого клиента",
@@ -139,8 +138,6 @@
       "table-policy": "Политика",
       "table-weight": "Вес"
     },
-    "grains": "Grains",
-    "pillars": "Pillars",
     "extra-data": {
       "tab": "Расширенные данные",
       "category-column": "Категория",
@@ -298,7 +295,6 @@
     "delete-selected-confirm-description": "Вы действительно хотите удалить выбранных клиентов: {{count}}? Ключи на контроллере также будут удалены.",
     "delete-selected-success": "Выбранные клиенты успешно удалены: {{count}}",
     "delete-selected-failed": "Не удалось удалить выбранных клиентов: {{count}}",
-    "job-returns": "Команды",
     "open-minion-details-page": "Открыть развёрнутую карточку клиента",
     "show-details": "Показать детали",
     "copy-minion-id": "Скопировать ID клиента",
@@ -866,7 +862,6 @@
     "date-range-1-day": "1 день назад",
     "date-range-all-time": "За всё время",
     "job-title": "Команда {{jobId}}",
-    "table-copy-success": "Скопировано в буфер обмена",
     "key-value-arguments": "Именованные аргументы",
     "failed-minions": "Неудачные клиенты",
     "pending-minions": "Ожидающие клиенты",
@@ -925,8 +920,7 @@
   "job": {
     "successful-minions": "успешно",
     "failed-minions": "с ошибками",
-    "pending-minions": "ожидает",
-    "pending-minions-popover": "Ожидает"
+    "pending-minions": "ожидает"
   },
   "job-modal": {
     "title": "Настройки команды",
@@ -1628,7 +1622,7 @@
     "form-validation": "Ошибка валидации формы"
   },
   "refresh-inventory": {
-    "action": "Обновить инвентаризацию",
+    "action": "Обновить данные инвентаризации",
     "title": "Сбор инвентаризационных данных",
     "title-scope-selection": "Сбор инвентаризационных данных (по выбранным)",
     "title-scope-filter": "Сбор инвентаризационных данных (по фильтру)",
@@ -1637,6 +1631,6 @@
     "open-task": "Открыть задачу",
     "error-task-create": "Не удалось создать задачу сбора инвентаризационных данных",
     "error-task-failed": "Не удалось запустить или дождаться завершения задачи сбора инвентаризационных данных",
-    "warning-action": "обновления инвентаризации"
+    "warning-action": "обновления данных инвентаризации"
   }
 }

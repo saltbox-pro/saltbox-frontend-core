@@ -9,8 +9,6 @@ import {
   getTopLevelRunNumBlocks,
   isJobReturnDataExplicitlyEmpty,
   isJobReturnResultMissing,
-  isSimpleBooleanData,
-  isSimpleStringData,
   resolveJobReturnContentStatus,
   sortJobReturnOutputByRunNumIfPresent,
 } from "../utils/job-return-utils";
@@ -46,7 +44,7 @@ export function JobReturnOutput({ isFullOutput, jobReturn, inProcess }: JobRetur
   );
 
   const renderValue = (value: unknown, valueStatus: JobReturnContentStatus) => {
-    if (isSimpleStringData(value) || isSimpleBooleanData(value) || typeof value === "number") {
+    if (typeof value === "string" || typeof value === "boolean" || typeof value === "number") {
       const text = typeof value === "boolean" ? (value ? "True" : "False") : String(value);
       return (
         <JobReturnContent

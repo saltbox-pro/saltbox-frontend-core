@@ -6,9 +6,9 @@ const config = {
   testEnvironment: "jsdom",
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
   transform: {
-    "^.+\\.[tj]sx?$": "babel-jest",
+    "^.+\\.tsx?$": "babel-jest",
+    "saltbox-frontend-common/dist/.*\\.m?js$": "babel-jest",
   },
-  // Frontend Common ships ES modules only. Keep other packages on Jest's CJS path.
   transformIgnorePatterns: ["/node_modules/(?!@saltbox/saltbox-frontend-common/)"],
   moduleNameMapper: {
     ...moduleNameMapper,

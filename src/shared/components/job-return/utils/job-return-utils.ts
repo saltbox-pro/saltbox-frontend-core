@@ -125,19 +125,3 @@ export const getShortJobReturnOutput = (jobReturn: JobReturnModel): unknown => {
 
   return jobReturn.data;
 };
-
-export const isSimpleBooleanData = (data: unknown): data is boolean => {
-  return typeof data === "boolean";
-};
-
-export const isSimpleStringData = (data: unknown): data is string => {
-  return typeof data === "string";
-};
-
-export const extractStringValue = (data: unknown): string => {
-  if (isSimpleStringData(data)) {
-    return data;
-  }
-
-  return "";
-};

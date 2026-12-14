@@ -1,20 +1,20 @@
 import type {
   MinionPolicyGroupSchema,
-  TaskMinionForPolicySchema,
-  TaskMinionStatus,
+  PolicyMinionForPolicySchema,
+  PolicyMinionStatusCode,
 } from "@saltbox/saltbox-core-api-client";
 
 import { getPolicyWindow } from "./policy-window";
 
 function policy(
   id: string,
-  status: TaskMinionStatus,
+  status: PolicyMinionStatusCode,
   finished?: string
-): TaskMinionForPolicySchema {
+): PolicyMinionForPolicySchema {
   return {
     id,
     status,
-    task_id: id,
+    obj_id: id,
     created: "2026-03-01T10:00:00Z",
     modified: "2026-03-01T10:00:00Z",
     finished_dt: finished,
@@ -22,7 +22,7 @@ function policy(
   };
 }
 
-function group(id: string, ...policies: TaskMinionForPolicySchema[]): MinionPolicyGroupSchema {
+function group(id: string, ...policies: PolicyMinionForPolicySchema[]): MinionPolicyGroupSchema {
   return { target_collection: { id, slug: id, title: id }, policies };
 }
 

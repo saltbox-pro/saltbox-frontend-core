@@ -117,7 +117,6 @@
     "minion": "Minion",
     "no-minion-data-available": "No minion data available",
     "minion-id-not-specified": "Unable to determine Minion ID",
-    "dashboard": "Overview",
     "minion-collections": "Minion collections",
     "policies": {
       "empty": "No applicable policies for this minion",
@@ -137,8 +136,6 @@
       "table-policy": "Policy",
       "table-weight": "Weight"
     },
-    "grains": "Grains",
-    "pillars": "Pillars",
     "extra-data": {
       "tab": "Extra data",
       "category-column": "Category",
@@ -296,7 +293,6 @@
     "delete-selected-confirm-description": "Are you sure you want to delete selected minions: {{count}}? The keys on the master will also be deleted.",
     "delete-selected-success": "Selected minions were deleted successfully: {{count}}",
     "delete-selected-failed": "Failed to delete minions: {{count}}",
-    "job-returns": "Commands",
     "open-minion-details-page": "Open expanded minion details",
     "show-details": "Show details",
     "copy-minion-id": "Copy Minion ID",
@@ -865,7 +861,6 @@
     "date-range-all-time": "All time",
     "job-title-breadcrumb": "Job",
     "job-title": "Job {{jobId}}",
-    "table-copy-success": "Copied",
     "key-value-arguments": "kwargs",
     "failed-minions": "Failed Minions",
     "pending-minions": "Pending Minions",
@@ -922,8 +917,7 @@
   "job": {
     "successful-minions": "successful",
     "failed-minions": "failed",
-    "pending-minions": "pending",
-    "pending-minions-popover": "Pending"
+    "pending-minions": "pending"
   },
   "job-modal": {
     "title": "Job Settings",
@@ -1626,7 +1620,7 @@
     "form-validation": "Form validation error"
   },
   "refresh-inventory": {
-    "action": "Update inventory",
+    "action": "Update inventory data",
     "title": "Inventory data collection",
     "title-scope-selection": "Inventory data collection (selected)",
     "title-scope-filter": "Inventory data collection (by filter)",
@@ -1635,6 +1629,6 @@
     "open-task": "Open task",
     "error-task-create": "Failed to create an inventory collection task",
     "error-task-failed": "Failed to start or wait for the inventory collection task",
-    "warning-action": "update inventory"
+    "warning-action": "update inventory data"
   }
 }

@@ -62,50 +62,8 @@
   color: rgba(0, 0, 0, 0.88);
 }
 
-.timerWrapper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.timerLabel {
-  font-size: 14px;
-  color: rgba(0, 0, 0, 0.88);
-  white-space: nowrap;
-}
-
-.timerWrapper :global(.ant-statistic) {
-  margin-bottom: 0;
-}
-
-.timerWrapper :global(.ant-statistic-title) {
-  display: none;
-}
-
-.timerWrapper :global(.ant-statistic-content) {
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.88);
-}
-
 .statsBadgesWrapper {
   margin-bottom: 8px;
-}
-
-.statsWrapper {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  white-space: nowrap;
-}
-
-.statsText {
-  font-size: 14px;
-  color: rgba(0, 0, 0, 0.88);
-}
-
-.statsNumber {
-  font-weight: 600;
 }
 
 .switchContainer {
@@ -123,24 +81,6 @@
 
 .toolbarActions :global(button) {
   margin-right: 0;
-}
-
-.switchWrapper {
-  align-items: center;
-  gap: 8px;
-}
-
-.spinnerContainer {
-  text-align: center;
-  padding: 50px 0;
-}
-
-.filterWrapper {
-  margin-bottom: 16px;
-}
-
-.filterWrapper {
-  margin-bottom: 16px;
 }
 
 .helpIcon {

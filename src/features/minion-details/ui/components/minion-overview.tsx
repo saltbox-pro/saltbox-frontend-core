@@ -16,7 +16,7 @@ import {
   SettingOutlined,
   WindowsOutlined,
 } from "@ant-design/icons";
-import { type MinionDetailSchema, TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
+import { type MinionDetailSchema, PolicyMinionStatusCode } from "@saltbox/saltbox-core-api-client";
 import { ErrorZone, RelativeTime } from "@saltbox/saltbox-frontend-common";
 import { Badge, Button, Collapse, type CollapseProps, Flex, Skeleton, Tag, Typography } from "antd";
 import { observer } from "mobx-react-lite";
@@ -70,8 +70,8 @@ function PolicyRow({
   return (
     <li aria-current={phase === "current" ? "step" : undefined}>
       <div>
-        <Link to={`/core/minions/${collection.slug}/tasks/${policy.task_id}`}>
-          {getPolicyTemplateLabel(policy, i18n.language) || policy.task_id}
+        <Link to={`/core/minions/${collection.slug}/tasks/${policy.obj_id}`}>
+          {getPolicyTemplateLabel(policy, i18n.language) || policy.obj_id}
         </Link>
         <div className={styles.source}>
           <FolderOutlined /> {collection.title}
@@ -97,7 +97,8 @@ const PolicyOverview = observer(function PolicyOverview({
   const hasWork = !!current || upcoming.length > 0;
   const allFinished = previous.every(
     ({ policy }) =>
-      policy.status === TaskMinionStatus.Success || policy.status === TaskMinionStatus.Failed
+      policy.status === PolicyMinionStatusCode.Success ||
+      policy.status === PolicyMinionStatusCode.Failed
   );
   useEffect(() => {
     const refresh = () => {
