@@ -91,7 +91,6 @@ export const MasterCard = observer(function MasterCard({
               type="text"
               icon={<EllipsisOutlined />}
               aria-label={t("masters.table-actions")}
-              disabled={isChanging}
               loading={isChanging}
             />
           </Dropdown>
