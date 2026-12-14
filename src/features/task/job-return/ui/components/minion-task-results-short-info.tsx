@@ -1,4 +1,3 @@
-import { type TaskMinionListResponse, TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
 import {
   InfoDescriptions,
   type InfoDescriptionsProps,
@@ -9,6 +8,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
+import { ExecutionMinionStatus, type ExecutionMinionRow } from "saltbox-core/shared/execution";
 import {
   MinionTaskRestartFailedButton,
   type MinionTaskRestartFailedButtonProps,
@@ -17,11 +17,11 @@ import {
 import styles from "./minion-task-results-short-info.module.css";
 
 interface MinionTaskResultsShortInfoProps {
-  status: TaskMinionListResponse["status"];
-  startLastDt: TaskMinionListResponse["start_last_dt"];
-  finishedDt: TaskMinionListResponse["finished_dt"];
-  minionId: TaskMinionListResponse["minion_id"];
-  minionInnerId: TaskMinionListResponse["minion_inner_id"];
+  status: ExecutionMinionRow["status"];
+  startLastDt: ExecutionMinionRow["start_last_dt"];
+  finishedDt: ExecutionMinionRow["finished_dt"];
+  minionId: ExecutionMinionRow["minion_id"];
+  minionInnerId: ExecutionMinionRow["minion_inner_id"];
   onRestartFailedMinion: MinionTaskRestartFailedButtonProps["onRestartFailedMinion"];
 }
 
@@ -44,7 +44,7 @@ export function MinionTaskResultsShortInfo({
           <Flex className={styles.status} align="center" gap="small">
             <MinionTaskStatus status={status} showIcon />
 
-            {status === TaskMinionStatus.Failed && (
+            {status === ExecutionMinionStatus.Failed && (
               <MinionTaskRestartFailedButton
                 minionId={minionId}
                 minionInnerId={minionInnerId}

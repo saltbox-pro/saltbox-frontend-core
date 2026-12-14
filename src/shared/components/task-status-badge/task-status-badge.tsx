@@ -5,7 +5,6 @@ import {
   StopOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
-import { TaskStatus } from "@saltbox/saltbox-core-api-client";
 import {
   StatusBadge,
   type StatusBadgeSize,
@@ -15,8 +14,10 @@ import { Skeleton, Spin } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ExecutionStatus } from "saltbox-core/shared/execution";
+
 export interface TaskStatusBadgeProps {
-  status?: TaskStatus;
+  status?: ExecutionStatus;
   reason?: string;
   size?: StatusBadgeSize;
 }
@@ -30,49 +31,50 @@ type StatusView = {
 const spinningIcon = <Spin indicator={<LoadingOutlined spin />} size="small" />;
 const TTL_STOP_REASON = "timeout";
 
-const TASK_STATUS_VIEW: Record<TaskStatus, StatusView> = {
-  [TaskStatus.Created]: {
+const TASK_STATUS_VIEW: Record<ExecutionStatus, StatusView> = {
+  [ExecutionStatus.Created]: {
     tone: "pending",
     icon: <ClockCircleOutlined />,
     translationKey: "task.created",
   },
-  [TaskStatus.Finished]: {
+  [ExecutionStatus.Finished]: {
     tone: "success",
     icon: <CheckCircleOutlined />,
     translationKey: "task.finished",
   },
-  [TaskStatus.Running]: {
+  [ExecutionStatus.Running]: {
     tone: "active",
     icon: spinningIcon,
     translationKey: "task.running",
   },
-  [TaskStatus.Stopping]: {
+  [ExecutionStatus.Stopping]: {
     tone: "active",
     icon: spinningIcon,
     translationKey: "task.stopping",
   },
-  [TaskStatus.Stopped]: {
+  [ExecutionStatus.Stopped]: {
     tone: "warning",
     icon: <StopOutlined />,
     translationKey: "task.stopped",
   },
-  [TaskStatus.WaitMinions]: {
+  [ExecutionStatus.WaitMinions]: {
     tone: "active",
     icon: spinningIcon,
     translationKey: "task.wait-minions",
   },
 };
 
-const TTL_STOP_VIEW: Partial<Record<TaskStatus, Pick<StatusView, "icon" | "translationKey">>> = {
-  [TaskStatus.Stopping]: {
-    icon: spinningIcon,
-    translationKey: "task.stopping-by-ttl",
-  },
-  [TaskStatus.Stopped]: {
-    icon: <WarningOutlined />,
-    translationKey: "task.stopped-by-ttl",
-  },
-};
+const TTL_STOP_VIEW: Partial<Record<ExecutionStatus, Pick<StatusView, "icon" | "translationKey">>> =
+  {
+    [ExecutionStatus.Stopping]: {
+      icon: spinningIcon,
+      translationKey: "task.stopping-by-ttl",
+    },
+    [ExecutionStatus.Stopped]: {
+      icon: <WarningOutlined />,
+      translationKey: "task.stopped-by-ttl",
+    },
+  };
 
 export function TaskStatusBadge({ status, reason, size }: TaskStatusBadgeProps) {
   const { t } = useTranslation();

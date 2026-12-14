@@ -28,8 +28,10 @@ import { Link } from "react-router";
 import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
 import { INSTANT_COLLAPSE_MOTION } from "saltbox-core/shared/constants/collapse-motion";
+import { buildExecutionPagePath, ExecutionKind } from "saltbox-core/shared/execution";
 
 import { buildPolicyTableRows, type MinionPolicyTableRow } from "../helpers/flatten-policy-groups";
+import { getPolicyMinionId } from "../helpers/get-policy-minion-id";
 import { groupPoliciesByCollectionLevel } from "../helpers/group-policies-by-collection-level";
 import { getPolicyTemplateLabel } from "../helpers/policy-title";
 import type { MinionPoliciesStore } from "../store/minion-policies-store";
@@ -142,7 +144,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
         (row) =>
           t("task.page-title", {
             templateName: getPolicyTemplateLabel(row.policy, i18n.language) || EMPTY_VALUE,
-            taskId: row.policy.task_id,
+            taskId: getPolicyMinionId(row.policy),
           }),
         {
           id: "title",
@@ -173,7 +175,11 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                 <FastTableRowExpander row={row} reserveSpace />
                 <PolicyConditionTag condition={row.original.condition} />
                 <Link
-                  to={`/core/minions/${row.original.collectionSlug}/tasks/${row.original.policy.task_id}`}
+                  to={buildExecutionPagePath(
+                    ExecutionKind.Policy,
+                    getPolicyMinionId(row.original.policy),
+                    row.original.collectionSlug
+                  )}
                 >
                   {getValue()}
                 </Link>

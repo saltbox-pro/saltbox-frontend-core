@@ -1,8 +1,4 @@
-import {
-  type CollectionModel,
-  type TaskTargetMinion,
-  TaskType,
-} from "@saltbox/saltbox-core-api-client";
+import { type CollectionModel, type TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import {
   type MinionsTaskModalCreatePlugin,
   publish,
@@ -17,6 +13,7 @@ import {
   PluginRenderData,
   PluginRenderHandlers,
 } from "saltbox-core/features/task-create";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { appStore, i18nStore } from "saltbox-core/store";
 
 export type TaskCreateModalProps = {
@@ -70,7 +67,7 @@ export const TaskCreateModal: FC<TaskCreateModalProps> = ({
 
   const context = useMemo(
     () => ({
-      taskType: TaskType.Classic,
+      executionKind: ExecutionKind.Task,
       slug,
       collection,
       minionList,

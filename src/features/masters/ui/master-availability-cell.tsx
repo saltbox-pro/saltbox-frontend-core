@@ -1,5 +1,5 @@
 import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
-import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client-next";
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import { StatusBadge } from "@saltbox/saltbox-frontend-common";
 import { Skeleton } from "antd";
 import { useTranslation } from "react-i18next";

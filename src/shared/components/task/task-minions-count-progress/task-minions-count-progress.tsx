@@ -1,4 +1,3 @@
-import { TaskMinionStatus, type TaskModel, TaskType } from "@saltbox/saltbox-core-api-client";
 import { Flex, Popover, Progress } from "antd";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,19 +9,24 @@ import {
   readTaskMinionsCount,
   TASK_MINION_COUNT_POPOVER_ROWS,
 } from "saltbox-core/shared/components/minion-task-status";
+import {
+  type ExecutionMinionsCount,
+  ExecutionKind,
+  ExecutionMinionStatus,
+} from "saltbox-core/shared/execution";
 
 import styles from "./task-minions-count-progress.module.css";
 
 type TaskMinionsCountProgressProps = {
-  counts: TaskModel["minions_count"] | null | undefined;
-  taskType?: TaskType | null;
+  counts: ExecutionMinionsCount;
+  executionKind?: ExecutionKind | null;
 };
 
-export function TaskMinionsCountProgress({ counts, taskType }: TaskMinionsCountProgressProps) {
+export function TaskMinionsCountProgress({ counts, executionKind }: TaskMinionsCountProgressProps) {
   const { t } = useTranslation();
   const countsView = readTaskMinionsCount(counts);
   const { total: totalMinions, success: statusSuccess, failed: statusFailed } = countsView;
-  const showPolicyStatuses = includesPolicyClientStatuses(taskType);
+  const showPolicyStatuses = includesPolicyClientStatuses(executionKind);
 
   const progressStrokeColors = useMemo(() => {
     return Array.from({ length: 10 }, (_, i) => {
@@ -30,10 +34,10 @@ export function TaskMinionsCountProgress({ counts, taskType }: TaskMinionsCountP
         return "#bfbfbf";
       }
       if (i < Math.ceil((statusSuccess / totalMinions) * 10)) {
-        return getTaskMinionStatusColor(TaskMinionStatus.Success);
+        return getTaskMinionStatusColor(ExecutionMinionStatus.Success);
       }
       if (i < Math.ceil(((statusSuccess + statusFailed) / totalMinions) * 10)) {
-        return getTaskMinionStatusColor(TaskMinionStatus.Failed);
+        return getTaskMinionStatusColor(ExecutionMinionStatus.Failed);
       }
       return "#bfbfbf";
     });

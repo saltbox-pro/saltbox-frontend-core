@@ -1,5 +1,5 @@
 import { EllipsisOutlined } from "@ant-design/icons";
-import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client-next";
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import {
   Dropdown,
   formatTimeByUserTZ,

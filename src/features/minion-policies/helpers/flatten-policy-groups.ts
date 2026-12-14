@@ -1,7 +1,7 @@
 import type {
   MinionPolicyGroupSchema,
-  TaskMinionForPolicySchema,
-  TaskRequirementResultType,
+  PolicyMinionForPolicySchema,
+  PolicyRequirementResultType,
 } from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTree, type PolicyTreeNode } from "./build-policy-tree";
@@ -11,8 +11,8 @@ export type MinionPolicyTableRow = {
   collectionId: string;
   collectionSlug: string;
   collectionTitle: string;
-  policy: TaskMinionForPolicySchema;
-  condition: TaskRequirementResultType | null;
+  policy: PolicyMinionForPolicySchema;
+  condition: PolicyRequirementResultType | null;
   children?: MinionPolicyTableRow[];
 };
 

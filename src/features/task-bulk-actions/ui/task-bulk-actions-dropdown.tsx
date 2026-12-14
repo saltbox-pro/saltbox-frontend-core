@@ -1,5 +1,4 @@
 import { StopOutlined } from "@ant-design/icons";
-import { TaskListResponseSchema } from "@saltbox/saltbox-core-api-client";
 import {
   ActionDropdown,
   type ActionDropdownItem,
@@ -10,6 +9,8 @@ import {
 import { Flex } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
+
 import { stopTasks } from "../api/stop-tasks";
 import { TasksApiUnavailableError } from "../api/tasks-api-unavailable-error";
 import { getStoppableTasks } from "../model/get-stoppable-tasks";
@@ -18,7 +19,7 @@ import { notifyBulkActionResult } from "./notify-bulk-action-result";
 
 type TaskBulkActionsDropdownProps = {
   isPolicy?: boolean;
-  selectedTasks: TaskListResponseSchema[];
+  selectedTasks: ExecutionListItem[];
   onCompleted: () => void;
 };
 
@@ -54,7 +55,10 @@ export const TaskBulkActionsDropdown = ({
       cancelText: tCommon("actions.cancel"),
       onOk: async () => {
         try {
-          const result = await stopTasks(stoppableTasks);
+          const result = await stopTasks(
+            stoppableTasks,
+            isPolicy ? ExecutionKind.Policy : ExecutionKind.Task
+          );
           notifyBulkActionResult(t, { ...result, skipped: result.skipped + skippedCount }, context);
           if (result.succeeded > 0 || result.skipped > 0) {
             onCompleted();

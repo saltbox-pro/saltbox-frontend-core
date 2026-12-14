@@ -1,4 +1,3 @@
-import { TaskStatus } from "@saltbox/saltbox-core-api-client";
 import { formatTimeByUserTZ, runMutation } from "@saltbox/saltbox-frontend-common";
 import { Divider, Flex, Skeleton } from "antd";
 import { observer } from "mobx-react-lite";
@@ -8,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { EditableTtl } from "saltbox-core/features/job-ttl";
 import { OpenRelatedJobsButton } from "saltbox-core/shared/components/jobs/open-related-jobs-button";
 import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badge";
+import { ExecutionStatus } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
 
 import { TaskDetailItem } from "./task-detail-item";
@@ -23,7 +23,8 @@ const getTaskTtlExpiresAt = (task: TaskStore["task"]): Date | null => {
   if (
     !task?.last_started_dt ||
     task.ttl_task == null ||
-    (task.status?.type !== TaskStatus.Running && task.status?.type !== TaskStatus.WaitMinions)
+    (task.status?.type !== ExecutionStatus.Running &&
+      task.status?.type !== ExecutionStatus.WaitMinions)
   ) {
     return null;
   }
@@ -61,6 +62,7 @@ export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: Ta
       )}
 
       <TaskRunControl
+        isPolicy={taskStore.isPolicy}
         isRunTaskLoading={taskStore.isRunTaskLoading}
         isStopTaskLoading={taskStore.isStopTaskLoading}
         isRestartFailedLoading={taskStore.isRestartFailedLoading}
@@ -76,16 +78,14 @@ export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: Ta
       {!!taskId && (
         <OpenRelatedJobsButton
           sourceId={taskId}
-          sourceType={taskStore.task?.task_type === "policy" ? "policy" : "task"}
+          sourceType={taskStore.isPolicy ? "policy" : "task"}
         />
       )}
 
       {taskStore.task ? (
         <Flex align="center">
           <TaskDetailItem label={t("task.type")}>
-            {taskStore.task.task_type === "classic"
-              ? t("task.type-classic")
-              : t("task.type-policy")}
+            {taskStore.isPolicy ? t("task.type-policy") : t("task.type-classic")}
           </TaskDetailItem>
           <Divider type="vertical" />
           <TaskDetailItem label={tCommon("fields.created")}>

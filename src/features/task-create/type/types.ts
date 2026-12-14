@@ -1,14 +1,15 @@
 import {
   CollectionModel,
+  PolicyCreateRequestSchema,
   TaskCreateRequestSchema,
   TaskData,
   TaskTargetMinion,
   TaskTemplateModel,
-  TaskType,
 } from "@saltbox/saltbox-core-api-client";
 import { ReactNode } from "react";
 import type { OptionList } from "react-querybuilder";
 
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import type { DurationFieldUnit } from "saltbox-core/shared/utils/job-modal-utils";
 
 export type SelectedTaskTemplate =
@@ -63,7 +64,7 @@ export type TaskTemplateDraft = {
 };
 
 export type TaskCreationContext = {
-  taskType?: TaskType;
+  executionKind?: ExecutionKind;
   collection?: CollectionModel;
   minionList?: Array<TaskTargetMinion>;
   query?: object;
@@ -77,7 +78,7 @@ export type PluginRenderHandlers = {
 };
 
 export type PluginRenderData = {
-  taskCreateRequest: TaskCreateRequestSchema;
+  taskCreateRequest: TaskCreateRequestSchema | PolicyCreateRequestSchema;
   templateDescription: string;
   collectionName?: string;
 };

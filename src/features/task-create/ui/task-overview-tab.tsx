@@ -1,4 +1,3 @@
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   isMongoQueryEmpty,
   maskPasswordFields,
@@ -9,6 +8,7 @@ import { observer } from "mobx-react-lite";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
@@ -20,7 +20,7 @@ import { TaskCreateFooter } from "./task-create-footer";
 import { TaskTargetMasters } from "./task-target-masters";
 
 export type TaskOverviewTabProps = {
-  type: TaskType;
+  type: ExecutionKind;
   isLoading?: boolean;
   overviewData: TaskOverviewData;
   pluginButtons?: ReactNode;
@@ -57,9 +57,9 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
     [context, template]
   );
 
-  const targeting = useTaskTargetingMasters(targetingMastersBody);
+  const targeting = useTaskTargetingMasters(targetingMastersBody, context.executionKind);
   const { neverActiveMinions } = targeting.summary;
-  const isPolicy = type === TaskType.Policy;
+  const isPolicy = type === ExecutionKind.Policy;
 
   const detailsData = useMemo<TaskDetailsData>(
     () => ({
@@ -73,7 +73,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         template?.ui_schema
       ),
       system: {
-        taskType: context.taskType!,
+        executionKind: context.executionKind!,
         batchSize: configuration.batch_size,
         maxParallelJobs: configuration.max_jobs_count_at_same_time,
         maxRetries: configuration.max_retries,

@@ -1,4 +1,5 @@
 import {
+  PolicyListResponseSchemaFromJSON,
   TaskListResponseSchemaFromJSON,
   TaskTemplatePublicSchemaFromJSON,
 } from "@saltbox/saltbox-core-api-client";
@@ -19,6 +20,14 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 const isContentUpdateFile = (value: unknown): value is ContentUpdateFile =>
   isRecord(value) && typeof value.path === "string" && typeof value.change_type === "string";
 
+const parseDependantExecution = (value: unknown) => {
+  if (isRecord(value) && "requirements" in value) {
+    return PolicyListResponseSchemaFromJSON(value);
+  }
+
+  return TaskListResponseSchemaFromJSON(value);
+};
+
 export function parseContentUpdateCheckResult(returnValue: unknown): ContentUpdateCheckResult {
   const result = isRecord(returnValue) ? returnValue.result : undefined;
 
@@ -30,7 +39,7 @@ export function parseContentUpdateCheckResult(returnValue: unknown): ContentUpda
     token: result.token,
     files: asArray(result.files).filter(isContentUpdateFile),
     templates: asArray(result.templates).map(TaskTemplatePublicSchemaFromJSON),
-    dependant_tasks: asArray(result.dependant_tasks).map(TaskListResponseSchemaFromJSON),
+    dependant_tasks: asArray(result.dependant_tasks).map(parseDependantExecution),
   };
 }
 

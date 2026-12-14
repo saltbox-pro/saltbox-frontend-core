@@ -1,5 +1,4 @@
 import { EditOutlined, SaveOutlined } from "@ant-design/icons";
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   EMPTY_VALUE,
   ErrorZone,
@@ -45,6 +44,7 @@ import { CollectionMinionsCountTag } from "saltbox-core/shared/components/collec
 import { MinionsQueryBuilder } from "saltbox-core/shared/components/minions-query-builder";
 import { COLLECTION_TAB_QUERY_PARAM } from "saltbox-core/shared/constants/collection";
 import { ExtraDataCategoriesContext } from "saltbox-core/shared/contexts/extra-data-categories-context";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { localizeCollectionReferenceError } from "saltbox-core/shared/helpers/localize-collection-reference-error";
 import { useMinionFilterSchemaLocalization } from "saltbox-core/shared/hooks/useMinionFilterSchemaLocalization";
 import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
@@ -317,7 +317,7 @@ const MinionsPage = observer(() => {
           tabKey === "tasks" ? (
             <MinionsTaskView
               slug={slug}
-              taskType={TaskType.Classic}
+              executionKind={ExecutionKind.Task}
               filterStore={tasksFilterStore}
             />
           ) : null,
@@ -330,7 +330,7 @@ const MinionsPage = observer(() => {
           tabKey === "policies" ? (
             <MinionsTaskView
               slug={slug}
-              taskType={TaskType.Policy}
+              executionKind={ExecutionKind.Policy}
               filterStore={policiesFilterStore}
             />
           ) : null,

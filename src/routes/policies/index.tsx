@@ -1,4 +1,3 @@
-import { TaskListResponseSchema, TaskType } from "@saltbox/saltbox-core-api-client";
 import {
   FastTable,
   PageHeader,
@@ -8,7 +7,7 @@ import {
   WebSocketService,
 } from "@saltbox/saltbox-frontend-common";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -17,20 +16,25 @@ import {
   TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS,
   useTaskTableColumns,
 } from "saltbox-core/shared/components/task/table";
-import { getTasksFilterSchema } from "saltbox-core/shared/constants/filter-schemas";
+import {
+  buildExecutionPagePath,
+  ExecutionKind,
+  type ExecutionListItem,
+} from "saltbox-core/shared/execution";
+import { useExecutionFilterSchema } from "saltbox-core/shared/hooks/useExecutionFilterSchema";
 import { apiCoreStore, appStore, TasksFilterStore, TasksStore } from "saltbox-core/store";
 
 import { TasksQueryBuilder } from "../minions.$slug/-components/tasks-query-builder";
 
-const PoliciesTable = FastTable.Paginated<TaskListResponseSchema>;
+const PoliciesTable = FastTable.Paginated<ExecutionListItem>;
 
 export default observer(function PoliciesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const [tasksStore] = useState(() => new TasksStore(TaskType.Policy));
+  const [tasksStore] = useState(() => new TasksStore(ExecutionKind.Policy));
   const [filterStore] = useState(() => new TasksFilterStore([], "policiesFilter"));
-  const [webSocketService] = useState(() => new WebSocketService<TaskListResponseSchema>());
+  const [webSocketService] = useState(() => new WebSocketService<ExecutionListItem>());
 
   const {
     rowSelection,
@@ -45,25 +49,18 @@ export default observer(function PoliciesPage() {
     tasksStore.loadTasks();
   };
 
-  const filterSchema = useMemo(
-    () =>
-      getTasksFilterSchema(t, {
-        includeTargetCollection: true,
-        includeSourceType: false,
-        taskType: TaskType.Policy,
-      }),
-    [t]
-  );
+  const filterSchema = useExecutionFilterSchema({
+    includeTargetCollection: true,
+    includeSourceType: true,
+    executionKind: ExecutionKind.Policy,
+  });
 
   const taskColumns = useTaskTableColumns({
-    taskType: TaskType.Policy,
+    executionKind: ExecutionKind.Policy,
     includeTargetCollection: true,
   });
 
-  const columns = useMemo(
-    () => [createSelectColumn<TaskListResponseSchema>(), ...taskColumns],
-    [taskColumns]
-  );
+  const columns = [createSelectColumn<ExecutionListItem>(), ...taskColumns];
 
   useEffect(() => {
     filterStore.updateFilterSchema(filterSchema);
@@ -76,14 +73,13 @@ export default observer(function PoliciesPage() {
 
   useEffect(() => {
     webSocketService.connect(
-      `${apiCoreStore.env?.ws_server_url}/tasks`,
+      `${apiCoreStore.env?.ws_server_url}/policies`,
       appStore.authStore?.user?.access_token,
       {
-        onMessage: (messages: Array<WebSocketMessage<TaskListResponseSchema>>) => {
+        onMessage: (messages: Array<WebSocketMessage<ExecutionListItem>>) => {
           if (messages?.length > 0) {
             const filteredMessages = messages
-              .filter((message) => message.message_tag === "task")
-              .filter((message) => message.payload.task_type === TaskType.Policy)
+              .filter((message) => message.message_tag === "policy")
               .map((message) => message.payload);
 
             tasksStore.updateTasks(filteredMessages);
@@ -146,7 +142,9 @@ export default observer(function PoliciesPage() {
           onRowSelectionChange={handleRowSelectionChange}
           onLazyLoad={(pagination, sorting) => tasksStore.handleLazyLoad(pagination, sorting)}
           onRowClick={(task) =>
-            navigate(`/core/minions/${task.target_collection.slug}/tasks/${task.id}`)
+            navigate(
+              buildExecutionPagePath(ExecutionKind.Policy, task.id, task.target_collection.slug)
+            )
           }
           useVirtualScroll={false}
         />
