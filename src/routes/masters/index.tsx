@@ -24,6 +24,10 @@ function MastersPage() {
   const { isLoading, isManualPinging, isPinging, masters, mastersLoad } = mastersStore;
   const [masterToRename, setMasterToRename] = useState<MasterViewSchema>();
 
+  const handleOpenRenameModal = (master: MasterViewSchema) => {
+    setMasterToRename((currentMaster) => currentMaster ?? master);
+  };
+
   const handlePingMasters = (manual: boolean) => {
     runMutation({
       run: () => mastersStore.pingMasters({ manual }),
@@ -97,7 +101,7 @@ function MastersPage() {
                     key={master.id}
                     master={master}
                     onChangeStatus={changeMasterStatus}
-                    onRename={setMasterToRename}
+                    onRename={handleOpenRenameModal}
                   />
                 ))}
               </div>
@@ -108,7 +112,10 @@ function MastersPage() {
         </Skeleton>
       </ErrorZone>
       {masterToRename && (
-        <RenameMasterModal master={masterToRename} onClose={() => setMasterToRename(undefined)} />
+        <RenameMasterModal
+          master={masterToRename}
+          onAfterClose={() => setMasterToRename(undefined)}
+        />
       )}
     </>
   );
