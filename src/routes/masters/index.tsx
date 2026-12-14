@@ -1,5 +1,5 @@
 import { ApiOutlined } from "@ant-design/icons";
-import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
+import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client-next";
 import {
   ErrorZone,
   PageHeader,

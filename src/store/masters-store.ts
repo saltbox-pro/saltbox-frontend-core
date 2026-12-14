@@ -1,4 +1,4 @@
-import { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
+import { MasterViewSchema } from "@saltbox/saltbox-core-api-client-next";
 import {
   createLoader,
   createMastersStore,
