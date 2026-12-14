@@ -16,13 +16,15 @@ import {
   SettingOutlined,
   WindowsOutlined,
 } from "@ant-design/icons";
-import { type MinionDetailSchema, PolicyMinionStatusCode } from "@saltbox/saltbox-core-api-client";
+import {
+  type MinionDetailSchema,
+  PolicyMinionStatusCode,
+} from "@saltbox/saltbox-core-api-client-next";
 import { ErrorZone, RelativeTime } from "@saltbox/saltbox-frontend-common";
 import { Badge, Button, Collapse, type CollapseProps, Flex, Skeleton, Tag, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
 import { MasterLink } from "saltbox-core/features/masters";
 import {
@@ -59,7 +61,9 @@ const policyRefreshMs = 10_000;
 function PolicyRow({
   item,
   phase,
+  onOpen,
 }: {
+  onOpen: (assignmentId: string) => void;
   item: PolicyWindowItem;
   phase: "previous" | "current" | "upcoming";
 }) {
@@ -70,9 +74,9 @@ function PolicyRow({
   return (
     <li aria-current={phase === "current" ? "step" : undefined}>
       <div>
-        <Link to={`/core/minions/${collection.slug}/tasks/${policy.obj_id}`}>
+        <button type="button" onClick={() => onOpen(policy.id)}>
           {getPolicyTemplateLabel(policy, i18n.language) || policy.obj_id}
-        </Link>
+        </button>
         <div className={styles.source}>
           <FolderOutlined /> {collection.title}
           {time && (
@@ -139,14 +143,19 @@ const PolicyOverview = observer(function PolicyOverview({
                 </div>
                 <ol className={styles.policies}>
                   {previous.map((item) => (
-                    <PolicyRow key={item.policy.id} item={item} phase="previous" />
+                    <PolicyRow
+                      onOpen={store.openPolicy}
+                      key={item.policy.id}
+                      item={item}
+                      phase="previous"
+                    />
                   ))}
                 </ol>
               </div>
             )}
             {current && (
               <ol className={styles.policies} aria-label={t("minions.drawer.current")}>
-                <PolicyRow item={current} phase="current" />
+                <PolicyRow onOpen={store.openPolicy} item={current} phase="current" />
               </ol>
             )}
             {upcoming.length > 0 && (
@@ -154,7 +163,12 @@ const PolicyOverview = observer(function PolicyOverview({
                 <div className={styles.previewLabel}>{t("minions.drawer.upcoming")}</div>
                 <ol className={styles.policies}>
                   {upcoming.map((item) => (
-                    <PolicyRow key={item.policy.id} item={item} phase="upcoming" />
+                    <PolicyRow
+                      onOpen={store.openPolicy}
+                      key={item.policy.id}
+                      item={item}
+                      phase="upcoming"
+                    />
                   ))}
                 </ol>
               </div>

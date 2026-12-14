@@ -5,7 +5,6 @@ import {
   JobsApi,
   MastersApi,
   MinionCollectionsApi,
-  MinionsApi,
   PillarsApi,
   SaltKeysApi,
   TaskTemplatesFilesApi,
@@ -15,6 +14,7 @@ import {
   TasksApi,
   UtilsApi,
 } from "@saltbox/saltbox-core-api-client";
+import * as ResourceApi from "@saltbox/saltbox-core-api-client-next";
 import { computed, makeObservable, observable } from "mobx";
 
 import { appStore, envStore } from "saltbox-core/store";
@@ -22,16 +22,21 @@ import { appStore, envStore } from "saltbox-core/store";
 class ApiCoreStore {
   @observable public serviceName: string;
 
-  private get apiConfig() {
+  private get connectionOptions() {
     if (!this.env || !appStore.authStore?.user?.access_token) {
       return undefined;
     }
-    return new Configuration({
+    return {
       basePath: this.env?.api_base_path,
       headers: {
         Authorization: `Bearer ${appStore.authStore.user.access_token}`,
       },
-    });
+    };
+  }
+
+  private get apiConfig() {
+    const options = this.connectionOptions;
+    return options && new Configuration(options);
   }
 
   constructor(serviceName: string) {
@@ -61,7 +66,13 @@ class ApiCoreStore {
   }
 
   @computed get minionsApi() {
-    return this.apiConfig && new MinionsApi(this.apiConfig);
+    const options = this.connectionOptions;
+    return options && new ResourceApi.MinionsApi(new ResourceApi.Configuration(options));
+  }
+
+  @computed get policiesApi() {
+    const options = this.connectionOptions;
+    return options && new ResourceApi.PoliciesApi(new ResourceApi.Configuration(options));
   }
 
   @computed get tasksApi() {

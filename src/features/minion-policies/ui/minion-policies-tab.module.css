@@ -169,3 +169,26 @@
 .policyConditionTag :global(.anticon) {
   margin-inline-end: 0;
 }
+
+.policySource:not([hidden]) {
+  display: contents;
+}
+
+.policyDetails {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.policyLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ant-color-link, #1677ff);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.policyLink:hover {
+  color: var(--ant-color-link-hover, #4096ff);
+}

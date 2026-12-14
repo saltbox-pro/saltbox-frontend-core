@@ -1,7 +1,7 @@
 import type {
   CollectionTreeNodeSchema,
   MinionPolicyGroupSchema,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 import { createLoader } from "@saltbox/saltbox-frontend-common";
 import { makeAutoObservable } from "mobx";
 
@@ -15,6 +15,25 @@ export class MinionPoliciesStore {
 
   private loadedPoliciesMinionInnerId: string | undefined;
   private loadedTreeMinionInnerId: string | undefined;
+
+  private selectedAssignmentId: string | null = null;
+
+  get selectedPolicy() {
+    if (!this.selectedAssignmentId) return undefined;
+    for (const group of this.groups) {
+      const match = group.policies?.find((item) => item.id === this.selectedAssignmentId);
+      if (match) return match;
+    }
+    return undefined;
+  }
+
+  openPolicy = (assignmentId: string) => {
+    this.selectedAssignmentId = assignmentId;
+  };
+
+  closePolicy = () => {
+    this.selectedAssignmentId = null;
+  };
 
   readonly policiesLoad = createLoader({
     run: fetchMinionPolicies,
@@ -80,6 +99,7 @@ export class MinionPoliciesStore {
     this.loadedPoliciesMinionInnerId = minionInnerId;
 
     if (!isSameMinion) {
+      this.closePolicy();
       this.groups = [];
       this.policiesLoad.resetInitial();
     }

@@ -23,7 +23,6 @@ import clsx from "clsx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
 import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
@@ -142,7 +141,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
         (row) =>
           t("task.page-title", {
             templateName: getPolicyTemplateLabel(row.policy, i18n.language) || EMPTY_VALUE,
-            taskId: row.policy.task_id,
+            taskId: row.policy.obj_id,
           }),
         {
           id: "title",
@@ -172,18 +171,20 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                 )}
                 <FastTableRowExpander row={row} reserveSpace />
                 <PolicyConditionTag condition={row.original.condition} />
-                <Link
-                  to={`/core/minions/${row.original.collectionSlug}/tasks/${row.original.policy.task_id}`}
+                <button
+                  type="button"
+                  className={styles.policyLink}
+                  onClick={() => store.openPolicy(row.original.policy.id)}
                 >
                   {getValue()}
-                </Link>
+                </button>
               </span>
             );
           },
           meta: { width: "55%", minWidth: 520 },
         }
       ),
-    [flatCollectionAnchorId, i18n.language, t]
+    [flatCollectionAnchorId, i18n.language, store, t]
   );
 
   const statusColumn = useMemo(

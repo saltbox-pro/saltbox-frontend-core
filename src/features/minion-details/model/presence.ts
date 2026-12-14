@@ -1,4 +1,4 @@
-import type { History } from "@saltbox/saltbox-core-api-client";
+import type { History } from "@saltbox/saltbox-core-api-client-next";
 
 export const presenceStates = ["online", "offline", "unknown"] as const;
 

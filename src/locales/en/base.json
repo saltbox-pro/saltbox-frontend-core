@@ -119,6 +119,9 @@
     "minion-id-not-specified": "Unable to determine Minion ID",
     "minion-collections": "Minion collections",
     "policies": {
+      "client-execution": "Execution on this minion",
+      "description": "Description",
+      "back": "Back",
       "empty": "No applicable policies for this minion",
       "policies-count": "Policies: {{count}}",
       "condition-any": "After parent finishes with any result",

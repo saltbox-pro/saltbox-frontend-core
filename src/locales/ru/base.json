@@ -121,6 +121,9 @@
     "minion-id-not-specified": "Не удалось определить ID клиента",
     "minion-collections": "Коллекции клиента",
     "policies": {
+      "client-execution": "Выполнение на клиенте",
+      "description": "Описание",
+      "back": "Назад",
       "empty": "Нет применимых политик для этого клиента",
       "policies-count": "Политик: {{count}}",
       "condition-any": "После любого завершения родителя",

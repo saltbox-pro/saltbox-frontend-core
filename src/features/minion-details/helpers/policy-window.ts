@@ -1,7 +1,7 @@
 import {
   type MinionPolicyGroupSchema,
   PolicyMinionStatusCode,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 
 const windowSize = 5;
 const rowsAbove = Math.floor(windowSize / 2);

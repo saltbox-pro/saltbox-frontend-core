@@ -1,8 +1,8 @@
-import type { TaskMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
+import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client-next";
 import { getLocalizedText } from "@saltbox/saltbox-frontend-common";
 
 export function getPolicyTemplateLabel(
-  policy: TaskMinionForPolicySchema,
+  policy: PolicyMinionForPolicySchema,
   language: string
 ): string | null {
   const templateTitle = policy.task_template?.title

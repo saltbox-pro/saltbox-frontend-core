@@ -1,5 +1,5 @@
 import { CheckCircleOutlined, CloseCircleOutlined, MinusCircleOutlined } from "@ant-design/icons";
-import { TaskRequirementResultType } from "@saltbox/saltbox-core-api-client";
+import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client-next";
 import { Tag } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { POLICY_CONDITION_LABEL_KEY } from "../helpers/policy-condition-label";
 import styles from "./minion-policies-tab.module.css";
 
 type PolicyConditionTagProps = {
-  condition: TaskRequirementResultType | null;
+  condition: PolicyRequirementResultType | null;
 };
 
 type ConditionTagView = {
@@ -17,16 +17,16 @@ type ConditionTagView = {
   icon: ReactNode;
 };
 
-const CONDITION_TAG_VIEW: Record<TaskRequirementResultType, ConditionTagView> = {
-  [TaskRequirementResultType.Any]: {
+const CONDITION_TAG_VIEW: Record<PolicyRequirementResultType, ConditionTagView> = {
+  [PolicyRequirementResultType.Any]: {
     color: "default",
     icon: <MinusCircleOutlined />,
   },
-  [TaskRequirementResultType.OnlySuccess]: {
+  [PolicyRequirementResultType.OnlySuccess]: {
     color: "success",
     icon: <CheckCircleOutlined />,
   },
-  [TaskRequirementResultType.OnlyFailed]: {
+  [PolicyRequirementResultType.OnlyFailed]: {
     color: "error",
     icon: <CloseCircleOutlined />,
   },

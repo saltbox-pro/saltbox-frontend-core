@@ -1,4 +1,4 @@
-import type { History, Period } from "@saltbox/saltbox-core-api-client";
+import type { History, Period } from "@saltbox/saltbox-core-api-client-next";
 
 import {
   presenceByDay,

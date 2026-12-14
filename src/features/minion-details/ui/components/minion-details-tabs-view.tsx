@@ -8,7 +8,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Parcel from "single-spa-react/parcel";
 
-import { MinionPoliciesStore, MinionPoliciesTab } from "saltbox-core/features/minion-policies";
+import {
+  MinionPoliciesStore,
+  MinionPoliciesTab,
+  MinionPolicyPanel,
+} from "saltbox-core/features/minion-policies";
 import { isMinionNeverActive } from "saltbox-core/shared/helpers/minion-activity";
 import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 import { appStore, i18nStore } from "saltbox-core/store";
@@ -91,21 +95,25 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
         label: t("minions.tab-labels.dashboard"),
         className: styles.minionTabWithBottomOffset,
         children: tabKey === "dashboard" && (
-          <MinionDashboardTab
-            collectionSlug={collectionSlug}
-            minion={minion}
-            isMinionLoading={isMinionLoading}
-            onFilterButton={onFilterButton}
-            onOpenPoliciesTab={handleOpenPoliciesTab}
-            policiesStore={policiesStore}
-          />
+          <MinionPolicyPanel store={policiesStore}>
+            <MinionDashboardTab
+              collectionSlug={collectionSlug}
+              minion={minion}
+              isMinionLoading={isMinionLoading}
+              onFilterButton={onFilterButton}
+              onOpenPoliciesTab={handleOpenPoliciesTab}
+              policiesStore={policiesStore}
+            />
+          </MinionPolicyPanel>
         ),
       },
       policies: {
         key: "policies",
         label: t("minions.tab-policies"),
         children: !!minion?.id && tabKey === "policies" && (
-          <MinionPoliciesTab key={minion.id} minion={minion} store={policiesStore} isInDrawer />
+          <MinionPolicyPanel store={policiesStore}>
+            <MinionPoliciesTab key={minion.id} minion={minion} store={policiesStore} isInDrawer />
+          </MinionPolicyPanel>
         ),
       },
       "job-returns": {

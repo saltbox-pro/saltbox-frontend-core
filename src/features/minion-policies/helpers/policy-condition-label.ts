@@ -1,7 +1,7 @@
-import { TaskRequirementResultType } from "@saltbox/saltbox-core-api-client";
+import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client-next";
 
-export const POLICY_CONDITION_LABEL_KEY: Record<TaskRequirementResultType, string> = {
-  [TaskRequirementResultType.Any]: "minions.policies.condition-any",
-  [TaskRequirementResultType.OnlySuccess]: "minions.policies.condition-only-success",
-  [TaskRequirementResultType.OnlyFailed]: "minions.policies.condition-only-failed",
+export const POLICY_CONDITION_LABEL_KEY: Record<PolicyRequirementResultType, string> = {
+  [PolicyRequirementResultType.Any]: "minions.policies.condition-any",
+  [PolicyRequirementResultType.OnlySuccess]: "minions.policies.condition-only-success",
+  [PolicyRequirementResultType.OnlyFailed]: "minions.policies.condition-only-failed",
 };
