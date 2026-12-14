@@ -24,10 +24,9 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex, Radio, Skeleton, Spin, Statistic, Tooltip, Typography, message } from "antd";
 import { observer } from "mobx-react-lite";
-import { useCallback, useEffect, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import Parcel from "single-spa-react/parcel";
 
 import {
   JobModalShell,
@@ -43,9 +42,10 @@ import { DefaultJobReturnTable } from "saltbox-core/shared/components/job-return
 import { exportJobReturnsTableCsv } from "saltbox-core/shared/components/job-return-table/service/export-job-returns-table-csv.service";
 import { JobStatusBadge } from "saltbox-core/shared/components/job-status-badge";
 import { useDocumentEvent } from "saltbox-core/shared/hooks/useDocumentEvent";
-import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 import { formatExecutionTime } from "saltbox-core/shared/utils/execution-time-utils";
 import { apiCoreStore, appStore, JobStore, mastersStore } from "saltbox-core/store";
+
+import { buildMasterMinionRedirectPath } from "../model/paths";
 
 import { JobLaunchError } from "./components/job-launch-error";
 import { JobStatusProgress } from "./components/job-status-progress";
@@ -61,9 +61,14 @@ type JobWebSocketMessage = JobModel | JobReturnModel;
 interface JobDetailsProps {
   jobId: string | undefined;
   onBack?: () => void;
+  minionDrawer?: ComponentProps<typeof DefaultJobReturnTable>["minionDrawer"];
 }
 
-export const JobDetails = observer(function JobDetails({ jobId, onBack }: JobDetailsProps) {
+export const JobDetails = observer(function JobDetails({
+  jobId,
+  onBack,
+  minionDrawer,
+}: JobDetailsProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
@@ -156,17 +161,11 @@ export const JobDetails = observer(function JobDetails({ jobId, onBack }: JobDet
     [navigate, openRepeatConfigure, shouldRepeat, t, withAcceptedMastersCheck]
   );
 
-  useDocumentEvent("keydown", repeatKeydownHandler, true);
-
-  let jobModalCreatePlugin: React.ReactNode = null;
-  appStore.pluginsStore?.plugins?.["jobs.jobmodal.create"]?.forEach((plugin) => {
-    jobModalCreatePlugin = (
-      <>
-        {jobModalCreatePlugin}
-        <Parcel config={asParcelConfig(plugin.parcel)} wrapWith="div" />
-      </>
-    );
-  });
+  useDocumentEvent(
+    "keydown",
+    minionDrawer?.activeRowId != null ? undefined : repeatKeydownHandler,
+    true
+  );
 
   const handleViewModeChange = useCallback(
     (nextMode: JobViewMode) => {
@@ -507,9 +506,10 @@ export const JobDetails = observer(function JobDetails({ jobId, onBack }: JobDet
                   />
                 ) : (
                   <DefaultJobReturnTable
+                    getMinionHref={buildMasterMinionRedirectPath}
                     jobReturns={effectiveJobReturns}
                     jobStore={jobStore}
-                    enableMinionDrawer={!onBack}
+                    minionDrawer={minionDrawer}
                     isFullOutput={isFullOutput}
                     isStepsView={isStepsViewMode}
                     isTableViewMode={isTableViewMode}
@@ -589,8 +589,6 @@ export const JobDetails = observer(function JobDetails({ jobId, onBack }: JobDet
                   />
                 )}
               </Flex>
-
-              {jobModalCreatePlugin}
             </>
           )}
         </Flex>

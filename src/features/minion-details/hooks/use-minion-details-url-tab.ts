@@ -1,6 +1,6 @@
 import { clearFileBrowserLocationQueryFromWindow } from "@saltbox/saltbox-frontend-common";
 import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import type { MinionActivityFlags } from "saltbox-core/shared/helpers/minion-activity";
 import { appStore } from "saltbox-core/store";
@@ -15,6 +15,7 @@ function getDetailPluginKeys(): string[] {
 }
 
 export function useMinionDetailsUrlTab(minion: MinionActivityFlags | null | undefined) {
+  const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlTabKey = parseMinionDetailsTabKey(searchParams.get("tab"), getDetailPluginKeys());
@@ -27,6 +28,9 @@ export function useMinionDetailsUrlTab(minion: MinionActivityFlags | null | unde
 
   const setUrlTab = useCallback(
     (key: MinionDetailsTabKey, replace: boolean) => {
+      const minionReturnHistory =
+        window.history.state?.minionReturnHistory ?? state?.minionReturnHistory;
+
       // Toolkit FM parcel has its own BrowserRouter; read window so path/file
       // written by the parcel are not dropped when switching tabs.
       setSearchParams(
@@ -40,10 +44,10 @@ export function useMinionDetailsUrlTab(minion: MinionActivityFlags | null | unde
           }
           return newParams;
         },
-        { replace }
+        { replace, state: minionReturnHistory ? { minionReturnHistory } : undefined }
       );
     },
-    [setSearchParams]
+    [setSearchParams, state]
   );
 
   const onTabChange = useCallback((key: MinionDetailsTabKey) => setUrlTab(key, false), [setUrlTab]);

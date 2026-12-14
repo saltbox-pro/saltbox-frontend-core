@@ -30,7 +30,7 @@ import {
   SortingState,
 } from "@tanstack/react-table";
 import { Button, Flex, message, Spin } from "antd";
-import { toJS } from "mobx";
+import { autorun, toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import {
   createContext,
@@ -45,7 +45,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import {
   JobModalShell,
@@ -131,7 +131,7 @@ interface MinionJobReturnsTabViewProps {
   jobReturnsConfig: JobReturnsConfig;
   isFullView?: boolean;
   hideHistory: boolean;
-  jobReturnsTabActions?: React.ReactNode;
+  jobReturnsTabActions: React.ReactElement;
   drawerFilterButton?: React.ReactNode;
   jobReturnsFilter?: React.ReactNode;
 }
@@ -287,15 +287,13 @@ function MinionJobReturnsTabView({
     >
       {jobReturnsFilter && <div className={styles.jobReturnsFilterWrapper}>{jobReturnsFilter}</div>}
       <FastTable.Provider>
-        {(jobReturnsTabActions || drawerFilterButton) && (
-          <div className="page-actions-buttons">
-            {jobReturnsTabActions}
-            <div className={styles.tableTools}>
-              {drawerFilterButton}
-              <FastTable.Toolbar />
-            </div>
+        <div className="page-actions-buttons">
+          {jobReturnsTabActions}
+          <div className={styles.tableTools}>
+            {drawerFilterButton}
+            <FastTable.Toolbar />
           </div>
-        )}
+        </div>
         <MinionJobReturnsTable
           {...jobReturnsConfig}
           tableId={isFullView ? "core-minion-job-returns" : "core-minion-job-returns-drawer"}
@@ -310,20 +308,23 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   isFullView = false,
   isInDrawer,
   isActive,
+  historyKey,
   filtersExtraContainer,
 }: {
-  minion: MinionDetailSchema | null;
+  minion: MinionDetailSchema;
   isFullView?: boolean;
   isInDrawer: boolean;
   isActive: boolean;
+  historyKey?: string;
   filtersExtraContainer: HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [restored] = useState<ReturnHistoryState | undefined>(() => {
-    const saved = window.history.state?.minionReturnHistory;
-    return !isInDrawer && saved?.minionId === minion?.id ? saved : undefined;
+    const saved = window.history.state?.minionReturnHistory ?? state?.minionReturnHistory;
+    return !isInDrawer && saved?.minionId === minion.id ? saved : undefined;
   });
   const { isOpen: shownFilters, toggle: toggleShownFilters } = useFiltersToggle(
     restored?.shownFilters
@@ -334,10 +335,10 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   const lastLoadedMinionIdRef = useRef<string | null>(null);
 
   const jobReturnsFilterStore = useMemo(() => {
-    const store = new JobFilterStore([], `jobReturnsFilter:${minion?.id ?? "unknown"}`);
+    const store = new JobFilterStore([], `jobReturnsFilter:${minion.id}`);
     if (restored) Object.assign(store, restored.filters);
     return store;
-  }, [minion?.id, restored]);
+  }, [minion.id, restored]);
 
   const handleToggleReturn = useCallback((id: string) => {
     setExpandedIds((current) => {
@@ -348,43 +349,44 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
     });
   }, []);
 
+  const saveHistory = useCallback(() => {
+    const historyState: ReturnHistoryState = {
+      minionId: minion.id,
+      pagination: { ...jobStore.pagination },
+      sorting: jobStore.sorting.map((sort) => ({ ...sort })),
+      expandedIds: [...expandedIds],
+      shownFilters,
+      filters: {
+        currentFilters: toJS(jobReturnsFilterStore.currentFilters),
+        searchFilters: toJS(jobReturnsFilterStore.searchFilters),
+        inputMode: jobReturnsFilterStore.inputMode,
+        freeTextQuery: jobReturnsFilterStore.freeTextQuery,
+      },
+    };
+    window.history.replaceState({ ...window.history.state, minionReturnHistory: historyState }, "");
+  }, [expandedIds, jobReturnsFilterStore, jobStore, minion.id, shownFilters]);
+
   const handleOpenJob = useCallback(
     (jobId: JobReturnModel["job_id"]) => {
-      if (!jobId || !minion?.id) return;
+      if (!jobId) return;
       if (isInDrawer) {
         setSelectedJobId(jobId);
         return;
       }
-      const historyState: ReturnHistoryState = {
-        minionId: minion.id,
-        pagination: { ...jobStore.pagination },
-        sorting: jobStore.sorting.map((sort) => ({ ...sort })),
-        expandedIds: [...expandedIds],
-        shownFilters,
-        filters: {
-          currentFilters: toJS(jobReturnsFilterStore.currentFilters),
-          searchFilters: toJS(jobReturnsFilterStore.searchFilters),
-          inputMode: jobReturnsFilterStore.inputMode,
-          freeTextQuery: jobReturnsFilterStore.freeTextQuery,
-        },
-      };
-      window.history.replaceState(
-        { ...window.history.state, minionReturnHistory: historyState },
-        ""
-      );
+      saveHistory();
       navigate(`/core/jobs/${jobId}`);
     },
-    [expandedIds, isInDrawer, jobReturnsFilterStore, jobStore, minion, navigate, shownFilters]
+    [isInDrawer, navigate, saveHistory]
   );
   const handleBackToHistory = useCallback(() => setSelectedJobId(null), []);
 
   const minionTargeting = useMemo(
     () => ({
-      target: minion?.minion_id ?? "",
+      target: minion.minion_id ?? "",
       targetType: CreateJobRequestTgtTypeEnum.Glob,
-      defaultMaster: minion?.master ?? "",
+      defaultMaster: minion.master ?? "",
     }),
-    [minion?.master, minion?.minion_id]
+    [minion.master, minion.minion_id]
   );
 
   const {
@@ -438,15 +440,15 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
   }, [jobReturnsFilterSchema, jobReturnsFilterStore]);
 
   const handleJobReturnsFilterSearch = useCallback(() => {
-    const minionId = minion?.minion_id;
-    const masterId = minion?.master;
+    const minionId = minion.minion_id;
+    const masterId = minion.master;
     if (!minionId || !masterId) return;
 
     jobStore.setMinionContext(minionId, masterId);
     jobStore.mongoDBQuery = jobReturnsFilterStore.searchMongoDBQuery;
     jobStore.pagination.pageIndex = 0;
     jobStore.loadJobReturns();
-  }, [jobReturnsFilterStore, jobStore, minion?.master, minion?.minion_id]);
+  }, [jobReturnsFilterStore, jobStore, minion.master, minion.minion_id]);
 
   const handleJobReturnsFilterReset = useCallback(() => {
     jobReturnsFilterStore.handleResetFilters();
@@ -460,11 +462,11 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
       jobStore.sorting = restored.sorting;
     }
     lastLoadedMinionIdRef.current = null;
-  }, [jobStore, minion?.id, restored]);
+  }, [jobStore, minion.id, restored]);
 
   useEffect(() => {
-    const minionId = minion?.minion_id;
-    const masterId = minion?.master;
+    const minionId = minion.minion_id;
+    const masterId = minion.master;
     if (!minionId || !masterId) return;
 
     jobStore.setMinionContext(minionId, masterId);
@@ -476,7 +478,16 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
     jobStore.mongoDBQuery = jobReturnsFilterStore.searchMongoDBQuery;
     jobStore.loadJobReturns();
     lastLoadedMinionIdRef.current = minionId;
-  }, [jobReturnsFilterStore, jobStore, minion?.master, minion?.minion_id]);
+  }, [jobReturnsFilterStore, jobStore, minion.master, minion.minion_id]);
+
+  useEffect(() => {
+    if (!historyKey || !isActive) return;
+    return autorun(() => {
+      if ((window.history.state?.key ?? "default") === historyKey) {
+        saveHistory();
+      }
+    });
+  }, [historyKey, isActive, saveHistory]);
 
   const jobReturnsFilterButton = (
     <FilterToggleButton
@@ -500,7 +511,7 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
     jobStore.loadJobReturns();
   }, [jobStore]);
 
-  const jobReturnsTabActions = isFullView ? (
+  const jobReturnsTabActions = (
     <AcceptedMastersActionButton
       type="primary"
       icon={<PlusOutlined />}
@@ -512,7 +523,7 @@ export const MinionJobReturnsTab = observer(function MinionJobReturnsTab({
     >
       {t("job-modal.create-job")}
     </AcceptedMastersActionButton>
-  ) : null;
+  );
 
   return (
     <>

@@ -44,12 +44,14 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import Parcel from "single-spa-react/parcel";
 
 import { DurationField } from "saltbox-core/shared/components/duration-field";
 import { MinionGatherModal } from "saltbox-core/shared/components/minion-gather-modal/minion-gather-modal";
 import { TemplateParamsPlaceholder } from "saltbox-core/shared/components/template-params-placeholder/template-params-placeholder";
 import { useDocumentEvent } from "saltbox-core/shared/hooks/useDocumentEvent";
 import { resolveBuiltinJobSchema } from "saltbox-core/shared/sls-templates";
+import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
 import {
   getArgAndKwargForRequest,
   ttlPartsToTotalSeconds,
@@ -534,6 +536,9 @@ export const JobModal = observer(function JobModal({
   return (
     <>
       {contextHolder}
+      {jobsJobModalCreatePlugins?.map((plugin) => (
+        <Parcel key={plugin.key} config={asParcelConfig(plugin.parcel)} wrapWith="div" />
+      ))}
 
       <Modal
         title={t("job-modal.title")}

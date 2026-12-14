@@ -6,6 +6,7 @@ import { Flex, Tabs, Tooltip, type TabsProps } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import Parcel from "single-spa-react/parcel";
 
 import { MinionPoliciesStore, MinionPoliciesTab } from "saltbox-core/features/minion-policies";
@@ -50,6 +51,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
   onFilterButton,
 }: MinionDetailsTabsViewProps) {
   const { t } = useTranslation();
+  const { key: locationKey } = useLocation();
   const rawPluginTabs = appStore.pluginsStore?.plugins?.["minion.detail.tabs"];
   const pluginTabs = useMemo(() => rawPluginTabs ?? [], [rawPluginTabs]);
   const parentDrawer = useParentDrawerBridge();
@@ -138,9 +140,10 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
       "job-returns": {
         key: "job-returns",
         label: t("minions.tab-labels.job-returns"),
-        children: !!minion?.id && (
+        children: !!minion?.id && (isInDrawer || tabKey === "job-returns") && (
           <MinionJobReturnsTab
-            key={minion.id}
+            key={isInDrawer ? minion.id : `${minion.id}:${locationKey}`}
+            historyKey={isInDrawer ? undefined : locationKey}
             minion={minion}
             isFullView={isFullView}
             isInDrawer={isInDrawer}
@@ -239,6 +242,7 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
     isMinionLoading,
     isNeverActive,
     jobReturnsFilterContainer,
+    locationKey,
     minion,
     onFilterButton,
     parentDrawer,

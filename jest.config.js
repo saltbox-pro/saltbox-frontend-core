@@ -7,9 +7,13 @@ const config = {
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
   transform: {
     "^.+\\.tsx?$": "babel-jest",
+    "saltbox-frontend-common/dist/.*\\.m?js$": "babel-jest",
   },
+  transformIgnorePatterns: ["/node_modules/(?!@saltbox/saltbox-frontend-common/)"],
   moduleNameMapper: {
     ...moduleNameMapper,
+    "^@babel/runtime/helpers/esm/(.*)$": "@babel/runtime/helpers/$1",
+    "^(antd|rc-drawer)/es/(.*)$": "$1/lib/$2",
     "\\.(css|scss)$": "identity-obj-proxy",
     "^lodash-es/(.*)$": "<rootDir>/node_modules/lodash/$1",
     "lodash-es": "lodash",
