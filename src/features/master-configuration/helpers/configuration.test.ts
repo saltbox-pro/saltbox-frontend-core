@@ -1,9 +1,9 @@
 import {
   ConfigurationRevisionInfoFromJSON,
   MasterConfigurationViewFromJSON,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 
-import { asYaml, formatTime, formatValue } from "./configuration";
+import { asYaml, formatTime, formatValue, visibleOperation } from "./configuration";
 
 const { parameters } = MasterConfigurationViewFromJSON({
   revision: 1,
@@ -76,4 +76,15 @@ it("falls back to the controller card format if the profile timezone is invalid"
   const instant = "2026-12-13T15:40:53Z";
   expect(formatTime(instant, "invalid/zone")).toBe(formatTime(instant, ""));
   expect(formatTime(instant, "")).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2}$/);
+});
+
+it("keeps unresolved issues visible after the success banner expires", () => {
+  const requested_at = new Date(Date.now() - 180000).toISOString();
+  for (const result of ["failed", "blocked", "unconfirmed", "invalid", "rolled_back", "conflict"]) {
+    expect(visibleOperation({ result, requested_at }, true, false)).toBe(true);
+  }
+  expect(visibleOperation({ result: "applied", requested_at }, false, false)).toBe(false);
+  expect(
+    visibleOperation({ result: "saved", requested_at: new Date().toISOString() }, false, true)
+  ).toBe(false);
 });

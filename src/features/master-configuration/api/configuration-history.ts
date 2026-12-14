@@ -1,4 +1,4 @@
-import type { ConfigurationRevisionInfo, MastersApi } from "@saltbox/saltbox-core-api-client";
+import type { ConfigurationRevisionInfo, MastersApi } from "@saltbox/saltbox-core-api-client-next";
 import type { PaginationState } from "@tanstack/react-table";
 
 // FastTable offers 1,000 items per page. Core accepts up to 100 revisions per request.

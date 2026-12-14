@@ -1,5 +1,9 @@
 import {
   ClockCircleOutlined,
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  UndoOutlined,
   SearchOutlined,
   DatabaseOutlined,
   ApiOutlined,
@@ -7,37 +11,42 @@ import {
 import type {
   ConfigurationParameter,
   MasterConfigurationView,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 import { CopyToClipboardButton, FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Button, Empty, Flex, Input, Radio, Tooltip, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { descriptionKey, groupNames, risk } from "../helpers/additional";
 import { asYaml, formatValue } from "../helpers/configuration";
-import { fieldKey, storedValue, type Changes, type Value } from "../helpers/editor";
+import { draftRows, fieldKey, storedValue, type Changes, type Value } from "../helpers/editor";
 
+import { AdditionalOption } from "./additional-option";
 import { ConfigurationInput } from "./configuration-input";
 import styles from "./configuration.module.css";
+import { ParameterHint } from "./parameter-hint";
 
 type Props = {
   data: MasterConfigurationView;
   yaml: boolean;
   draft?: Changes;
-  change: (key: string, value: Value) => void;
+  change: (key: string, value: Value | undefined) => void;
 };
 
 const parameterColumn = createColumnHelper<ConfigurationParameter>();
 
 type GroupProps = Pick<Props, "draft" | "change"> & {
   section: ConfigurationParameter["section"];
+  group: string;
+  edit: (name: string, encoded: string) => void;
   version: string | null | undefined;
   entries: ConfigurationParameter[];
 };
 
-function ParameterGroup({ section, version, entries, draft, change }: GroupProps) {
+function ParameterGroup({ group, edit, section, version, entries, draft, change }: GroupProps) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
-  const title = section === "salt" ? "Salt Master" : "Bridge";
+  const title = section === "salt" ? "Salt Master · " + t("groups." + group) : "Bridge";
   const columns = useMemo(
     () => [
       parameterColumn.accessor("name", {
@@ -48,12 +57,24 @@ function ParameterGroup({ section, version, entries, draft, change }: GroupProps
             <Typography.Text type="secondary">{version}</Typography.Text>
           </Flex>
         ),
-        cell: ({ getValue }) => (
-          <Flex align="center" gap="small" wrap>
-            <span>{t("labels." + getValue(), { defaultValue: getValue() })}</span>
-            <code className={styles.key}>{getValue()}</code>
-          </Flex>
-        ),
+        cell: ({ row: { original } }) => {
+          const { name, kind } = original;
+          const warning = risk(original);
+          const label = kind === "custom" ? name : t("labels." + name, { defaultValue: name });
+          return (
+            <Flex align="center" gap="small" wrap>
+              <span className={styles.customValue}>
+                {kind === "custom" ? <code>{label}</code> : label}
+                <ParameterHint
+                  field={label}
+                  description={t(descriptionKey(original), { defaultValue: t("noDescription") })}
+                  warning={warning && t("risks." + warning)}
+                />
+              </span>
+              {kind !== "custom" && <code className={styles.key}>{name}</code>}
+            </Flex>
+          );
+        },
         meta: { width: "68%", ellipsis: false, columnTitle: title },
       }),
       parameterColumn.display({
@@ -62,6 +83,42 @@ function ParameterGroup({ section, version, entries, draft, change }: GroupProps
         cell: ({ row: { original: row } }) => {
           const key = fieldKey(row);
           const saved = storedValue(row);
+          const current = draft && key in draft ? draft[key] : saved;
+          if (row.kind === "custom")
+            return (
+              <Flex gap="small" align="center" wrap>
+                {current === null ? (
+                  <Typography.Text type="secondary">{t("removed")}</Typography.Text>
+                ) : (
+                  <code className={styles.customValue}>{formatValue(current)}</code>
+                )}
+                {draft && typeof current === "string" && (
+                  <>
+                    <Button
+                      size="small"
+                      aria-label={t("editOption") + " " + row.name}
+                      icon={<EditOutlined />}
+                      onClick={() => edit(row.name, current)}
+                    />
+                    <Button
+                      size="small"
+                      aria-label={t("removeOption") + " " + row.name}
+                      icon={<DeleteOutlined />}
+                      onClick={() => change(key, saved === null ? undefined : null)}
+                    />
+                  </>
+                )}
+                {draft && key in draft && (
+                  <Button
+                    size="small"
+                    aria-label={t("cancel") + " " + row.name}
+                    icon={<UndoOutlined />}
+                    onClick={() => change(key, undefined)}
+                  />
+                )}
+                {row.pending && <PendingIndicator running={row.values.running} />}
+              </Flex>
+            );
           return (
             <Flex align="center" gap="small">
               {draft ? (
@@ -71,7 +128,11 @@ function ParameterGroup({ section, version, entries, draft, change }: GroupProps
                   onChange={(value) => change(key, value)}
                 />
               ) : (
-                <code>{formatValue(saved)}</code>
+                <code>
+                  {saved === null && row.name === "log_level_logfile"
+                    ? t("inheritedLog")
+                    : formatValue(saved)}
+                </code>
               )}
               {row.pending && <PendingIndicator running={row.values.running} />}
             </Flex>
@@ -80,13 +141,13 @@ function ParameterGroup({ section, version, entries, draft, change }: GroupProps
         meta: { width: "32%", minWidth: 180, ellipsis: false },
       }),
     ],
-    [section, title, version, t, change, draft]
+    [section, title, version, t, change, draft, edit]
   );
 
   return (
     <FastTable.Provider>
       <FastTable.Listed<ConfigurationParameter>
-        tableId={"core-master-configuration-" + section}
+        tableId={"core-master-configuration-" + group}
         columns={columns}
         data={entries}
         getRowId={fieldKey}
@@ -104,18 +165,28 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const [query, setQuery] = useState("");
   const [source, setSource] = useState<"running" | "saved">("running");
+  const [dialog, setDialog] = useState<{ name: string; encoded: string } | null>();
+  const [open, setOpen] = useState(false);
+  const allRows = draftRows(data.parameters, draft ?? {});
+  const used = new Set(allRows.filter((r) => r.section === "salt").map((r) => r.name));
   const needle = query.trim().toLowerCase();
   const text = yaml ? asYaml(data.parameters, source) : "";
   const matches = text.split("\n").filter((line) => line.toLowerCase().includes(needle));
-  const rows = useMemo(
-    () =>
-      data.parameters.filter((row) =>
-        [row.name, t("labels." + row.name), storedValue(row)].some((value) =>
-          String(value).toLowerCase().includes(needle)
-        )
-      ),
-    [data.parameters, needle, t]
+  const rows = allRows.filter((row) =>
+    [
+      row.name,
+      row.kind === "custom" ? "" : t("labels." + row.name),
+      draft?.[fieldKey(row)] ?? storedValue(row),
+    ].some((value) => String(value).toLowerCase().includes(needle))
   );
+  const groups = ["custom", ...Object.keys(groupNames), "other", "bridge"];
+  const groupOf = (row: ConfigurationParameter) =>
+    row.section === "bridge"
+      ? "bridge"
+      : row.kind === "custom"
+        ? "custom"
+        : (Object.entries(groupNames).find(([, names]) => names.includes(row.name))?.[0] ??
+          "other");
   return (
     <>
       <Flex align="center" justify="space-between" gap="small" wrap>
@@ -135,9 +206,35 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          {draft && data.catalog && (
+            <Button
+              icon={<PlusOutlined />}
+              onClick={() => {
+                setDialog(null);
+                setOpen(true);
+              }}
+            >
+              {t("addOption")}
+            </Button>
+          )}
           {yaml && <CopyToClipboardButton text={text} title={t("copy")} />}
         </Flex>
       </Flex>
+      {dialog !== undefined && data.catalog && (
+        <AdditionalOption
+          catalog={data.catalog}
+          used={used}
+          initial={dialog ?? undefined}
+          open={open}
+          close={() => setOpen(false)}
+          clear={() => setDialog(undefined)}
+          save={(name, value) => {
+            change("salt." + name, value);
+            setQuery("");
+            setOpen(false);
+          }}
+        />
+      )}
       {yaml ? (
         <>
           {needle && (
@@ -176,12 +273,18 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
       ) : (
         <div className={styles.scroll}>
           {rows.length === 0 && <Empty description={t("empty")} />}
-          {(["salt", "bridge"] as const).map((section) => {
-            const entries = rows.filter((row) => row.section === section);
+          {groups.map((group) => {
+            const section = group === "bridge" ? "bridge" : "salt";
+            const entries = rows.filter((row) => groupOf(row) === group);
             return (
               entries.length > 0 && (
                 <ParameterGroup
-                  key={section}
+                  key={group}
+                  group={group}
+                  edit={(name, encoded) => {
+                    setDialog({ name, encoded });
+                    setOpen(true);
+                  }}
                   section={section}
                   entries={entries}
                   version={section === "salt" ? data.salt_version : data.bridge_version}

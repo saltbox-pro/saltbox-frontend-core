@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
 
 import { changedFields, invalidValue, preview, storedValue } from "./editor";
 

@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
 import { InputNumber, Select, Switch, Flex, Checkbox, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +18,7 @@ export function ConfigurationInput({ row, value, onChange }: Props) {
         style={{ width: "100%" }}
         value={value === null ? "null" : String(value)}
         options={[...row.options, ...(row.nullable ? ["null"] : [])].map((item) => ({
-          label: item,
+          label: item === "null" && row.name === "log_level_logfile" ? t("inheritedLog") : item,
           value: item,
         }))}
         onChange={(option) => onChange(option === "null" ? null : option)}

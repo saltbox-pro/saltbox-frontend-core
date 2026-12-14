@@ -2,13 +2,15 @@ import { EditOutlined, RollbackOutlined } from "@ant-design/icons";
 import type {
   ConfigurationUpdate,
   MasterConfigurationView,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 import { Alert, Button, Flex, Modal, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { risk } from "../helpers/additional";
 import { formatValue } from "../helpers/configuration";
 import {
   changedFields,
+  draftRows,
   fieldKey,
   invalidValue,
   preview,
@@ -43,16 +45,26 @@ export function ConfigurationActions({
 }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const action = dialog?.action;
-  const rows = data.parameters;
+
   const values = draft?.values ?? {};
   const stale =
     (draft && data.revision !== draft.revision) || (dialog && dialog.revision !== data.revision);
+  const rows = draftRows(data.parameters, values);
   const changes = changedFields(rows, values);
   const invalid = rows.some(
     (row) => fieldKey(row) in values && invalidValue(row, values[fieldKey(row)])
   );
-  const disabled = busy || !data.editable || !!stale || invalid || (!!draft && !changes.length);
+  const permitted = action === "rollback" ? data.can_rollback : data.editable;
+  const disabled = busy || !permitted || !!stale || invalid || (!!draft && !changes.length);
   const review = action ? preview(rows, values, action) : [];
+  const customKeys = new Set(rows.filter((row) => row.kind === "custom").map(fieldKey));
+  const reviewedKeys = new Set(review.map((item) => item.key));
+  const warnings = new Set(
+    rows
+      .filter((row) => reviewedKeys.has(fieldKey(row)))
+      .map(risk)
+      .filter(Boolean)
+  );
   const restart = action === "apply" || action === "save_apply" || action === "rollback";
   const open = (next: Action) => setDialog({ action: next, revision: data.revision });
   const send = async () => {
@@ -64,10 +76,14 @@ export function ConfigurationActions({
       changes,
     });
     setDialog(undefined);
-    if (next && next.operation && !["invalid", "blocked", "failed"].includes(next.operation.result))
+    if (
+      next &&
+      next.operation &&
+      ["saved", "applied", "restarting", "sending", "unknown"].includes(next.operation.result)
+    )
       setDraft();
   };
-  if (!data.editable && !draft && !dialog) return null;
+  if (!data.editable && !data.can_rollback && !draft && !dialog) return null;
   return (
     <>
       {draft ? (
@@ -96,14 +112,16 @@ export function ConfigurationActions({
               {t("rollback")}
             </Button>
           )}
-          <Button
-            type="primary"
-            disabled={busy}
-            icon={<EditOutlined />}
-            onClick={() => setDraft({ revision: data.revision, values: {} })}
-          >
-            {t("edit")}
-          </Button>
+          {data.editable && (
+            <Button
+              type="primary"
+              disabled={busy}
+              icon={<EditOutlined />}
+              onClick={() => setDraft({ revision: data.revision, values: {} })}
+            >
+              {t("edit")}
+            </Button>
+          )}
         </Flex>
       )}
       <Modal
@@ -131,18 +149,18 @@ export function ConfigurationActions({
                     <li key={item.key}>
                       <code>{item.key}</code>
                       <code>
-                        {formatValue(item.before)} → {formatValue(item.after)}
+                        {formatValue(item.before)} →{" "}
+                        {customKeys.has(item.key) && item.after === null
+                          ? t("removeOption")
+                          : formatValue(item.after)}
                       </code>
                     </li>
                   ))}
                 </ul>
               )}
-              {review.some((item) =>
-                /auto_accept|open_mode|minimum_auth_version/.test(item.key)
-              ) && <Alert type="warning" showIcon message={t("keysWarning")} />}
-              {review.some((item) => /_port|transport|redis_ssl/.test(item.key)) && (
-                <Alert type="warning" showIcon message={t("networkWarning")} />
-              )}
+              {Array.from(warnings, (warning) => (
+                <Alert key={warning} type="warning" showIcon message={t("risks." + warning)} />
+              ))}
               {restart && <Alert type="warning" showIcon message={t("restartWarning")} />}
             </>
           )}

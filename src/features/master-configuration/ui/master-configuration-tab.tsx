@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { apiCoreStore, appStore } from "saltbox-core/store";
 
-import { formatTime } from "../helpers/configuration";
+import { formatTime, visibleOperation } from "../helpers/configuration";
 import { useConfiguration } from "../hooks/use-configuration";
 
 import { ConfigurationActions, type ActionDialog, type Draft } from "./configuration-actions";
@@ -43,7 +43,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
   const warning = error || data?.error || (data?.stale ? "stale" : undefined);
   const pendingCount = data?.parameters.filter((row) => row.pending).length ?? 0;
   const showPending = mode === "parameters" && !draft && !waiting && pendingCount > 0;
-  const recent = data?.operation && Date.now() - Date.parse(data.operation.requested_at) < 60000;
+
   return (
     <div className={styles.layout}>
       <Flex align="center" justify="space-between" gap="small" wrap>
@@ -102,23 +102,19 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           }
         />
       )}
-      {!warning &&
-        !(showPending && data?.operation?.result === "saved") &&
-        data?.operation &&
-        (waiting || recent) &&
-        (!draft || ["failed", "invalid", "blocked"].includes(data.operation.result)) && (
-          <Alert
-            showIcon
-            type={
-              waiting
-                ? "info"
-                : ["saved", "applied"].includes(data.operation.result)
-                  ? "success"
-                  : "warning"
-            }
-            message={t("status." + data.operation.result)}
-          />
-        )}
+      {data?.operation && visibleOperation(data.operation, !!warning || !!draft, showPending) && (
+        <Alert
+          showIcon
+          type={
+            waiting
+              ? "info"
+              : ["saved", "applied"].includes(data.operation.result)
+                ? "success"
+                : "warning"
+          }
+          message={t("status." + data.operation.result)}
+        />
+      )}
       {warning && (
         <Alert
           showIcon
@@ -148,9 +144,13 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           data={data}
           draft={draft?.values}
           change={(key, value) =>
-            setDraft(
-              (current) => current && { ...current, values: { ...current.values, [key]: value } }
-            )
+            setDraft((current) => {
+              if (!current) return current;
+              const values = { ...current.values };
+              if (value === undefined) delete values[key];
+              else values[key] = value;
+              return { ...current, values };
+            })
           }
           yaml={mode === "yaml"}
         />

@@ -1,4 +1,4 @@
-import type { ConfigurationRevisionInfo } from "@saltbox/saltbox-core-api-client";
+import type { ConfigurationRevisionInfo } from "@saltbox/saltbox-core-api-client-next";
 
 import { historyRowId, historyRows } from "./history";
 
@@ -7,6 +7,8 @@ it("keeps revisions in server order, with a single heading and unique keys for a
   const revisions: ConfigurationRevisionInfo[] = [
     {
       revision: 3,
+      actor: "alice",
+      result: "applied",
       confirmed_at,
       changes: [
         {
@@ -36,6 +38,8 @@ it("keeps revisions in server order, with a single heading and unique keys for a
     "1",
   ]);
   expect(rows.filter((item) => item.first).map((item) => item.revision)).toEqual([3, 2, 1]);
+  expect(rows[0]).toMatchObject({ actor: "alice", result: "applied" });
+  expect(rows[3].actor).toBeUndefined();
   expect(rows[2].change?.values).toEqual({ before: null, after: 0 });
   expect(rows[3].change).toBeUndefined();
   expect(historyRows([])).toEqual([]);

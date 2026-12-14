@@ -1,4 +1,4 @@
-import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
+import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client-next";
 import {
   DATETIME_FORMAT_FULL,
   formatTimeByUserTZ,
@@ -23,13 +23,30 @@ export function asYaml(parameters: ConfigurationParameter[], source: "running" |
     const entries = parameters.filter((row) => row.section === section && source in row.values);
     if (!entries.length) continue;
     lines.push(section + ":");
-    // All keys come from the Bridge allowlist. JSON scalars preserve types in YAML.
+    // Additional values already contain JSON, including quoted strings and explicit null.
     for (const row of entries)
-      lines.push("  " + row.name + ": " + JSON.stringify(row.values[source]));
+      lines.push(
+        "  " +
+          (/^(yes|no|true|false|on|off|null)$/i.test(row.name)
+            ? JSON.stringify(row.name)
+            : row.name) +
+          ": " +
+          (row.kind === "custom" ? String(row.values[source]) : JSON.stringify(row.values[source]))
+      );
   }
   return lines.join("\n");
 }
 
 export function formatValue(value: unknown) {
   return value === undefined ? "—" : String(value);
+}
+
+export function visibleOperation(
+  operation: { result: string; requested_at: string },
+  suppressSuccess: boolean,
+  showPending: boolean
+) {
+  if (!["saved", "applied"].includes(operation.result)) return true;
+  if (suppressSuccess || (showPending && operation.result === "saved")) return false;
+  return Date.now() - Date.parse(operation.requested_at) < 60000;
 }

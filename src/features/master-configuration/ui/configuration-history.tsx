@@ -1,7 +1,7 @@
 import type {
   MastersApi,
   PaginatedResponseConfigurationRevisionInfo,
-} from "@saltbox/saltbox-core-api-client";
+} from "@saltbox/saltbox-core-api-client-next";
 import { createLoader, FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper, type PaginationState } from "@tanstack/react-table";
 import { observer } from "mobx-react-lite";
@@ -54,6 +54,8 @@ export const ConfigurationHistory = observer(function ConfigurationHistory({
               <div className={styles.key}>
                 <time dateTime={item.confirmed_at}>{formatTime(item.confirmed_at, timeZone)}</time>
               </div>
+              <div className={styles.key}>{item.actor || t("unknownAuthor")}</div>
+              {item.result && <div>{t("outcome." + item.result)}</div>}
             </div>
           ) : null,
         meta: {
