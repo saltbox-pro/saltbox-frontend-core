@@ -5,6 +5,8 @@ import type {
 import { createLoader, type LoadSource } from "@saltbox/saltbox-frontend-common";
 import { useEffect, useMemo, useState } from "react";
 
+import type { ExecutionKind } from "saltbox-core/shared/execution";
+
 import {
   summarizeTargetingMasters,
   type TargetingSummary,
@@ -19,21 +21,22 @@ type UseTaskTargetingMastersResult = {
 };
 
 export function useTaskTargetingMasters(
-  body: TaskTargetingMastersBody
+  body: TaskTargetingMastersBody,
+  executionKind?: ExecutionKind
 ): UseTaskTargetingMastersResult {
   const [masters, setMasters] = useState<Array<TaskTargetingMasterSchema>>([]);
 
   const [loader] = useState(() =>
     createLoader({
-      run: (requestBody: TaskTargetingMastersBody) =>
-        taskCreationService.loadTargetingMasters(requestBody),
+      run: (requestBody: TaskTargetingMastersBody, kind?: ExecutionKind) =>
+        taskCreationService.loadTargetingMasters(requestBody, kind),
       onSuccess: setMasters,
     })
   );
 
   useEffect(() => {
-    loader.run(body).catch(() => undefined);
-  }, [body, loader]);
+    loader.run(body, executionKind).catch(() => undefined);
+  }, [body, executionKind, loader]);
 
   const isLoaded = loader.status === "success";
 

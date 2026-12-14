@@ -183,7 +183,7 @@ export const UpdateSourceContentModal = observer(function UpdateSourceContentMod
           subTitle={t(`${I18N_PREFIX}.up-to-date-description`)}
         />
       );
-      footer = <Button onClick={handleCancel}>{t(`${I18N_PREFIX}.close`)}</Button>;
+      footer = <Button onClick={handleCancel}>{tCommon("actions.close")}</Button>;
       break;
 
     case "review":

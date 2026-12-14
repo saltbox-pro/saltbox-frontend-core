@@ -1,13 +1,14 @@
 import { IssuesCloseOutlined } from "@ant-design/icons";
-import type { TaskMinionListResponse } from "@saltbox/saltbox-core-api-client";
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
+
+import type { ExecutionMinionRow } from "saltbox-core/shared/execution";
 
 import { useRestartFailedMinionHandler } from "../hooks/useRestartFailedMinionHandler";
 
 export interface MinionTaskRestartFailedButtonProps {
-  minionId: TaskMinionListResponse["minion_id"];
-  minionInnerId: TaskMinionListResponse["minion_inner_id"];
+  minionId: ExecutionMinionRow["minion_id"];
+  minionInnerId: ExecutionMinionRow["minion_inner_id"];
   onRestartFailedMinion?: (minionInnerId: string) => Promise<void>;
 }
 

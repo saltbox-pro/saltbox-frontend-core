@@ -1,7 +1,7 @@
-import { TaskStatus } from "@saltbox/saltbox-core-api-client";
+import { ExecutionStatus } from "saltbox-core/shared/execution";
 
 export type TaskPermissionsInput = {
-  taskStatus: TaskStatus | undefined;
+  taskStatus: ExecutionStatus | undefined;
   failedCount: number | undefined;
   pendingCount: number | undefined;
 };
@@ -22,20 +22,22 @@ export const getTaskPermissions = ({
   }
 
   const canRun =
-    taskStatus !== TaskStatus.Finished &&
-    taskStatus !== TaskStatus.WaitMinions &&
-    taskStatus !== TaskStatus.Running &&
-    taskStatus !== TaskStatus.Stopping;
+    taskStatus !== ExecutionStatus.Finished &&
+    taskStatus !== ExecutionStatus.WaitMinions &&
+    taskStatus !== ExecutionStatus.Running &&
+    taskStatus !== ExecutionStatus.Stopping;
 
   const canStop =
-    taskStatus !== TaskStatus.Created &&
-    taskStatus !== TaskStatus.Finished &&
-    taskStatus !== TaskStatus.Stopping &&
-    taskStatus !== TaskStatus.Stopped;
+    taskStatus !== ExecutionStatus.Created &&
+    taskStatus !== ExecutionStatus.Finished &&
+    taskStatus !== ExecutionStatus.Stopping &&
+    taskStatus !== ExecutionStatus.Stopped;
 
   const canRestartFailed =
-    (taskStatus !== TaskStatus.Stopping && taskStatus !== TaskStatus.Created && failedCount > 0) ||
-    (pendingCount > 0 && taskStatus === TaskStatus.Finished);
+    (taskStatus !== ExecutionStatus.Stopping &&
+      taskStatus !== ExecutionStatus.Created &&
+      failedCount > 0) ||
+    (pendingCount > 0 && taskStatus === ExecutionStatus.Finished);
 
   return { canRun, canStop, canRestartFailed };
 };

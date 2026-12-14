@@ -1,4 +1,3 @@
-import { TaskMinionStatus, TaskModel, TaskType } from "@saltbox/saltbox-core-api-client";
 import { useMemo } from "react";
 
 import {
@@ -10,60 +9,65 @@ import {
   StatusSegmentsProgress,
   type StatusSegmentInput,
 } from "saltbox-core/shared/components/status-segments-progress";
+import {
+  type ExecutionMinionsCount,
+  ExecutionKind,
+  ExecutionMinionStatus,
+} from "saltbox-core/shared/execution";
 
 interface TaskStatusProgressProps {
-  counts: TaskModel["minions_count"] | undefined;
-  taskType?: TaskType | null;
+  counts: ExecutionMinionsCount;
+  executionKind?: ExecutionKind | null;
 }
 
-export function TaskStatusProgress({ counts, taskType }: TaskStatusProgressProps) {
-  const showPolicyStatuses = includesPolicyClientStatuses(taskType);
+export function TaskStatusProgress({ counts, executionKind }: TaskStatusProgressProps) {
+  const showPolicyStatuses = includesPolicyClientStatuses(executionKind);
   const { total, pending, busy, blocked, unreachable, inWork, failed, success } =
     readTaskMinionsCount(counts);
 
   const progressSegments = useMemo((): StatusSegmentInput[] => {
     const segments: StatusSegmentInput[] = [
       {
-        id: TaskMinionStatus.Success,
+        id: ExecutionMinionStatus.Success,
         count: success,
-        color: getTaskMinionStatusProgressColor(TaskMinionStatus.Success),
+        color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Success),
       },
       {
-        id: TaskMinionStatus.Failed,
+        id: ExecutionMinionStatus.Failed,
         count: failed,
-        color: getTaskMinionStatusProgressColor(TaskMinionStatus.Failed),
+        color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Failed),
       },
       {
-        id: TaskMinionStatus.InWork,
+        id: ExecutionMinionStatus.InWork,
         count: inWork,
-        color: getTaskMinionStatusProgressColor(TaskMinionStatus.InWork),
+        color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.InWork),
       },
       {
-        id: TaskMinionStatus.Busy,
+        id: ExecutionMinionStatus.Busy,
         count: busy,
-        color: getTaskMinionStatusProgressColor(TaskMinionStatus.Busy),
+        color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Busy),
       },
     ];
 
     if (showPolicyStatuses) {
       segments.push(
         {
-          id: TaskMinionStatus.Blocked,
+          id: ExecutionMinionStatus.Blocked,
           count: blocked,
-          color: getTaskMinionStatusProgressColor(TaskMinionStatus.Blocked),
+          color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Blocked),
         },
         {
-          id: TaskMinionStatus.Unreachable,
+          id: ExecutionMinionStatus.Unreachable,
           count: unreachable,
-          color: getTaskMinionStatusProgressColor(TaskMinionStatus.Unreachable),
+          color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Unreachable),
         }
       );
     }
 
     segments.push({
-      id: TaskMinionStatus.Pending,
+      id: ExecutionMinionStatus.Pending,
       count: pending,
-      color: getTaskMinionStatusProgressColor(TaskMinionStatus.Pending),
+      color: getTaskMinionStatusProgressColor(ExecutionMinionStatus.Pending),
     });
     return segments;
   }, [blocked, busy, failed, inWork, pending, showPolicyStatuses, success, unreachable]);

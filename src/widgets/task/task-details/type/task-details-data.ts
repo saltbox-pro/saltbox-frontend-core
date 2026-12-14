@@ -1,6 +1,6 @@
-import type { TaskModel, TaskType } from "@saltbox/saltbox-core-api-client";
 import type { OptionList } from "react-querybuilder";
 
+import { type ExecutionKind, type ExecutionModel } from "saltbox-core/shared/execution";
 import type { DurationDisplay } from "saltbox-core/shared/utils/duration-display";
 
 export type TaskDetailsData = {
@@ -10,7 +10,7 @@ export type TaskDetailsData = {
   };
   parameters: object | undefined;
   system: {
-    taskType: TaskType;
+    executionKind: ExecutionKind;
     batchSize: number;
     maxParallelJobs: number;
     maxRetries: number;
@@ -27,5 +27,5 @@ export type TaskDetailsData = {
     showMinionsDetails?: boolean;
     neverActiveMinionsCount?: number;
   };
-  pillars?: TaskModel["pillars"];
+  pillars?: ExecutionModel["pillars"];
 };

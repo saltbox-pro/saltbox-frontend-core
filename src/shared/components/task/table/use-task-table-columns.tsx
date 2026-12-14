@@ -1,4 +1,3 @@
-import { type TaskListResponseSchema, TaskType } from "@saltbox/saltbox-core-api-client";
 import { formatTimeByUserTZ, getLocalizedText } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
@@ -8,16 +7,17 @@ import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { EntitySourceType } from "saltbox-core/shared/components/entity-source";
 import { TaskMinionsCountProgress } from "saltbox-core/shared/components/task/task-minions-count-progress";
 import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badge";
+import { ExecutionKind, type ExecutionListItem } from "saltbox-core/shared/execution";
 
-const columnHelper = createColumnHelper<TaskListResponseSchema>();
+const columnHelper = createColumnHelper<ExecutionListItem>();
 
 export const TASK_TABLE_DEFAULT_HIDDEN_COLUMN_IDS = ["id", "task_template.name", "user.name"];
 
 export function useTaskTableColumns({
-  taskType,
+  executionKind,
   includeTargetCollection = false,
 }: {
-  taskType?: TaskType;
+  executionKind?: ExecutionKind;
   includeTargetCollection?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -75,11 +75,14 @@ export function useTaskTableColumns({
         header: t("minions.table-progress"),
         enableSorting: false,
         cell: (data) => (
-          <TaskMinionsCountProgress counts={data.row.original?.minions_count} taskType={taskType} />
+          <TaskMinionsCountProgress
+            counts={data.row.original?.minions_count}
+            executionKind={executionKind}
+          />
         ),
         meta: { width: "10%", minWidth: 130 },
       }),
-      ...(taskType === TaskType.Policy
+      ...(executionKind === ExecutionKind.Policy
         ? []
         : [
             columnHelper.accessor("source.type", {
@@ -98,7 +101,9 @@ export function useTaskTableColumns({
       }),
       columnHelper.accessor("id", {
         header:
-          taskType === TaskType.Policy ? t("minions.table-policy-id") : t("minions.table-task-id"),
+          executionKind === ExecutionKind.Policy
+            ? t("minions.table-policy-id")
+            : t("minions.table-task-id"),
         meta: { showCopy: true, color: "accent", width: "12%", minWidth: 170 },
       }),
       columnHelper.accessor("user.name", {
@@ -112,5 +117,5 @@ export function useTaskTableColumns({
         meta: { width: "13%", minWidth: 170 },
       }),
     ];
-  }, [i18n.language, includeTargetCollection, t, tCommon, taskType]);
+  }, [i18n.language, includeTargetCollection, t, tCommon, executionKind]);
 }

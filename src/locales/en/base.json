@@ -458,11 +458,15 @@
     "restart-failed": "Restart Failed Minions",
     "restart-failed-minion": "Restart",
     "run-error": "Error while running task",
+    "run-error_policy": "Error while running policy",
     "stop-error": "Error while stopping task",
+    "stop-error_policy": "Error while stopping policy",
     "restart-failed-error": "Error while restarting failed minions",
     "restart-failed-minion-error": "Error while restarting minion {{minionId}}",
     "export-scope": "all execution results for this task",
+    "export-scope_policy": "all execution results for this policy",
     "export-subject": "task execution results",
+    "export-subject_policy": "policy execution results",
     "job-returns": "Job Returns",
     "status": "Status",
     "pending-jobs": "Pending Jobs",
@@ -543,6 +547,7 @@
       "job-title": "Job (retry {{run}})",
       "job-running": "Running",
       "job-returns-missing-context": "Task or minion identifier is missing",
+      "job-returns-missing-context_policy": "Policy or minion identifier is missing",
       "attempt-status-success": "Success",
       "attempt-status-failed": "Failed"
     },
@@ -1228,6 +1233,9 @@
     "type": {
       "rest": "Manual",
       "task": "Task",
+      "task_system": "Task (system)",
+      "policy": "Policy",
+      "policy_system": "Policy (system)",
       "scheduler": "Scheduler",
       "migration": "Scenario",
       "system": "System"
@@ -1582,5 +1590,59 @@
     "error-task-create": "Failed to create an inventory collection task",
     "error-task-failed": "Failed to start or wait for the inventory collection task",
     "warning-action": "update inventory data"
+  },
+  "execution": {
+    "filter-fields": {
+      "arg": "Arguments",
+      "batch_size": "Batch size",
+      "description": "Description",
+      "fun": "Salt function",
+      "kwarg": "Keyword arguments",
+      "last_started_dt": "Last started",
+      "last_sync_dt": "Last sync",
+      "max_jobs_count_at_same_time": "Max jobs at the same time",
+      "max_retries": "Max retries",
+      "pillars": "Pillars",
+      "retry_delay": "Retry delay",
+      "status_data": "Status data",
+      "status_dt": "Status datetime",
+      "target_collection_id": "Collection ID",
+      "target_query": "Target query",
+      "task_template_id": "Task template ID",
+      "ttl_jobs": "Job TTL",
+      "ttl_task": "Run TTL",
+      "weight": "Weight",
+      "minions_count": {
+        "blocked": "Blocked minions",
+        "busy": "Busy minions",
+        "in_work": "Minions in work",
+        "pending": "Pending minions",
+        "success": "Successful minions",
+        "unreachable": "Unreachable minions"
+      },
+      "requirements": {
+        "result_type": "Task result type",
+        "task_id": "Task ID"
+      },
+      "status": {
+        "created": "Status created",
+        "data": "Status data",
+        "modified": "Status modified"
+      },
+      "task_template": {
+        "defaults": {
+          "batch_size": "Template batch size",
+          "max_jobs_count_at_same_time": "Template max jobs at the same time",
+          "max_retries": "Template max retries",
+          "retry_delay": "Template retry delay",
+          "ttl": "Template TTL"
+        }
+      },
+      "user": {
+        "email": "User email",
+        "email_verified": "Email verified",
+        "sub": "User ID"
+      }
+    }
   }
 }

@@ -2215,10 +2215,10 @@
     tailwind-merge "^3.3.1"
     zod "^4.0.17"
 
-"@saltbox/saltbox-core-api-client@0.4.0-030f86894602c120623a3c9a49b3c6f003a11b34":
-  version "0.4.0-030f86894602c120623a3c9a49b3c6f003a11b34"
-  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-030f86894602c120623a3c9a49b3c6f003a11b34.tgz#a96dfb7d1f1e74c11d8e74847b5760c89850589b"
-  integrity sha1-qW37fR8edMEdjnSEe1dgyJhQWJs=
+"@saltbox/saltbox-core-api-client@0.4.0-2ca3a686c75e18aefed014fe4d516a96fb37bb92":
+  version "0.4.0-2ca3a686c75e18aefed014fe4d516a96fb37bb92"
+  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-2ca3a686c75e18aefed014fe4d516a96fb37bb92.tgz#dfa8517d9de2a260d165bd6a3f6539c6f3df7460"
+  integrity sha1-36hRfZ3iomDRZb1qP2U5xvPfdGA=
 
 "@saltbox/saltbox-frontend-common@^0.8.7":
   version "0.8.7"
@@ -2248,10 +2248,10 @@
     react-querybuilder "^8.11.1"
     react-transition-group "^4.4.5"
 
-"@saltbox/saltbox-gateway-api-client@0.3.0-d3c301a2a90cc9569087bba31fd36a02410fc34b":
-  version "0.3.0-d3c301a2a90cc9569087bba31fd36a02410fc34b"
-  resolved "https://dev.saltbox.pro/api/v4/projects/44/packages/npm/@saltbox/saltbox-gateway-api-client/-/@saltbox/saltbox-gateway-api-client-0.3.0-d3c301a2a90cc9569087bba31fd36a02410fc34b.tgz#08bfcabdf2a35504b3baa631bbc99bb0fb5db1cc"
-  integrity sha1-CL/KvfKjVQSzuqYxu8mbsPtdscw=
+"@saltbox/saltbox-gateway-api-client@0.4.0-795d988355146e981c6359a5b8914b844a456046":
+  version "0.4.0-795d988355146e981c6359a5b8914b844a456046"
+  resolved "https://dev.saltbox.pro/api/v4/projects/44/packages/npm/@saltbox/saltbox-gateway-api-client/-/@saltbox/saltbox-gateway-api-client-0.4.0-795d988355146e981c6359a5b8914b844a456046.tgz#27107d59dee28bcdf48432e4e08f2e111e15d2a9"
+  integrity sha1-JxB9Wd7ii830hDLk4I8uER4V0qk=
 
 "@sinclair/typebox@^0.34.0":
   version "0.34.41"

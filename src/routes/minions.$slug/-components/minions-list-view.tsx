@@ -112,6 +112,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
     openPolicyCreate,
     closeModal,
     goToTaskPage,
+    goToPolicyPage,
   } = useTaskWorkflow();
 
   const reloadMinions = useCallback(() => {
@@ -246,7 +247,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
             query={props.filterStore?.searchMongoDBQuery ?? {}}
             queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
-            onTaskCreated={(taskId) => goToTaskPage(taskId, props.slug)}
+            onTaskCreated={(policyId) => goToPolicyPage(policyId, props.slug)}
           />
         )}
       </Flex>

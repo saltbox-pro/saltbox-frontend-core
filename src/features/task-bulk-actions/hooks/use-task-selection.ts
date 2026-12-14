@@ -1,10 +1,11 @@
-import { TaskListResponseSchema } from "@saltbox/saltbox-core-api-client";
 import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
 
-type TasksById = Record<string, TaskListResponseSchema>;
+import type { ExecutionListItem } from "saltbox-core/shared/execution";
 
-export const useTaskSelection = (pageTasks: TaskListResponseSchema[]) => {
+type TasksById = Record<string, ExecutionListItem>;
+
+export const useTaskSelection = (pageTasks: ExecutionListItem[]) => {
   const [selectedTasksById, setSelectedTasksById] = useState<TasksById>({});
 
   const rowSelection = useMemo<RowSelectionState>(
@@ -33,7 +34,7 @@ export const useTaskSelection = (pageTasks: TaskListResponseSchema[]) => {
     });
   };
 
-  const syncSelectedTasks = useCallback((tasks: TaskListResponseSchema[]) => {
+  const syncSelectedTasks = useCallback((tasks: ExecutionListItem[]) => {
     setSelectedTasksById((previousTasksById) => {
       const updatedTasks = tasks.filter((task) => previousTasksById[task.id]);
       if (updatedTasks.length === 0) {

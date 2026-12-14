@@ -1,18 +1,19 @@
-import { TaskStatus, type TaskMinionsCountAggregation } from "@saltbox/saltbox-core-api-client";
+import { type BaseTaskMinionsCountAggregation } from "@saltbox/saltbox-core-api-client";
 
 import { readTaskMinionsCount } from "saltbox-core/shared/components/minion-task-status";
+import { ExecutionStatus } from "saltbox-core/shared/execution";
 
 import type { RefreshInventoryNoticeStatus } from "../types/notice";
 
-export function isRefreshInventoryTaskTerminalStatus(status: TaskStatus | undefined): boolean {
-  return status === TaskStatus.Finished || status === TaskStatus.Stopped;
+export function isRefreshInventoryTaskTerminalStatus(status: ExecutionStatus | undefined): boolean {
+  return status === ExecutionStatus.Finished || status === ExecutionStatus.Stopped;
 }
 
 export function resolveRefreshInventoryNoticeStatusFromTask(params: {
-  status: TaskStatus | undefined;
-  minionsCount: TaskMinionsCountAggregation | null | undefined;
+  status: ExecutionStatus | undefined;
+  minionsCount: BaseTaskMinionsCountAggregation | null | undefined;
 }): RefreshInventoryNoticeStatus {
-  if (params.status === TaskStatus.Stopped) {
+  if (params.status === ExecutionStatus.Stopped) {
     return "error";
   }
 

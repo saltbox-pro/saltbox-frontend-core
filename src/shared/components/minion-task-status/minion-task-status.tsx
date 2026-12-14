@@ -8,11 +8,12 @@ import {
   QuestionCircleOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
-import { TaskMinionStatus } from "@saltbox/saltbox-core-api-client";
 import { StatusBadge } from "@saltbox/saltbox-frontend-common";
 import { Spin } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+
+import { ExecutionMinionStatus } from "saltbox-core/shared/execution";
 
 import {
   getTaskMinionStatusMeta,
@@ -20,20 +21,20 @@ import {
 } from "./helpers/task-minion-status-meta";
 
 type MinionTaskStatusProps = {
-  status: TaskMinionStatus | null | undefined;
+  status: ExecutionMinionStatus | null | undefined;
   showIcon?: boolean;
 };
 
 const spinningIcon = <Spin indicator={<LoadingOutlined spin />} size="small" />;
 
-const TASK_MINION_STATUS_ICONS: Record<TaskMinionStatus, ReactNode> = {
-  [TaskMinionStatus.Pending]: <ClockCircleOutlined />,
-  [TaskMinionStatus.Busy]: <WarningOutlined />,
-  [TaskMinionStatus.Blocked]: <LockOutlined />,
-  [TaskMinionStatus.Unreachable]: <DisconnectOutlined />,
-  [TaskMinionStatus.InWork]: spinningIcon,
-  [TaskMinionStatus.Success]: <CheckCircleOutlined />,
-  [TaskMinionStatus.Failed]: <CloseCircleOutlined />,
+const TASK_MINION_STATUS_ICONS: Record<ExecutionMinionStatus, ReactNode> = {
+  [ExecutionMinionStatus.Pending]: <ClockCircleOutlined />,
+  [ExecutionMinionStatus.Busy]: <WarningOutlined />,
+  [ExecutionMinionStatus.Blocked]: <LockOutlined />,
+  [ExecutionMinionStatus.Unreachable]: <DisconnectOutlined />,
+  [ExecutionMinionStatus.InWork]: spinningIcon,
+  [ExecutionMinionStatus.Success]: <CheckCircleOutlined />,
+  [ExecutionMinionStatus.Failed]: <CloseCircleOutlined />,
 };
 
 export function MinionTaskStatus({ status, showIcon = false }: MinionTaskStatusProps) {

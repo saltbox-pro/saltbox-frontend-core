@@ -11,6 +11,7 @@ import {
   TaskTemplatesFilesApi,
   TaskTemplatesSourcesApi,
   TaskTemplatesTemplatesApi,
+  PoliciesApi,
   SystemApi,
   TasksApi,
   UtilsApi,
@@ -66,6 +67,10 @@ class ApiCoreStore {
 
   @computed get tasksApi() {
     return this.apiConfig && new TasksApi(this.apiConfig);
+  }
+
+  @computed get policiesApi() {
+    return this.apiConfig && new PoliciesApi(this.apiConfig);
   }
 
   @computed get taskTemplateSourcesApi() {

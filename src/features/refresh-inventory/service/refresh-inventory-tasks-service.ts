@@ -2,7 +2,6 @@ import {
   type TaskMinionListResponse,
   type TaskModel,
   type TaskTargetMinion,
-  TaskType,
 } from "@saltbox/saltbox-core-api-client";
 import { type WebSocketMessage, WebSocketService } from "@saltbox/saltbox-frontend-common";
 
@@ -29,7 +28,6 @@ export async function createRefreshInventoryTask(params: {
 
   return tasksApi.taskCreate({
     TaskCreateRequestSchema: {
-      task_type: TaskType.Classic,
       collection_slug: params.collectionSlug,
       fun: REFRESH_INVENTORY_FUN,
       description: params.description,

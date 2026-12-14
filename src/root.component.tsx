@@ -49,6 +49,7 @@ const { createRoutes } = createModuleErrorBoundaryKit({
 const coreRoutes = createRoutes(Route, [
   { path: MAIN_PATH, element: <DefaultMinionsPage /> },
   { path: `${MAIN_PATH}/:slug/tasks/:taskid`, element: <TaskPage /> },
+  { path: `${MAIN_PATH}/:slug/policies/:policyid`, element: <TaskPage /> },
   { path: `${MAIN_PATH}/:slug/:mid`, element: <MinionPage /> },
   { path: `${MAIN_PATH}/:slug`, element: <MinionsPage /> },
   { path: "/core/masters", element: <MastersPage /> },
@@ -61,6 +62,7 @@ const coreRoutes = createRoutes(Route, [
   { path: "/core/tasks", element: <AggregatedTasksPage /> },
   { path: "/core/policies", element: <AggregatedPoliciesPage /> },
   { path: "/core/task/:taskid", element: <TaskPage /> },
+  { path: "/core/policy/:policyid", element: <TaskPage /> },
   { path: "/core/configuration-templates", element: <ConfigurationTemplatesPage /> },
   { path: "/core/configuration-templates/:sourceId", element: <TemplateSourceDetailPage /> },
   {

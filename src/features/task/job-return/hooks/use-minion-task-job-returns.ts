@@ -1,6 +1,6 @@
-import type { TaskMinionListResponse } from "@saltbox/saltbox-core-api-client";
 import { useEffect, useMemo, useRef } from "react";
 
+import type { ExecutionMinionRow } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
 
 export type UseMinionTaskJobReturnsArgs = {
@@ -8,13 +8,13 @@ export type UseMinionTaskJobReturnsArgs = {
   isOpened: boolean;
   taskId: string | null | undefined;
   taskMinionMongoId: string | null | undefined;
-  selectedMinion: TaskMinionListResponse | null;
+  selectedMinion: ExecutionMinionRow | null;
 };
 
 export type UseMinionTaskJobReturnsResult = {
   isLoading: boolean;
   hasData: boolean;
-  displayMinion: TaskMinionListResponse | null;
+  displayMinion: ExecutionMinionRow | null;
 };
 
 export function useMinionTaskJobReturns({

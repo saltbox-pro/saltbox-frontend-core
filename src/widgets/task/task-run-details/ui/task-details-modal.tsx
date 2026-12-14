@@ -1,11 +1,11 @@
 import { InfoCircleOutlined } from "@ant-design/icons";
-import { TaskType } from "@saltbox/saltbox-core-api-client";
 import { Modal, getLocalizedText } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
@@ -51,7 +51,7 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
       },
       parameters,
       system: {
-        taskType: task.task_type,
+        executionKind: taskStore.isPolicy ? ExecutionKind.Policy : ExecutionKind.Task,
         batchSize: task?.batch_size,
         maxParallelJobs: task?.max_jobs_count_at_same_time,
         maxRetries: task?.max_retries,
@@ -68,7 +68,7 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
     };
   }, [task, taskStore.minions, i18n.language]);
 
-  const isPolicy = task?.task_type === TaskType.Policy;
+  const isPolicy = taskStore.isPolicy;
 
   return (
     <>
