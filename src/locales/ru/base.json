@@ -918,6 +918,7 @@
     "expand-all": "Раскрыть всё",
     "collapse-default": "Свернуть",
     "step": {
+      "execution-error": "Ошибка выполнения",
       "technical-output": "Полный вывод",
       "return-code": "Код возврата: {{code}}",
       "skip-requisite": "Не выполнено из-за ошибки в зависимом шаге.",

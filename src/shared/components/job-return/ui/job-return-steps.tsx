@@ -1,6 +1,7 @@
 import { MinusCircleOutlined } from "@ant-design/icons";
 import type { JobReturnModel } from "@saltbox/saltbox-core-api-client";
 import { Collapse, Steps, type StepsProps, Typography } from "antd";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getShortJobReturnOutput } from "../utils/job-return-utils";
@@ -13,6 +14,7 @@ import {
   parseSaltStates,
   type SaltStateResult,
 } from "../utils/salt-step-status";
+import { getJobTracebackSummary } from "../utils/salt-traceback";
 
 import { JobReturnJsonBlock } from "./job-return-json-block";
 import { JobReturnOutput } from "./job-return-output";
@@ -28,14 +30,14 @@ function StepHumanText({ state }: { state: SaltStateResult }) {
   const status = getSaltStepStatus(state);
 
   if (status === "error") {
-    const { text, retcode } = getSaltStepError(state);
+    const { text, retcode, isTraceback } = getSaltStepError(state);
     if (!text && typeof retcode !== "number") {
       return null;
     }
 
     return (
       <div>
-        {text && <pre className={styles.errorText}>{text}</pre>}
+        {text && <pre className={isTraceback ? styles.traceback : styles.errorText}>{text}</pre>}
         {typeof retcode === "number" && (
           <Typography.Text type="secondary" className={styles.retcode}>
             {t("job-return.step.return-code", { code: retcode })}
@@ -64,12 +66,12 @@ function StepHumanText({ state }: { state: SaltStateResult }) {
   );
 }
 
-function StepDescription({ state }: { state: SaltStateResult }) {
+function StepDescription({ children, output }: { children: ReactNode; output: ReactNode }) {
   const { t } = useTranslation();
 
   return (
     <div className={styles.description}>
-      <StepHumanText state={state} />
+      {children}
 
       <Collapse
         ghost
@@ -79,7 +81,7 @@ function StepDescription({ state }: { state: SaltStateResult }) {
           {
             key: "technical",
             label: t("job-return.step.technical-output"),
-            children: <JobReturnJsonBlock src={state} initialCollapsed={false} />,
+            children: output,
           },
         ]}
       />
@@ -97,10 +99,35 @@ const STEP_ANTD_STATUS: Record<
 };
 
 export function JobReturnSteps({ jobReturn, inProcess }: JobReturnStepsProps) {
-  const states = inProcess ? null : parseSaltStates(getShortJobReturnOutput(jobReturn));
+  const { t } = useTranslation();
+  const data = getShortJobReturnOutput(jobReturn);
+  const states = inProcess ? null : parseSaltStates(data);
 
   if (!states) {
-    return <JobReturnOutput jobReturn={jobReturn} inProcess={inProcess} />;
+    const output = <JobReturnOutput jobReturn={jobReturn} inProcess={inProcess} />;
+    const failed = jobReturn?.status === "failed" || jobReturn?.success === false;
+    const summary =
+      !inProcess && failed && jobReturn?.status !== "waiting" ? getJobTracebackSummary(data) : null;
+    if (!summary) return output;
+
+    return (
+      <Steps
+        direction="vertical"
+        size="small"
+        className={styles.steps}
+        items={[
+          {
+            status: "error",
+            title: t("job-return.step.execution-error"),
+            description: (
+              <StepDescription output={output}>
+                <pre className={styles.traceback}>{summary}</pre>
+              </StepDescription>
+            ),
+          },
+        ]}
+      />
+    );
   }
 
   const items: StepsProps["items"] = states.map((state, index) => {
@@ -116,7 +143,11 @@ export function JobReturnSteps({ jobReturn, inProcess }: JobReturnStepsProps) {
           {getSaltStepTitle(state)}
         </span>
       ),
-      description: <StepDescription state={state} />,
+      description: (
+        <StepDescription output={<JobReturnJsonBlock src={state} initialCollapsed={false} />}>
+          <StepHumanText state={state} />
+        </StepDescription>
+      ),
     };
   });
 

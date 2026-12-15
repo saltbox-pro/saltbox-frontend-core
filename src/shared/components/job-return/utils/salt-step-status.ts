@@ -1,4 +1,5 @@
 import { getTopLevelRunNumBlocks, isRecord } from "./job-return-utils";
+import { getTracebackSummary, hasSaltTraceback } from "./salt-traceback";
 
 export type SaltStepStatus = "success" | "skipped" | "error";
 
@@ -19,6 +20,7 @@ export interface SaltStateResult {
 
 export interface SaltStepError {
   text: string;
+  isTraceback?: boolean;
   retcode?: number;
 }
 
@@ -59,6 +61,7 @@ export const matchSaltSkipReason = (state: SaltStateResult): SaltStepSkipReason 
 };
 
 export const getSaltStepStatus = (state: SaltStateResult): SaltStepStatus => {
+  if (state.result === false && hasSaltTraceback(state.comment)) return "error";
   if (matchSaltSkipReason(state)) {
     return "skipped";
   }
@@ -94,6 +97,11 @@ export const getSaltStepComment = (state: SaltStateResult): string => {
 
 export const getSaltStepError = (state: SaltStateResult): SaltStepError => {
   const changes = isRecord(state?.changes) ? state.changes : {};
+  const retcode = typeof changes.retcode === "number" ? changes.retcode : undefined;
+  if (state.result === false && hasSaltTraceback(state.comment)) {
+    return { text: getTracebackSummary(state.comment), retcode, isTraceback: true };
+  }
+
   const stderr = changes.stderr;
   const stdout = changes.stdout;
 
@@ -105,8 +113,6 @@ export const getSaltStepError = (state: SaltStateResult): SaltStepError => {
   } else {
     errorText = getSaltStepComment(state);
   }
-
-  const retcode = typeof changes.retcode === "number" ? changes.retcode : undefined;
 
   return { text: errorText, retcode };
 };

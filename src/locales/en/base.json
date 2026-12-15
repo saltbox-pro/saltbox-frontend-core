@@ -917,6 +917,7 @@
     "expand-all": "Expand all",
     "collapse-default": "Collapse",
     "step": {
+      "execution-error": "Execution error",
       "technical-output": "Technical output",
       "return-code": "Return code: {{code}}",
       "skip-requisite": "Not executed due to a failure in a required step.",
