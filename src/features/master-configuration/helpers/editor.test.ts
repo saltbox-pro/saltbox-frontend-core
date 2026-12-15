@@ -1,6 +1,13 @@
 import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 
-import { changedFields, invalidValue, preview, storedValue } from "./editor";
+import {
+  draftRows,
+  parameterValue,
+  changedFields,
+  invalidValue,
+  preview,
+  storedValue,
+} from "./editor";
 
 const interval: ConfigurationParameter = {
   section: "salt",
@@ -75,5 +82,24 @@ it("requires whole seconds from 1 without conflating 0 and null for expiry", () 
     false,
     true,
     true,
+  ]);
+});
+
+it("uses the displayed draft value for removal and inherited logging", () => {
+  const draft = { "salt.loop_interval": null };
+  expect(parameterValue({ ...interval, kind: "custom" }, draft, (key) => key).text).toBe("removed");
+  expect(
+    parameterValue(
+      { ...interval, kind: "string", name: "log_level_logfile" },
+      { "salt.log_level_logfile": null },
+      (key) => key
+    ).text
+  ).toBe("inheritedLog");
+});
+
+it("distinguishes a missing override from an explicit null in the save preview", () => {
+  const values = { "salt.example": "null" };
+  expect(preview(draftRows([], values), values, "save")).toEqual([
+    { key: "salt.example", before: undefined, after: "null" },
   ]);
 });

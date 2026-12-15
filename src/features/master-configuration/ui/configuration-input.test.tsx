@@ -45,7 +45,16 @@ it("invalidates the previous draft when a smaller out-of-range value is entered"
 
     await enter("120");
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    for (const value of ["0.5", "0", "2.5", "2147483648"]) {
+    for (const value of [
+      "125x",
+      "",
+      "1e",
+      "1.00000000000000001",
+      "0.5",
+      "0",
+      "2.5",
+      "2147483648",
+    ]) {
       await enter(value);
       expect(container.querySelector('[role="alert"]')?.textContent).toBe("invalidInterval");
     }
@@ -56,5 +65,40 @@ it("invalidates the previous draft when a smaller out-of-range value is entered"
   } finally {
     await act(async () => root.unmount());
     container.remove();
+  }
+});
+
+it("keeps an empty Redis field editable until unset is explicitly checked", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const expiry: ConfigurationParameter = {
+    ...interval,
+    section: "bridge",
+    name: "expire",
+    nullable: true,
+    minimum: 0,
+  };
+  function Editor() {
+    const [value, setValue] = useState<Value>(75);
+    return <ConfigurationInput row={expiry} value={value} onChange={setValue} />;
+  }
+  try {
+    await act(async () => root.render(<Editor />));
+    const input = container.querySelector<HTMLInputElement>('[aria-label="bridge.expire"]');
+    const checkbox = container.querySelector<HTMLInputElement>("input[type=checkbox]");
+    if (!input || !checkbox) throw new Error("Missing expiry controls");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(input.disabled).toBe(false);
+    expect(checkbox.checked).toBe(false);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    await act(async () => checkbox.click());
+    expect(input.disabled).toBe(true);
+    expect(checkbox.checked).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
   }
 });

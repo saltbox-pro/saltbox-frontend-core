@@ -1,75 +1,58 @@
-import {
-  type MasterConfigurationView,
-  type MastersApi,
-  type ConfigurationUpdate,
-  ResponseError,
+import type {
+  ConfigurationUpdate,
+  MasterConfigurationView,
+  MastersApi,
 } from "@saltbox/saltbox-core-api-client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-export function requestError(error: unknown) {
-  if (error instanceof ResponseError) {
-    if ([401, 403].includes(error.response.status)) return "forbidden";
-    if (error.response.status === 409) return "conflict";
-    if (error.response.status === 422) return "invalid";
-    if (error.response.status === 404) return "notFound";
-  }
-  return "failed";
-}
+import { createConfigurationWriter, readConfiguration } from "../service/configuration-service";
 
 export function useConfiguration(api: MastersApi | undefined, masterId: string, active: boolean) {
   const [data, setData] = useState<MasterConfigurationView>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const writer = useMemo(() => createConfigurationWriter(masterId), [masterId]);
   const pending = useRef<{ controller: AbortController; background: boolean } | undefined>(
     undefined
   );
+  const writing = useRef(false);
 
   const load = useCallback(
     async (refresh: boolean, update?: ConfigurationUpdate) => {
-      if (!api) return;
+      if (!api || writing.current) return;
       const background = !refresh && !update;
       if (pending.current) {
-        // Only a passive read may be superseded. Never cancel an in-flight write.
         if (background || !pending.current.background) return;
         pending.current.controller.abort();
       }
       const controller = new AbortController();
-      const { signal } = controller;
-      pending.current = { controller, background };
+      if (update) writing.current = true;
+      else pending.current = { controller, background };
       if (!background) setBusy(true);
       try {
-        const params = { master_id: masterId };
-        const next = await (update
-          ? api.masterConfigurationUpdate({ ...params, ConfigurationUpdate: update }, { signal })
-          : refresh
-            ? api.masterConfigurationRefresh(params, { signal })
-            : api.masterConfigurationGet(params, { signal }));
-        if (!signal.aborted) {
-          setData(next);
-          setError(undefined);
-          return next;
+        const result = update
+          ? await writer.submit(api, update)
+          : await readConfiguration(api, masterId, refresh, controller.signal);
+        if (controller.signal.aborted) return;
+        if (result.data) {
+          if (!update) writer.observe(result.data);
+          setData(result.data);
+        } else if (result.error === "forbidden" || result.error === "notFound") {
+          setData(undefined);
+        } else if (!update) {
+          setData((previous) => previous && { ...previous, editable: false });
         }
-      } catch (reason) {
-        if (!signal.aborted) {
-          const message = requestError(reason);
-          if (message === "forbidden" || message === "notFound") setData(undefined);
-          if (message === "conflict") {
-            const latest = await api
-              .masterConfigurationGet({ master_id: masterId }, { signal })
-              .catch(() => undefined);
-            if (signal.aborted) return;
-            if (latest) setData(latest);
-          }
-          setError(message);
-        }
+        setError(result.error);
+        if (!result.error) return result.data;
       } finally {
-        if (!signal.aborted) {
+        if (!controller.signal.aborted) {
+          writing.current = false;
           pending.current = undefined;
           setBusy(false);
         }
       }
     },
-    [api, masterId]
+    [api, masterId, writer]
   );
 
   useEffect(() => {
@@ -77,7 +60,7 @@ export function useConfiguration(api: MastersApi | undefined, masterId: string, 
     load(false);
     return () => {
       pending.current?.controller.abort();
-      setBusy(false);
+      if (!writing.current) setBusy(false);
       pending.current = undefined;
     };
   }, [active, api, load]);
@@ -94,12 +77,15 @@ export function useConfiguration(api: MastersApi | undefined, masterId: string, 
     return () => window.clearInterval(timer);
   }, [active, api, load, waiting]);
 
+  const editable = !!api && data?.editable && !data.error && !data.stale && !waiting;
   return {
-    data,
+    data: data?.editable && !editable ? { ...data, editable: false } : data,
     error,
     busy,
     waiting,
-    submit: (update: ConfigurationUpdate) => load(false, update),
+    submit: async (update: ConfigurationUpdate) => {
+      if (editable) return load(false, update);
+    },
     refresh: () => load(true),
     retry: () => load(false),
   };

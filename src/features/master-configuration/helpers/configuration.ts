@@ -1,6 +1,7 @@
 import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 import {
   DATETIME_FORMAT_FULL,
+  EMPTY_VALUE,
   formatTimeByUserTZ,
   parseApiDatetime,
 } from "@saltbox/saltbox-frontend-common";
@@ -38,7 +39,7 @@ export function asYaml(parameters: ConfigurationParameter[], source: "running" |
 }
 
 export function formatValue(value: unknown) {
-  return value === undefined ? "—" : String(value);
+  return value === undefined ? EMPTY_VALUE : String(value);
 }
 
 export function visibleOperation(

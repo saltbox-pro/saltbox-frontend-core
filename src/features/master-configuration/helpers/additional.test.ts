@@ -1,6 +1,6 @@
 import { parse } from "yaml";
 
-import { additionalType, encodeOption, risk } from "./additional";
+import { additionalType, encodeOption, initialText, risk } from "./additional";
 import { asYaml } from "./configuration";
 import { changedFields, draftRows, preview } from "./editor";
 
@@ -31,6 +31,11 @@ it("keeps typed additional values through the editor, request and YAML", () => {
   }
 });
 it.each([
+  ["object", '1: one\n"1": two'],
+  ["object", "a: {true: x}"],
+  ["array", "[1.00000000000000001]"],
+  ["integer", "1.00000000000000001"],
+  ["number", "1e-500"],
   ["object", "bad: ["],
   ["object", "a: 1\na: 2"],
   ["object", "a: &a [1]\nb: *a"],
@@ -65,4 +70,10 @@ it("omits a file log level inherited from the controller when applying other cha
       "apply"
     )
   ).toEqual([]);
+});
+
+it("preserves nested numeric types when reopening a custom option", () => {
+  const encoded = encodeOption("object", "items: [1, 1.0, 2e0, 0.125]");
+  expect(encoded).toBe('{"items":[1,1.0,2.0,0.125]}');
+  expect(encodeOption("object", initialText(encoded))).toBe(encoded);
 });

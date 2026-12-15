@@ -77,3 +77,17 @@ it("keeps revisions unique when a new one arrives between requests", async () =>
   );
   expect(data.map((row) => row.revision)).toEqual(Array.from({ length: 120 }, (_, i) => 120 - i));
 });
+
+it("keeps the first page boundary when revisions arrive before the next page", async () => {
+  const { data, total } = await fetchHistoryPage(
+    { masterConfigurationHistory: revisions(251) },
+    "lab",
+    { pageIndex: 1, pageSize: 10 },
+    new AbortController().signal,
+    250
+  );
+  expect(total).toBe(250);
+  expect(data.map((row) => row.revision)).toEqual([
+    240, 239, 238, 237, 236, 235, 234, 233, 232, 231,
+  ]);
+});

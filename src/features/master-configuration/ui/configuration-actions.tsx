@@ -3,7 +3,8 @@ import type {
   ConfigurationUpdate,
   MasterConfigurationView,
 } from "@saltbox/saltbox-core-api-client";
-import { Alert, Button, Flex, Modal, Typography } from "antd";
+import { Modal } from "@saltbox/saltbox-frontend-common";
+import { Alert, Button, Flex, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { risk } from "../helpers/additional";
@@ -45,6 +46,7 @@ export function ConfigurationActions({
   setDialog,
 }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
+  const { t: tCommon } = useTranslation("common");
   const action = dialog?.action;
 
   const values = draft?.values ?? {};
@@ -67,9 +69,9 @@ export function ConfigurationActions({
       .filter(Boolean)
   );
   const restart = action === "apply" || action === "save_apply";
-  const open = (next: Action) =>
+  const handleOpen = (next: Action) =>
     setDialog({ action: next, revision: data.revision, edit_token: data.edit_token });
-  const send = async () => {
+  const handleSubmit = async () => {
     if (!action || !dialog || disabled) return;
     const next = await submit({
       action,
@@ -80,8 +82,7 @@ export function ConfigurationActions({
     });
     setDialog(undefined);
     if (
-      next &&
-      next.operation &&
+      next?.operation &&
       ["saved", "applied", "restarting", "sending", "unknown"].includes(next.operation.result)
     )
       setDraft();
@@ -99,13 +100,13 @@ export function ConfigurationActions({
                 : t("changed", { total: changes.length })}
           </Typography.Text>
           <Button disabled={busy} onClick={() => setDraft()}>
-            {t("cancel")}
+            {tCommon("actions.cancel")}
           </Button>
-          <Button disabled={disabled} onClick={() => open("save")}>
-            {t("save")}
+          <Button disabled={disabled} onClick={() => handleOpen("save")}>
+            {tCommon("actions.save")}
           </Button>
-          <Button disabled={disabled} type="primary" onClick={() => open("save_apply")}>
-            {t("save_apply")}
+          <Button disabled={disabled} type="primary" onClick={() => handleOpen("save_apply")}>
+            {tCommon("actions.apply")}
           </Button>
         </Flex>
       ) : (
@@ -126,14 +127,14 @@ export function ConfigurationActions({
       )}
       <Modal
         open={!!dialog}
-        title={action ? t(action) + " · " + masterId : ""}
-        onCancel={() => {
-          if (!busy) setDialog(undefined);
+        title={action ? t(restart ? "applyTitle" : "saveTitle") + " · " + masterId : ""}
+        onCancel={(event) => {
+          if (!event || !busy) setDialog(undefined);
         }}
-        onOk={send}
+        onOk={handleSubmit}
         confirmLoading={busy}
-        cancelText={t("cancel")}
-        okText={t("confirm")}
+        cancelText={tCommon("actions.cancel")}
+        okText={tCommon("actions.confirm")}
         okButtonProps={{ disabled }}
         width={580}
       >

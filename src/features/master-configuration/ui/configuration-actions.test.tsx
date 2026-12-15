@@ -1,5 +1,6 @@
-import type { MasterConfigurationView } from "@saltbox/saltbox-core-api-client";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import { initial } from "../test/configuration-fixtures";
 
 import { ConfigurationActions } from "./configuration-actions";
 
@@ -8,12 +9,7 @@ jest.mock("react-i18next", () => ({
 }));
 
 it("provides edit without rollback even for a response from the previous server", () => {
-  const data = {
-    editable: true,
-    revision: 1,
-    parameters: [],
-    can_rollback: true,
-  } as unknown as MasterConfigurationView;
+  const data = { ...initial, can_rollback: true };
   const html = renderToStaticMarkup(
     <ConfigurationActions
       data={data}
@@ -29,12 +25,7 @@ it("provides edit without rollback even for a response from the previous server"
 });
 
 it("rejects a draft after external edits without a new history entry", () => {
-  const data = {
-    editable: true,
-    revision: 1,
-    edit_token: "new",
-    parameters: [],
-  } as unknown as MasterConfigurationView;
+  const data = { ...initial, edit_token: "new" };
   const html = renderToStaticMarkup(
     <ConfigurationActions
       data={data}

@@ -2,7 +2,7 @@ import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 import { InputNumber, Select, Switch, Flex, Checkbox, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { fieldKey, invalidValue, type Value } from "../helpers/editor";
+import { fieldKey, invalidValue, numericDraft, type Value } from "../helpers/editor";
 
 type Props = { row: ConfigurationParameter; value: Value; onChange: (value: Value) => void };
 export function ConfigurationInput({ row, value, onChange }: Props) {
@@ -25,16 +25,21 @@ export function ConfigurationInput({ row, value, onChange }: Props) {
       />
     );
   return (
-    <Flex vertical gap={4}>
-      {/* InputNumber suppresses out-of-range changes with min/max, leaving the previous draft valid. */}
+    <Flex
+      vertical={!row.nullable}
+      align={row.nullable ? "center" : undefined}
+      gap={row.nullable ? "small" : 4}
+    >
       <InputNumber
-        style={{ width: "100%" }}
+        style={{ width: "100%", minWidth: 0 }}
         aria-label={label}
         aria-invalid={invalid}
         status={invalid ? "error" : undefined}
-        value={typeof value === "number" ? value : null}
+        value={typeof value === "boolean" ? null : value}
         disabled={row.nullable && value === null}
-        onChange={onChange}
+        parser={(raw) => raw ?? ""}
+        onInput={(raw) => onChange(numericDraft(raw))}
+        onStep={(next) => onChange(numericDraft(String(next)))}
         changeOnBlur={false}
       />
       {invalid && row.name === "loop_interval" && (
@@ -43,7 +48,11 @@ export function ConfigurationInput({ row, value, onChange }: Props) {
         </Typography.Text>
       )}
       {row.nullable && (
-        <Checkbox checked={value === null} onChange={(e) => onChange(e.target.checked ? null : 0)}>
+        <Checkbox
+          style={{ whiteSpace: "nowrap" }}
+          checked={value === null}
+          onChange={(e) => onChange(e.target.checked ? null : 0)}
+        >
           {t("unset")}
         </Checkbox>
       )}

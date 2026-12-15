@@ -1,5 +1,7 @@
 import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
-import { parseDocument } from "yaml";
+import { stringify } from "yaml";
+
+import { encodeStructured, encodeNumber } from "./option-encoding";
 
 export const kinds = ["string", "boolean", "integer", "number", "array", "object", "null"];
 export const groupNames = {
@@ -37,6 +39,14 @@ export const groupNames = {
   logging: ["log_level", "log_level_logfile"],
 };
 
+export const parameterGroups = ["custom", ...Object.keys(groupNames), "other", "bridge"];
+
+export function getParameterGroup(row: ConfigurationParameter) {
+  if (row.section === "bridge") return "bridge";
+  if (row.kind === "custom") return "custom";
+  return Object.entries(groupNames).find(([, names]) => names.includes(row.name))?.[0] ?? "other";
+}
+
 const criticalOptions = new Set([
   "auto_accept",
   "open_mode",
@@ -66,7 +76,7 @@ export function descriptionKey(row: ConfigurationParameter) {
 
 export function additionalType(encoded?: string) {
   if (encoded === undefined) return "string";
-  if (/^-?\d+\.0+$/.test(encoded)) return "number";
+  if (/^-?\d+[.eE]/.test(encoded)) return "number";
   const value: unknown = JSON.parse(encoded);
   if (value === null) return "null";
   if (Array.isArray(value)) return "array";
@@ -93,21 +103,36 @@ function safeValue(value: unknown, depth = 0): boolean {
   return value === null || typeof value === "boolean";
 }
 
+export function invalidOptionName(name: string) {
+  return (
+    !/^[a-z][a-z0-9_]{0,95}$/.test(name) ||
+    /pass|secret|token|key|credential|private|auth|cert|pki|include|reactor|engine|renderer|schedule|module|__proto__|constructor|prototype|^(id|user|root|interface|file_roots|peer|syndic|pillar|ssh|ssl|tls|sudo|gitfs|sdb|cachedir)(_|$)/i.test(
+      name
+    )
+  );
+}
+
+export function initialText(encoded?: string) {
+  if (encoded === undefined) return "";
+  const kind = additionalType(encoded);
+  if (kind === "string") return String(JSON.parse(encoded));
+  if (kind !== "array" && kind !== "object") return encoded;
+  // Fall back to flow-style YAML if formatting would change the numeric types.
+  const formatted = stringify(JSON.parse(encoded));
+  return encodeOption(kind, formatted) === encoded ? formatted : encoded;
+}
+
 export function encodeOption(kind: string, text: string): string | undefined {
   if (text.length > 16384) return;
   try {
-    let value: unknown = text;
-    if (kind === "array" || kind === "object") {
-      const doc = parseDocument(text, { maxAliasCount: 0 });
-      if (doc.errors.length || doc.warnings.length) return;
-      value = doc.toJSON();
-    } else if (kind !== "string") value = JSON.parse(kind === "null" ? "null" : text);
-    if (!safeValue(value)) return;
-    const encoded = JSON.stringify(value);
-    const actual = additionalType(encoded);
-    if (actual !== kind && !(kind === "number" && actual === "integer")) return;
+    let encoded: string;
+    if (kind === "array" || kind === "object") encoded = encodeStructured(text);
+    else if (kind === "string") encoded = JSON.stringify(text);
+    else if (kind === "null") encoded = "null";
+    else if (kind === "boolean") encoded = text.trim();
+    else encoded = encodeNumber(text.trim(), kind === "number");
+    if (additionalType(encoded) !== kind || !safeValue(JSON.parse(encoded))) return;
     if (encodeURIComponent(encoded).replace(/%[0-9A-F]{2}/g, "_").length > 16384) return;
-    if (kind === "number" && actual === "integer") return encoded + ".0";
     return encoded;
   } catch {
     return;

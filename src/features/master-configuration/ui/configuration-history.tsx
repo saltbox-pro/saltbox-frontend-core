@@ -5,7 +5,7 @@ import type {
 import { createLoader, FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper, type PaginationState } from "@tanstack/react-table";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { fetchHistoryPage } from "../api/configuration-history";
@@ -25,17 +25,27 @@ export const ConfigurationHistory = observer(function ConfigurationHistory({
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [history, setHistory] = useState<PaginatedResponseConfigurationRevisionInfo>();
+  const snapshotTotal = useRef<number | undefined>(undefined);
   const [loader] = useState(() =>
     createLoader({
       run: fetchHistoryPage,
-      onSuccess: (page) => setHistory(page),
+      onSuccess: (page) => {
+        snapshotTotal.current = page.total;
+        setHistory(page);
+      },
     })
   );
 
   useEffect(() => {
     const request = new AbortController();
     setHistory(undefined);
-    loader.run(api, masterId, pagination, request.signal);
+    loader.run(
+      api,
+      masterId,
+      pagination,
+      request.signal,
+      pagination.pageIndex ? snapshotTotal.current : undefined
+    );
     return () => {
       request.abort();
       loader.resetInitial();

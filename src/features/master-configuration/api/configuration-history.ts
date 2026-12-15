@@ -8,11 +8,13 @@ export async function fetchHistoryPage(
   api: Pick<MastersApi, "masterConfigurationHistory">,
   masterId: string,
   { pageIndex, pageSize }: PaginationState,
-  signal: AbortSignal
+  signal: AbortSignal,
+  snapshotTotal?: number
 ) {
   let skip = pageIndex * pageSize;
   const data: ConfigurationRevisionInfo[] = [];
-  let total = 0;
+  let total = snapshotTotal;
+  let shift = 0;
   do {
     const page = await api.masterConfigurationHistory(
       {
@@ -22,15 +24,13 @@ export async function fetchHistoryPage(
       },
       { signal }
     );
-    total = page.total;
-    // New revisions at the head can shift the next slice of the descending history.
-    const lastRevision = data.at(-1)?.revision;
-    skip += page.data.length;
-    const older = page.data.filter(
-      (row) => lastRevision === undefined || row.revision < lastRevision
-    );
-    if (!older.length) break;
-    data.push(...older);
-  } while (!signal.aborted && data.length < pageSize && skip < total);
+    // Keep offsets relative to the head seen on the first page, including across chunks.
+    total ??= page.total;
+    const added = Math.max(0, page.total - total);
+    data.push(...page.data.slice(Math.max(0, added - shift)));
+    if (!page.data.length) break;
+    shift = added;
+    skip = pageIndex * pageSize + data.length + shift;
+  } while (!signal.aborted && data.length < pageSize && skip < total + shift);
   return { data, total };
 }

@@ -1,10 +1,10 @@
 import {
   ClockCircleOutlined,
   HistoryOutlined,
-  ReloadOutlined,
   SettingOutlined,
   CodeOutlined,
 } from "@ant-design/icons";
+import { RefreshButton } from "@saltbox/saltbox-frontend-common";
 import { Alert, Badge, Button, Flex, Segmented, Spin, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -27,6 +27,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
   active,
 }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
+  const { t: tCommon } = useTranslation("common");
   const [mode, setMode] = useState("parameters");
   const api = apiCoreStore.mastersApi;
   const timeZone = appStore.authStore?.user?.profile?.zoneinfo;
@@ -73,9 +74,14 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
             </Flex>
           )}
           {!draft && data && (
-            <Button loading={busy} icon={<ReloadOutlined />} onClick={refresh}>
-              {t("refresh")}
-            </Button>
+            <RefreshButton
+              loading={busy}
+              title={tCommon("actions.refresh")}
+              aria-label={tCommon("actions.refresh")}
+              onClick={refresh}
+            >
+              {tCommon("actions.refresh")}
+            </RefreshButton>
           )}
           {data && mode === "parameters" && (
             <ConfigurationActions
@@ -103,7 +109,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
                   })
                 }
               >
-                {t("apply")}
+                {tCommon("actions.apply")}
               </Button>
             ) : undefined
           }
@@ -131,7 +137,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           action={
             error && (
               <Button size="small" onClick={retry}>
-                {t("retry")}
+                {tCommon("actions.retry")}
               </Button>
             )
           }

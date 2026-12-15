@@ -1,10 +1,16 @@
 import type { OptionHint } from "@saltbox/saltbox-core-api-client";
-import { AutoComplete, Flex, Input, Modal, Select, Typography } from "antd";
+import { Modal } from "@saltbox/saltbox-frontend-common";
+import { AutoComplete, Flex, Input, Select, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { stringify } from "yaml";
 
-import { additionalType, encodeOption, kinds } from "../helpers/additional";
+import {
+  additionalType,
+  encodeOption,
+  initialText,
+  invalidOptionName,
+  kinds,
+} from "../helpers/additional";
 
 import styles from "./configuration.module.css";
 import { ParameterHint } from "./parameter-hint";
@@ -19,34 +25,24 @@ type Props = {
   save: (name: string, value: string) => void;
 };
 
-function initialText(encoded?: string) {
-  if (encoded === undefined) return "";
-  const value: unknown = JSON.parse(encoded);
-  if (typeof value === "object" && value !== null) return stringify(value);
-  return String(value);
-}
-
 export function AdditionalOption({ catalog, used, initial, open, close, clear, save }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
+  const { t: tCommon } = useTranslation("common");
   const [name, setName] = useState(initial?.name ?? "");
-  const [kind, setKind] = useState(additionalType(initial?.encoded));
-  const [text, setText] = useState(initialText(initial?.encoded));
+  const [kind, setKind] = useState(() => additionalType(initial?.encoded));
+  const [text, setText] = useState(() => initialText(initial?.encoded));
   const hint = Object.hasOwn(catalog, name) ? catalog[name] : undefined;
   const duplicate = !initial && used.has(name);
-  const invalidName =
-    !/^[a-z][a-z0-9_]{0,95}$/.test(name) ||
-    /pass|secret|token|key|credential|private|auth|cert|pki|include|reactor|engine|renderer|schedule|module|__proto__|constructor|prototype|^(id|user|root|interface|file_roots|peer|syndic|pillar|ssh|ssl|tls|sudo|gitfs|sdb|cachedir)(_|$)/i.test(
-      name
-    );
-  const selected = !!name && !invalidName && !duplicate;
+  const invalidName = invalidOptionName(name);
+  const selected = !invalidName && !duplicate;
   const structured = kind === "array" || kind === "object";
   const encoded = encodeOption(kind, text);
-  const disabled = duplicate || invalidName || encoded === undefined;
-  const selectKind = (next: string) => {
+  const disabled = !selected || encoded === undefined;
+  const handleKindChange = (next: string) => {
     setKind(next);
     setText(next === "boolean" ? "false" : next === "array" ? "[]" : next === "object" ? "{}" : "");
   };
-  const updateName = (next: string) => {
+  const handleNameChange = (next: string) => {
     setName(next);
     if (Object.hasOwn(catalog, next)) {
       const option = catalog[next];
@@ -55,17 +51,17 @@ export function AdditionalOption({ catalog, used, initial, open, close, clear, s
       if (preset !== undefined && option.kinds.includes(presetKind)) {
         setKind(presetKind);
         setText(initialText(preset));
-      } else selectKind(option.kinds[0]);
+      } else handleKindChange(option.kinds[0]);
     }
   };
   return (
     <Modal
-      title={t(initial ? "editOption" : "addOption")}
+      title={t(initial ? "editOptionTitle" : "addOptionTitle")}
       open={open}
       onCancel={close}
       afterClose={clear}
-      okText={t(initial ? "confirm" : "add")}
-      cancelText={t("cancel")}
+      okText={tCommon(initial ? "actions.confirm" : "actions.add")}
+      cancelText={tCommon("actions.cancel")}
       okButtonProps={{ disabled }}
       onOk={() => {
         if (!disabled) save(name, encoded);
@@ -85,7 +81,7 @@ export function AdditionalOption({ catalog, used, initial, open, close, clear, s
             id="option-name"
             placeholder={t("chooseName")}
             value={name}
-            onChange={updateName}
+            onChange={handleNameChange}
             disabled={!!initial}
             status={name && (invalidName || duplicate) ? "error" : undefined}
             options={Object.keys(catalog)
@@ -116,7 +112,7 @@ export function AdditionalOption({ catalog, used, initial, open, close, clear, s
               id="option-kind"
               value={kind}
               disabled={hint?.kinds.length === 1}
-              onChange={selectKind}
+              onChange={handleKindChange}
               options={(hint?.kinds ?? kinds).map((value) => ({
                 value,
                 label: t("kinds." + value),

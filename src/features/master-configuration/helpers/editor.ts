@@ -4,6 +4,9 @@ import type {
   ConfigurationUpdate,
 } from "@saltbox/saltbox-core-api-client";
 
+import { formatValue } from "./configuration";
+import { encodeNumber } from "./option-encoding";
+
 export type Value = string | number | boolean | null;
 export type Changes = Record<string, Value>;
 export type Action = ConfigurationUpdate["action"];
@@ -33,6 +36,22 @@ export function storedValue(row: ConfigurationParameter) {
   return ("saved" in row.values ? row.values.saved : row.values.running) as Value;
 }
 
+export function parameterValue(
+  row: ConfigurationParameter,
+  draft: Changes | undefined,
+  translate: (key: "removed" | "inheritedLog") => string
+) {
+  const key = fieldKey(row);
+  const current = draft && key in draft ? draft[key] : storedValue(row);
+  const text =
+    current === null && row.kind === "custom"
+      ? translate("removed")
+      : current === null && row.name === "log_level_logfile"
+        ? translate("inheritedLog")
+        : formatValue(current);
+  return { current, text };
+}
+
 export function changedFields(
   rows: ConfigurationParameter[],
   draft: Changes
@@ -50,6 +69,16 @@ export function changedFields(
     ];
   });
 }
+
+// Invalid text stays in the draft so filtering cannot restore a previous valid number.
+export function numericDraft(raw: string) {
+  try {
+    return Number(encodeNumber(raw, false));
+  } catch {
+    return raw;
+  }
+}
+
 export function invalidValue(row: ConfigurationParameter, value: Value) {
   // An existing fractional interval must not prevent editing a different setting.
   if (row.kind === "custom") return value !== null && typeof value !== "string";
@@ -75,6 +104,7 @@ export function preview(rows: ConfigurationParameter[], draft: Changes, action: 
     const after = key in draft ? draft[key] : saved;
     const before =
       action === "save" || (action === "save_apply" && after === running) ? saved : running;
-    return before === after || after === undefined ? [] : [{ key, before, after }];
+    if (before === after || after === undefined) return [];
+    return [{ key, before: row.kind === "custom" && before === null ? undefined : before, after }];
   });
 }
