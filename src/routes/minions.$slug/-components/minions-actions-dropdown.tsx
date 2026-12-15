@@ -1,8 +1,6 @@
-import type { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import { ActionDropdown, UiEvent } from "@saltbox/saltbox-frontend-common";
 import { message } from "antd";
 import { useMemo } from "react";
-import type { OptionList } from "react-querybuilder";
 
 import { useAddExtraDataDropdownItem } from "saltbox-core/features/minion-extra-data-editor";
 import { useRemoveMinionsDropdownItem } from "saltbox-core/features/minions/remove-minions";
@@ -15,13 +13,11 @@ import {
 import { useRefreshInventoryDropdownItem } from "saltbox-core/features/refresh-inventory";
 
 import { buildMinionsActionItems } from "./helpers/build-minions-action-items";
-
-type SelectedMinion = TaskTargetMinion & { mid: string };
+import type { SelectedMinion } from "./use-minion-selection";
 
 export type MinionsActionsDropdownProps = {
   slug: string;
   collectionTitle?: string;
-  filterSchema?: OptionList;
   query: Record<string, unknown>;
   selectedMinions: SelectedMinion[];
   clearSelection: () => void;
@@ -32,7 +28,6 @@ export function MinionsActionsDropdown({
   slug,
   collectionTitle,
   selectedMinions,
-  filterSchema,
   query,
   clearSelection,
   reloadMinions,
@@ -84,7 +79,6 @@ export function MinionsActionsDropdown({
     <MinionsExportDropdownContribution
       enabled={selectedMinions.length > 0}
       slug={slug}
-      filterSchema={filterSchema}
       selectedMinions={selectedMinions}
     >
       {({ item: exportItem, modalContextHolder: exportModalContextHolder }) => {

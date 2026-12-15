@@ -1,13 +1,11 @@
-import { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import {
   FastTable,
   AcceptedMastersActionButton,
   SelectedItemsCounter,
 } from "@saltbox/saltbox-frontend-common";
-import { RowSelectionState } from "@tanstack/react-table";
-import { Flex, message, theme } from "antd";
+import { Button, Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import Parcel from "single-spa-react/parcel";
@@ -32,6 +30,7 @@ import {
 
 import { MinionsActionsDropdown } from "./minions-actions-dropdown";
 import styles from "./minions-list-view.module.css";
+import { useMinionSelection } from "./use-minion-selection";
 
 type MinionListViewProps = {
   slug: string;
@@ -40,8 +39,6 @@ type MinionListViewProps = {
   showFilter: boolean;
   onAddFilter: () => void;
 };
-
-type SelectedMinion = TaskTargetMinion & { mid: string };
 
 export const MinionsListView = observer((props: MinionListViewProps) => {
   const { t } = useTranslation();
@@ -53,7 +50,8 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
   const [minionsStore] = useState(
     () => new MinionsStore(props.filterStore.searchMongoDBQuery, undefined)
   );
-  const [selection, setSelection] = useState<RowSelectionState>({});
+  const { rowSelection, selectedMinions, pageCount, handleRowSelectionChange, clearSelection } =
+    useMinionSelection(minionsStore.minions);
 
   const searchQueryKey = JSON.stringify(props.filterStore.searchMongoDBQuery);
   const shouldWaitForFilterSchema =
@@ -75,33 +73,12 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
     props.filterStore,
   ]);
 
+  useLayoutEffect(clearSelection, [clearSelection, props.slug, searchQueryKey]);
+
   const applySearchFilters = useCallback(() => {
+    clearSelection();
     minionsStore.syncAndLoad(props.slug, props.filterStore.searchMongoDBQuery);
-  }, [minionsStore, props.slug, props.filterStore]);
-
-  const clearSelection = useCallback(() => {
-    setSelection({});
-  }, []);
-
-  const handleFilterSearch = useCallback(() => {
-    clearSelection();
-    applySearchFilters();
-  }, [clearSelection, applySearchFilters]);
-
-  const handleFilterReset = useCallback(() => {
-    clearSelection();
-    applySearchFilters();
-  }, [clearSelection, applySearchFilters]);
-
-  const selectedMinions: SelectedMinion[] = useMemo(() => {
-    return Object.keys(selection)
-      .filter((mongoId) => Boolean(selection[mongoId]))
-      .map((mongoId: string) => minionsStore.minions.find((minion) => minion.id === mongoId))
-      .filter((minion): minion is NonNullable<typeof minion> => Boolean(minion))
-      .map((minion) => {
-        return { salt_master: minion.master, minion_id: minion.minion_id, mid: minion.id };
-      });
-  }, [minionsStore.minions, selection]);
+  }, [clearSelection, minionsStore, props.slug, props.filterStore]);
 
   const selectedMinionsCount = selectedMinions.length;
 
@@ -117,7 +94,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
 
   const reloadMinions = useCallback(() => {
     minionsStore.loadMinions(props.slug);
-  }, [minionsStore.loadMinions, props.slug]);
+  }, [minionsStore, props.slug]);
 
   let taskModalCreatePlugin: React.ReactNode = null;
   appStore.pluginsStore?.plugins?.["minions.taskmodal.create"]?.forEach((plugin) => {
@@ -151,8 +128,8 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
           <MinionsQueryBuilder
             slug={props.slug}
             filterStore={props.filterStore}
-            onSearch={handleFilterSearch}
-            onReset={handleFilterReset}
+            onSearch={applySearchFilters}
+            onReset={applySearchFilters}
             searchLoading={minionsStore.isLoading}
           />
         )}
@@ -160,8 +137,8 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
         <MinionsTableWithDetailsDrawer
           slug={props.slug}
           minionsStore={minionsStore}
-          rowSelection={selection}
-          onRowSelectionChange={setSelection}
+          rowSelection={rowSelection}
+          onRowSelectionChange={handleRowSelectionChange}
           filterStore={props.filterStore}
           onAddFilter={props.onAddFilter}
           onFiltersApplied={applySearchFilters}
@@ -200,18 +177,32 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
                 <MinionsActionsDropdown
                   slug={props.slug}
                   collectionTitle={props.collectionStore.collection?.title}
-                  filterSchema={props.filterStore.filterSchema}
                   query={(props.filterStore.searchMongoDBQuery ?? {}) as Record<string, unknown>}
                   selectedMinions={selectedMinions}
                   clearSelection={clearSelection}
                   reloadMinions={reloadMinions}
                 />
 
-                <SelectedItemsCounter
-                  count={selectedMinionsCount}
-                  align="start"
-                  className={styles.selectedCounter}
-                />
+                {selectedMinionsCount > 0 && (
+                  <div className={styles.selection}>
+                    <div
+                      className={styles.counts}
+                      role="status"
+                      style={{
+                        backgroundColor: token.colorPrimaryBg,
+                        borderRadius: token.borderRadius,
+                      }}
+                    >
+                      <SelectedItemsCounter count={selectedMinionsCount} align="start" />
+                      <span style={{ borderColor: token.colorSplit }}>
+                        {t("minions.selected-on-page")} <strong>{pageCount}</strong>
+                      </span>
+                    </div>
+                    <Button type="link" size="small" onClick={clearSelection}>
+                      {t("minions.clear-selection")}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className={styles.rightGroup}>
@@ -232,7 +223,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
             slug={props.slug}
             collection={props.collectionStore.collection}
             minionList={selectedMinions}
-            query={props.filterStore?.searchMongoDBQuery ?? {}}
+            query={selectedMinionsCount > 0 ? undefined : props.filterStore.searchMongoDBQuery}
             queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
             onTaskCreated={(taskId) => goToTaskPage(taskId, props.slug)}

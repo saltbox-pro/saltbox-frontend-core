@@ -5,7 +5,6 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { OptionList, RuleGroupType } from "react-querybuilder";
 
-import { createMinionIdsRuleGroup } from "../helpers/create-minion-ids-rule-group";
 import { exportMinionsCsv } from "../helpers/export-minions-csv";
 
 type MinionsExportByFilters = {
@@ -19,13 +18,12 @@ type MinionsExportBySelected = {
   mode: "selected";
   slug: string;
   selectedMinions: TaskTargetMinion[];
-  filterSchema?: OptionList;
 };
 
 export type UseMinionsExportOptions = MinionsExportByFilters | MinionsExportBySelected;
 
 export function useMinionsExport(options: UseMinionsExportOptions) {
-  const { slug, filterSchema } = options;
+  const { slug } = options;
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
 
@@ -36,13 +34,15 @@ export function useMinionsExport(options: UseMinionsExportOptions) {
 
     const result = await runMutation({
       run: async () => {
-        const fields = filterSchema ? toJS(filterSchema) : undefined;
         const query =
           options.mode === "selected"
-            ? formatToMongoDB(createMinionIdsRuleGroup(options.selectedMinions), fields, {
-                caseInsensitive: false,
-              })
-            : formatToMongoDB(toJS(options.searchFilters), fields);
+            ? {
+                $or: options.selectedMinions.map(({ salt_master, minion_id }) => ({
+                  master: salt_master,
+                  minion_id,
+                })),
+              }
+            : formatToMongoDB(toJS(options.searchFilters), toJS(options.filterSchema));
 
         await exportMinionsCsv(slug, query);
       },
@@ -52,7 +52,7 @@ export function useMinionsExport(options: UseMinionsExportOptions) {
     });
 
     return result.ok;
-  }, [filterSchema, options, slug, t, tCommon]);
+  }, [options, slug, t, tCommon]);
 
   return { handleExport };
 }

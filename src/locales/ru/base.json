@@ -1,5 +1,8 @@
 {
   "minions": {
+    "selected-on-page": "На странице:",
+    "clear-selection": "Снять выделение",
+    "select-page": "Выбрать всех клиентов на странице",
     "tab-remote-access": "Удалённый доступ",
     "open-job": "Открыть команду",
     "show-return": "Раскрыть ответ",

@@ -1,5 +1,8 @@
 {
   "minions": {
+    "selected-on-page": "On this page:",
+    "clear-selection": "Clear selection",
+    "select-page": "Select all minions on this page",
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
     "show-return": "Expand response",
