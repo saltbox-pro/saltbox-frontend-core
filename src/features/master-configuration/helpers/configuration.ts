@@ -42,12 +42,19 @@ export function formatValue(value: unknown) {
   return value === undefined ? EMPTY_VALUE : String(value);
 }
 
-export function visibleOperation(
-  operation: { result: string; requested_at: string },
-  suppressSuccess: boolean,
-  showPending: boolean
-) {
-  if (!["saved", "applied"].includes(operation.result)) return true;
-  if (suppressSuccess || (showPending && operation.result === "saved")) return false;
-  return Date.now() - Date.parse(operation.requested_at) < 60000;
+export function isPendingOperation(result?: string) {
+  return result === "sending" || result === "unknown" || result === "restarting";
+}
+
+export function isSuccessfulOperation(result?: string) {
+  return result === "saved" || result === "applied";
+}
+
+export function successDeadline(requestedAt: string) {
+  return parseApiDatetime(requestedAt).valueOf() + 60000;
+}
+
+export function visibleOperation(result: string, suppressSuccess: boolean, showPending: boolean) {
+  if (!isSuccessfulOperation(result)) return true;
+  return !suppressSuccess && !(showPending && result === "saved");
 }

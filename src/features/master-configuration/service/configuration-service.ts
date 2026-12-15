@@ -49,7 +49,8 @@ export function createConfigurationWriter(masterId: string) {
       try {
         data = await latest(api);
       } catch (reason) {
-        return { error: requestError(reason) };
+        const error = requestError(reason);
+        return { error: error === "failed" ? "writeUnconfirmed" : error };
       }
       const same = isEqual({ ...update, operation_id: uncertain.operation_id }, uncertain);
       if (data.operation?.operation_id === uncertain.operation_id) {
@@ -71,7 +72,7 @@ export function createConfigurationWriter(masterId: string) {
       });
       if (data.operation && data.operation.operation_id !== update.operation_id) {
         uncertain = update;
-        return { data, error: "failed" };
+        return { data, error: "writeUnconfirmed" };
       }
       uncertain = undefined;
       return { data };
@@ -84,7 +85,7 @@ export function createConfigurationWriter(masterId: string) {
         uncertain = undefined;
         return { data };
       }
-      return { data, error };
+      return { data, error: uncertain ? "writeUnconfirmed" : error };
     }
   }
   return { submit, observe };

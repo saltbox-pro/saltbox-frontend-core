@@ -64,7 +64,7 @@ export function changedFields(
         section: row.section,
         name: row.name,
         ...(row.kind === "custom" ? { custom: true } : {}),
-        value: draft[key] as ConfigurationPatch["value"],
+        value: draft[key],
       },
     ];
   });

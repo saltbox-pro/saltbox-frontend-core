@@ -105,6 +105,7 @@ function safeValue(value: unknown, depth = 0): boolean {
 
 export function invalidOptionName(name: string) {
   return (
+    name === "saltbox_bridge" ||
     !/^[a-z][a-z0-9_]{0,95}$/.test(name) ||
     /pass|secret|token|key|credential|private|auth|cert|pki|include|reactor|engine|renderer|schedule|module|__proto__|constructor|prototype|^(id|user|root|interface|file_roots|peer|syndic|pillar|ssh|ssl|tls|sudo|gitfs|sdb|cachedir)(_|$)/i.test(
       name

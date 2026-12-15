@@ -7,13 +7,20 @@ import {
 import { RefreshButton } from "@saltbox/saltbox-frontend-common";
 import { Alert, Badge, Button, Flex, Segmented, Spin, Typography } from "antd";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { apiCoreStore, appStore } from "saltbox-core/store";
 
-import { formatTime, visibleOperation } from "../helpers/configuration";
+import {
+  formatTime,
+  isSuccessfulOperation,
+  successDeadline,
+  visibleOperation,
+} from "../helpers/configuration";
+import { draftRows, type Value } from "../helpers/editor";
 import { useConfiguration } from "../hooks/use-configuration";
+import { useExpired } from "../hooks/use-expired";
 
 import { ConfigurationActions, type ActionDialog, type Draft } from "./configuration-actions";
 import { ConfigurationHistory } from "./configuration-history";
@@ -39,9 +46,28 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
     active
   );
 
+  const operation = data?.operation;
+  const successExpired = useExpired(
+    operation && isSuccessfulOperation(operation.result)
+      ? successDeadline(operation.requested_at)
+      : undefined,
+    active
+  );
+
+  const change = useCallback((key: string, value: Value | undefined) => {
+    setDraft((current) => {
+      if (!current) return current;
+      const values = { ...current.values };
+      if (value === undefined) delete values[key];
+      else values[key] = value;
+      return { ...current, values };
+    });
+  }, []);
+
   if (!data && !error) return <Spin className={styles.loader} />;
+  const rows = data && draft ? draftRows(data.parameters, draft.values) : (data?.parameters ?? []);
   const confirmed = data?.confirmed_at;
-  const reason = data?.operation && "reason" in data.operation ? data.operation.reason : undefined;
+  const reason = operation?.reason;
   const warning = error || data?.error || (data?.stale ? "stale" : undefined);
   const pendingCount = data?.parameters.filter((row) => row.pending).length ?? 0;
   const showPending = mode === "parameters" && !draft && !waiting && pendingCount > 0;
@@ -73,7 +99,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
               </Typography.Text>
             </Flex>
           )}
-          {!draft && data && (
+          {data && (
             <RefreshButton
               loading={busy}
               title={tCommon("actions.refresh")}
@@ -85,7 +111,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           )}
           {data && mode === "parameters" && (
             <ConfigurationActions
-              {...{ data, masterId, busy, draft, setDraft, submit, dialog, setDialog }}
+              {...{ data, rows, masterId, busy, draft, setDraft, submit, dialog, setDialog }}
             />
           )}
         </Flex>
@@ -115,20 +141,17 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           }
         />
       )}
-      {data?.operation && visibleOperation(data.operation, !!warning || !!draft, showPending) && (
-        <Alert
-          showIcon
-          type={
-            waiting
-              ? "info"
-              : ["saved", "applied"].includes(data.operation.result)
-                ? "success"
-                : "warning"
-          }
-          message={t("status." + data.operation.result)}
-          description={reason ? t("reason." + reason) : undefined}
-        />
-      )}
+      {operation &&
+        visibleOperation(operation.result, !!warning || !!draft || successExpired, showPending) && (
+          <Alert
+            showIcon
+            type={
+              waiting ? "info" : isSuccessfulOperation(operation.result) ? "success" : "warning"
+            }
+            message={t("status." + operation.result)}
+            description={reason ? t("reason." + reason) : undefined}
+          />
+        )}
       {warning && (
         <Alert
           showIcon
@@ -157,15 +180,8 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           key={mode}
           data={data}
           draft={draft?.values}
-          change={(key, value) =>
-            setDraft((current) => {
-              if (!current) return current;
-              const values = { ...current.values };
-              if (value === undefined) delete values[key];
-              else values[key] = value;
-              return { ...current, values };
-            })
-          }
+          rows={rows}
+          change={change}
           yaml={mode === "yaml"}
         />
       )}

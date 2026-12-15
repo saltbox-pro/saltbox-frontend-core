@@ -1646,7 +1646,6 @@
     }
   },
   "configuration": {
-    "edit": "Edit",
     "changed": "Changes · {{total}}",
     "unset": "Unset",
     "saveTitle": "Saving settings",
@@ -1679,11 +1678,12 @@
     "confirmed": "Confirmed {{date}}",
     "forbidden": "You do not have permission to view Master settings.",
     "failed": "Could not load data. Check your connection and try again.",
+    "writeUnconfirmed": "Could not confirm the settings update. Your changes may have been saved. Check the operation status before resubmitting.",
     "notFound": "The Master or selected revision is unavailable.",
     "unsupported": "Bridge is connected but does not accept configuration requests.",
     "noSnapshot": "No configuration snapshot has been received from the Master.",
     "checked": "Checked {{date}}",
-    "stale": "The last confirmation is out of date. Two checks have been missed.",
+    "stale": "The data is out of date. Refresh the Master settings.",
     "unavailable": "The Master did not respond. Data may be out of date.",
     "invalid_response": "Could not validate the Bridge response.",
     "invalid_configuration": "Master configuration failed validation.",

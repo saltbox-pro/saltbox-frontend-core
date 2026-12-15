@@ -3,9 +3,16 @@ import type {
   MasterConfigurationView,
   MastersApi,
 } from "@saltbox/saltbox-core-api-client";
+import { parseApiDatetime } from "@saltbox/saltbox-frontend-common";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { isPendingOperation } from "../helpers/configuration";
 import { createConfigurationWriter, readConfiguration } from "../service/configuration-service";
+
+import { useExpired } from "./use-expired";
+
+const operationPollIntervalMs = 3000;
+const snapshotLifetimeMs = 10 * 60 * 1000;
 
 export function useConfiguration(api: MastersApi | undefined, masterId: string, active: boolean) {
   const [data, setData] = useState<MasterConfigurationView>();
@@ -65,26 +72,31 @@ export function useConfiguration(api: MastersApi | undefined, masterId: string, 
     };
   }, [active, api, load]);
 
-  const waiting = ["sending", "unknown", "restarting"].includes(data?.operation?.result || "");
+  const waiting = isPendingOperation(data?.operation?.result);
   useEffect(() => {
-    if (!active || !api) return;
-    const timer = window.setInterval(
-      () => {
-        if (!document.hidden) load(waiting);
-      },
-      waiting ? 3000 : 60000
-    );
+    if (!active || !api || !waiting) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) load(false);
+    }, operationPollIntervalMs);
     return () => window.clearInterval(timer);
   }, [active, api, load, waiting]);
 
-  const editable = !!api && data?.editable && !data.error && !data.stale && !waiting;
+  const expiresAt = data?.confirmed_at
+    ? parseApiDatetime(data.confirmed_at).valueOf() + snapshotLifetimeMs
+    : undefined;
+  const expired = useExpired(expiresAt, active);
+  const editable = !!api && data?.editable && !data.error && !data.stale && !expired && !waiting;
   return {
-    data: data?.editable && !editable ? { ...data, editable: false } : data,
+    data:
+      data && (expired || (data.editable && !editable))
+        ? { ...data, stale: data.stale || expired, editable: false }
+        : data,
     error,
     busy,
     waiting,
     submit: async (update: ConfigurationUpdate) => {
-      if (editable) return load(false, update);
+      if (editable && (expiresAt === undefined || Date.now() < expiresAt))
+        return load(false, update);
     },
     refresh: () => load(true),
     retry: () => load(false),

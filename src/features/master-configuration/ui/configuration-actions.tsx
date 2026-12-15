@@ -5,13 +5,13 @@ import type {
 } from "@saltbox/saltbox-core-api-client";
 import { Modal } from "@saltbox/saltbox-frontend-common";
 import { Alert, Button, Flex, Typography } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { risk } from "../helpers/additional";
-import { formatValue } from "../helpers/configuration";
+import { formatValue, isPendingOperation, isSuccessfulOperation } from "../helpers/configuration";
 import {
   changedFields,
-  draftRows,
   fieldKey,
   invalidValue,
   preview,
@@ -28,6 +28,7 @@ type Props = {
   dialog?: ActionDialog;
   setDialog: (value?: ActionDialog) => void;
   data: MasterConfigurationView;
+  rows: MasterConfigurationView["parameters"];
   masterId: string;
   busy: boolean;
   draft?: Draft;
@@ -37,6 +38,7 @@ type Props = {
 
 export function ConfigurationActions({
   data,
+  rows,
   masterId,
   busy,
   draft,
@@ -47,18 +49,22 @@ export function ConfigurationActions({
 }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const { t: tCommon } = useTranslation("common");
-  const action = dialog?.action;
+  const [closingAction, setClosingAction] = useState<Action>();
+  const action = dialog?.action ?? closingAction;
+  const closeDialog = () => {
+    setClosingAction(dialog?.action);
+    setDialog(undefined);
+  };
 
   const values = draft?.values ?? {};
-  const stale = [draft, dialog].some(
+  const conflict = [draft, dialog].some(
     (base) => base && (base.revision !== data.revision || base.edit_token !== data.edit_token)
   );
-  const rows = draftRows(data.parameters, values);
   const changes = changedFields(rows, values);
   const invalid = rows.some(
     (row) => fieldKey(row) in values && invalidValue(row, values[fieldKey(row)])
   );
-  const disabled = busy || !data.editable || !!stale || invalid || (!!draft && !changes.length);
+  const disabled = busy || !data.editable || conflict || invalid || (!!draft && !changes.length);
   const review = action ? preview(rows, values, action) : [];
   const customKeys = new Set(rows.filter((row) => row.kind === "custom").map(fieldKey));
   const reviewedKeys = new Set(review.map((item) => item.key));
@@ -80,20 +86,17 @@ export function ConfigurationActions({
       operation_id: crypto.randomUUID(),
       changes,
     });
-    setDialog(undefined);
-    if (
-      next?.operation &&
-      ["saved", "applied", "restarting", "sending", "unknown"].includes(next.operation.result)
-    )
-      setDraft();
+    closeDialog();
+    const result = next?.operation?.result;
+    if (isSuccessfulOperation(result) || isPendingOperation(result)) setDraft();
   };
-  if (!data.editable && !draft && !dialog) return null;
+  if (!data.editable && !draft && !action) return null;
   return (
     <>
       {draft ? (
         <Flex align="center" gap="small" wrap>
-          <Typography.Text type={stale || invalid ? "danger" : "secondary"}>
-            {stale
+          <Typography.Text type={conflict || invalid ? "danger" : "secondary"}>
+            {conflict
               ? t("conflict")
               : invalid
                 ? t("invalid")
@@ -120,16 +123,17 @@ export function ConfigurationActions({
                 setDraft({ revision: data.revision, edit_token: data.edit_token, values: {} })
               }
             >
-              {t("edit")}
+              {tCommon("actions.edit")}
             </Button>
           )}
         </Flex>
       )}
       <Modal
         open={!!dialog}
+        afterClose={() => setClosingAction(undefined)}
         title={action ? t(restart ? "applyTitle" : "saveTitle") + " · " + masterId : ""}
         onCancel={(event) => {
-          if (!event || !busy) setDialog(undefined);
+          if (!event || !busy) closeDialog();
         }}
         onOk={handleSubmit}
         confirmLoading={busy}
@@ -139,8 +143,11 @@ export function ConfigurationActions({
         width={580}
       >
         <Flex vertical gap="small">
-          {stale ? (
-            <Alert type="error" message={t("conflict")} />
+          {conflict || data.stale ? (
+            <Alert
+              type={conflict ? "error" : "warning"}
+              message={t(conflict ? "conflict" : "stale")}
+            />
           ) : (
             <>
               <Typography.Text>{action && t("explain." + action)}</Typography.Text>

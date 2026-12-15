@@ -13,6 +13,7 @@ it("provides edit without rollback even for a response from the previous server"
   const html = renderToStaticMarkup(
     <ConfigurationActions
       data={data}
+      rows={data.parameters}
       masterId="lab"
       busy={false}
       setDialog={jest.fn()}
@@ -20,7 +21,7 @@ it("provides edit without rollback even for a response from the previous server"
       submit={jest.fn()}
     />
   );
-  expect(html).toContain(">edit<");
+  expect(html).toContain(">actions.edit<");
   expect(html).not.toContain("rollback");
 });
 
@@ -29,6 +30,7 @@ it("rejects a draft after external edits without a new history entry", () => {
   const html = renderToStaticMarkup(
     <ConfigurationActions
       data={data}
+      rows={data.parameters}
       masterId="lab"
       busy={false}
       draft={{ revision: 1, edit_token: "previous", values: {} }}

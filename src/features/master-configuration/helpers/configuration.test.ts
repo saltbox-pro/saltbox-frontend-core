@@ -79,12 +79,9 @@ it("falls back to the controller card format if the profile timezone is invalid"
 });
 
 it("keeps unresolved issues visible after the success banner expires", () => {
-  const requested_at = new Date(Date.now() - 180000).toISOString();
   for (const result of ["failed", "blocked", "unconfirmed", "invalid", "rolled_back", "conflict"]) {
-    expect(visibleOperation({ result, requested_at }, true, false)).toBe(true);
+    expect(visibleOperation(result, true, false)).toBe(true);
   }
-  expect(visibleOperation({ result: "applied", requested_at }, false, false)).toBe(false);
-  expect(
-    visibleOperation({ result: "saved", requested_at: new Date().toISOString() }, false, true)
-  ).toBe(false);
+  expect(visibleOperation("applied", true, false)).toBe(false);
+  expect(visibleOperation("saved", false, true)).toBe(false);
 });

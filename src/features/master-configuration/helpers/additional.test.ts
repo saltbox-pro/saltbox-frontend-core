@@ -1,6 +1,6 @@
 import { parse } from "yaml";
 
-import { additionalType, encodeOption, initialText, risk } from "./additional";
+import { additionalType, encodeOption, initialText, invalidOptionName, risk } from "./additional";
 import { asYaml } from "./configuration";
 import { changedFields, draftRows, preview } from "./editor";
 
@@ -76,4 +76,9 @@ it("preserves nested numeric types when reopening a custom option", () => {
   const encoded = encodeOption("object", "items: [1, 1.0, 2e0, 0.125]");
   expect(encoded).toBe('{"items":[1,1.0,2.0,0.125]}');
   expect(encodeOption("object", initialText(encoded))).toBe(encoded);
+});
+
+it("reserves the Bridge configuration section for managed settings", () => {
+  expect(invalidOptionName("saltbox_bridge")).toBe(true);
+  expect(invalidOptionName("saltbox_bridge_extra")).toBe(false);
 });

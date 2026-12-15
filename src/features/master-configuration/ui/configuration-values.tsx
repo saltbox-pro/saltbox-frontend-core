@@ -7,12 +7,12 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Empty, Flex, Radio } from "antd";
 import groupBy from "lodash-es/groupBy";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getParameterGroup, parameterGroups } from "../helpers/additional";
 import { asYaml } from "../helpers/configuration";
-import { draftRows, parameterValue, type Changes, type Value } from "../helpers/editor";
+import { fieldKey, parameterValue, type Changes, type Value } from "../helpers/editor";
 
 import { AdditionalOption } from "./additional-option";
 import styles from "./configuration.module.css";
@@ -20,19 +20,31 @@ import { ParameterGroup } from "./parameter-group";
 
 type Props = {
   data: MasterConfigurationView;
+  rows: MasterConfigurationView["parameters"];
   yaml: boolean;
   draft?: Changes;
   change: (key: string, value: Value | undefined) => void;
 };
 
-export function ConfigurationValues({ data, yaml, draft, change }: Props) {
+export function ConfigurationValues({ data, rows: allRows, yaml, draft, change }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResetCount, setSearchResetCount] = useState(0);
   const [source, setSource] = useState<"running" | "saved">("running");
   const [dialog, setDialog] = useState<{ name: string; encoded: string } | null>();
   const [open, setOpen] = useState(false);
-  const allRows = yaml ? [] : draft ? draftRows(data.parameters, draft) : data.parameters;
+  const [editedKey, setEditedKey] = useState<string>();
+  const changeValue = useCallback(
+    (key: string, value: Value | undefined) => {
+      setEditedKey(key);
+      change(key, value);
+    },
+    [change]
+  );
+  const editOption = useCallback((name: string, encoded: string) => {
+    setDialog({ name, encoded });
+    setOpen(true);
+  }, []);
   const needle = searchQuery.toLowerCase();
   const text = yaml ? asYaml(data.parameters, source) : "";
   const lines = text.split("\n");
@@ -42,15 +54,22 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
   useEffect(() => {
     firstMatch.current?.scrollIntoView({ block: "nearest" });
   }, [firstMatchingLine, searchQuery, source]);
-  const rows = !needle
-    ? allRows
-    : allRows.filter((row) =>
-        [
-          row.name,
-          row.kind === "custom" ? "" : t("labels." + row.name, { defaultValue: row.name }),
-          parameterValue(row, draft, t).text,
-        ].some((value) => value.toLowerCase().includes(needle))
-      );
+  const rows = yaml
+    ? []
+    : !needle
+      ? allRows
+      : allRows.filter(
+          (row) =>
+            (draft && editedKey === fieldKey(row) && editedKey in draft) ||
+            [
+              row.name,
+              row.kind === "custom" ? "" : t("labels." + row.name, { defaultValue: row.name }),
+              parameterValue(row, draft, t).text,
+              draft && (row.kind !== "custom" || row.values.saved != null)
+                ? parameterValue(row, undefined, t).text
+                : "",
+            ].some((value) => value.toLowerCase().includes(needle))
+        );
   const groups = groupBy(rows, getParameterGroup);
 
   return (
@@ -69,7 +88,10 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
             delayMs={0}
             placeholder={t("search")}
             aria-label={t("search")}
-            onSearch={setSearchQuery}
+            onSearch={(query) => {
+              setEditedKey(undefined);
+              setSearchQuery(query);
+            }}
           />
           {draft && data.catalog && (
             <Button
@@ -125,16 +147,13 @@ export function ConfigurationValues({ data, yaml, draft, change }: Props) {
                 <ParameterGroup
                   key={group}
                   group={group}
-                  edit={(name, encoded) => {
-                    setDialog({ name, encoded });
-                    setOpen(true);
-                  }}
+                  edit={editOption}
                   section={section}
                   entries={entries}
                   searchQuery={searchQuery}
                   version={section === "salt" ? data.salt_version : data.bridge_version}
                   draft={draft}
-                  change={change}
+                  change={changeValue}
                 />
               )
             );
