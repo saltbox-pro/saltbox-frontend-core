@@ -854,7 +854,7 @@
     "period-1-day": "последний день",
     "period-selected": "выбранный период",
     "period-all-time": "всё время",
-    "job-execution-duration-actual-tooltip": "Фактическое время выполнения команды",
+    "job-execution-duration-actual-tooltip": "Время ожидания ответов от клиентов",
     "job-execution-duration-max-tooltip": "Максимально допустимое время выполнения команды, после которого команда завершится с тайм-аутом",
     "ttl-label": "Время ожидания (TTL)",
     "ttl-unlimited": "Без ограничений",
