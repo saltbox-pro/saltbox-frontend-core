@@ -1,11 +1,18 @@
-import { EllipsisOutlined } from "@ant-design/icons";
+import {
+  CheckOutlined,
+  CloseOutlined,
+  EditOutlined,
+  EllipsisOutlined,
+  ExclamationCircleOutlined,
+} from "@ant-design/icons";
 import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
 import {
   Dropdown,
+  EMPTY_VALUE,
   formatTimeByUserTZ,
   type ActionDropdownItem,
 } from "@saltbox/saltbox-frontend-common";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -36,26 +43,34 @@ export const MasterCard = observer(function MasterCard({
   const title = master.title || master_id;
   const isAccepted = status === "accepted";
   const isChanging = mastersStore.isMasterChanging(id);
-  const items: ActionDropdownItem[] = [];
+  const pingWarning =
+    isAccepted && mastersStore.hasManualPingTimeout(master_id)
+      ? t("masters.manual-ping-timeout")
+      : undefined;
+  const items: ActionDropdownItem[] = [
+    {
+      key: "rename",
+      label: t("masters.rename"),
+      icon: <EditOutlined aria-hidden="true" />,
+      disabled: isChanging,
+      onClick: () => onRename(master),
+    },
+  ];
 
   if (status === "new" || status === "rejected") {
     items.push({
       key: "accept",
       label: t("masters.table-accept"),
+      icon: <CheckOutlined aria-hidden="true" />,
       disabled: isChanging,
       onClick: () => onChangeStatus(id, mastersStore.acceptMaster),
     });
   }
-  items.push({
-    key: "rename",
-    label: t("masters.rename"),
-    disabled: isChanging,
-    onClick: () => onRename(master),
-  });
   if (status === "new" || isAccepted) {
     items.push({
       key: "reject",
       label: t("masters.table-reject"),
+      icon: <CloseOutlined aria-hidden="true" />,
       danger: true,
       disabled: isChanging,
       onClick: () => onChangeStatus(id, mastersStore.rejectMaster),
@@ -97,14 +112,28 @@ export const MasterCard = observer(function MasterCard({
         </div>
       </div>
 
-      <div className={styles.badges}>
-        <MasterStatusBadge status={status} />
-        <div className={styles.availability}>
-          <MasterAvailabilityCell
-            isAccepted={isAccepted}
-            isPinging={mastersStore.isPinging}
-            availability={master.availability}
-          />
+      <div className={styles.status}>
+        <div className={styles.badges}>
+          <MasterStatusBadge status={status} />
+          <div className={styles.availability}>
+            <MasterAvailabilityCell
+              isAccepted={isAccepted}
+              isPinging={mastersStore.isPinging}
+              availability={master.availability}
+            />
+            {pingWarning && (
+              <Tooltip title={pingWarning} trigger={["hover", "focus"]}>
+                <Button
+                  color="orange"
+                  variant="outlined"
+                  size="small"
+                  className={styles.warningTrigger}
+                  icon={<ExclamationCircleOutlined aria-hidden="true" />}
+                  aria-label={pingWarning}
+                />
+              </Tooltip>
+            )}
+          </div>
         </div>
       </div>
 
@@ -124,16 +153,14 @@ export const MasterCard = observer(function MasterCard({
       </dl>
 
       <dl className={styles.dates}>
-        {isAccepted && (
-          <div>
-            <dt>{t("masters.availability-checked")}</dt>
-            <dd>
-              {master.availability_checked_at
-                ? formatTimeByUserTZ(master.availability_checked_at)
-                : "—"}
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt>{t("masters.availability-checked")}</dt>
+          <dd>
+            {isAccepted && master.availability_checked_at
+              ? formatTimeByUserTZ(master.availability_checked_at)
+              : EMPTY_VALUE}
+          </dd>
+        </div>
         <div>
           <dt>{tCommon("fields.created")}</dt>
           <dd>{formatTimeByUserTZ(master.created)}</dd>

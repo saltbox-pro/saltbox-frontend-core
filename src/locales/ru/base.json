@@ -683,6 +683,7 @@
     "success-on-change-master-status": "Статус контроллера \"{{name}}\" изменён на \"{{status}}\"",
     "error-on-change-master-status": "Ошибка при изменении статуса контроллера",
     "availability-checked": "Последняя проверка",
+    "manual-ping-timeout": "Контроллер не ответил",
     "availability-unknown": "Нет данных"
   },
   "master": {

@@ -1,4 +1,5 @@
 import type { MasterViewSchema } from "@saltbox/saltbox-core-api-client";
+import { EMPTY_VALUE } from "@saltbox/saltbox-frontend-common";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -9,6 +10,7 @@ import { MasterCard } from "./master-card";
 
 jest.mock("@saltbox/saltbox-frontend-common", () => ({
   Dropdown: jest.requireActual("antd").Dropdown,
+  EMPTY_VALUE: "common-empty-value",
   StatusBadge: () => null,
   formatTimeByUserTZ: (value: string) => value,
 }));
@@ -29,6 +31,7 @@ jest.mock("saltbox-core/store", () => ({
     rejectMaster: jest.fn(),
     isMasterChanging: () => false,
     isPinging: false,
+    hasManualPingTimeout: jest.fn(),
   },
 }));
 
@@ -58,13 +61,14 @@ afterEach(async () => {
 });
 
 it.each([
-  ["new", ["accept", "rename", "reject"]],
+  ["new", ["rename", "accept", "reject"]],
   ["accepted", ["rename", "reject"]],
-  ["rejected", ["accept", "rename"]],
+  ["rejected", ["rename", "accept"]],
   ["keys_stale", ["rename"]],
 ] as const)("shows actions in order for controller status %s", async (status, actions) => {
   const changeStatus = jest.fn();
   const rename = jest.fn();
+  jest.mocked(mastersStore.hasManualPingTimeout).mockReturnValue(true);
   await act(async () => {
     root.render(
       <MemoryRouter>
@@ -94,7 +98,15 @@ it.each([
 
   expect(container.querySelector("h2")?.textContent).toBe("Test controller");
   expect(container.textContent).toContain("salt master");
-  expect(container.textContent?.includes("2026-12-13T10:00:00Z")).toBe(status === "accepted");
+  const checkDate = [...container.querySelectorAll("dt")].find(
+    (term) => term.textContent === "masters.availability-checked"
+  );
+  expect(checkDate?.nextElementSibling?.textContent).toBe(
+    status === "accepted" ? master.availability_checked_at : EMPTY_VALUE
+  );
+  expect(container.querySelector('button[aria-label="masters.manual-ping-timeout"]') !== null).toBe(
+    status === "accepted"
+  );
   expect(actionButton?.closest("a")).toBeNull();
   await act(async () => actionButton?.click());
 

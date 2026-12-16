@@ -683,6 +683,7 @@
     "success-on-change-master-status": "Status of master \"{{name}}\" changed to \"{{status}}\"",
     "error-on-change-master-status": "Error on change master status",
     "availability-checked": "Last check",
+    "manual-ping-timeout": "Master did not respond",
     "availability-unknown": "No data"
   },
   "master": {
