@@ -102,6 +102,12 @@ async function search(container: HTMLElement, value: string) {
   });
 }
 
+it("offers only parameters and history in controller settings", () =>
+  renderTab(async (container) => {
+    const modes = Array.from(container.querySelectorAll(".ant-segmented-item-label"));
+    expect(modes.map((mode) => mode.textContent)).toEqual(["parameters", "history"]);
+  }));
+
 it("keeps the edited row when searching by the saved value or a previous draft", () =>
   edit(async (container) => {
     await search(container, "60");
@@ -174,7 +180,6 @@ it("finds removed overrides without matching newly added options", async () => {
       data={data}
       rows={draftRows(data.parameters, draft)}
       draft={draft}
-      yaml={false}
       change={jest.fn()}
     />,
     async (container) => {

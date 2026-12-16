@@ -1,9 +1,4 @@
-import {
-  ClockCircleOutlined,
-  HistoryOutlined,
-  SettingOutlined,
-  CodeOutlined,
-} from "@ant-design/icons";
+import { ClockCircleOutlined, HistoryOutlined, SettingOutlined } from "@ant-design/icons";
 import { RefreshButton } from "@saltbox/saltbox-frontend-common";
 import { Alert, Badge, Button, Flex, Segmented, Spin, Typography } from "antd";
 import { observer } from "mobx-react-lite";
@@ -81,7 +76,6 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           onChange={setMode}
           options={[
             { value: "parameters", icon: <SettingOutlined />, label: t("parameters") },
-            { value: "yaml", icon: <CodeOutlined />, label: "YAML" },
             { value: "history", icon: <HistoryOutlined />, label: t("history") },
           ]}
         />
@@ -175,15 +169,8 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           timeZone={timeZone}
         />
       )}
-      {data && confirmed && mode !== "history" && (
-        <ConfigurationValues
-          key={mode}
-          data={data}
-          draft={draft?.values}
-          rows={rows}
-          change={change}
-          yaml={mode === "yaml"}
-        />
+      {data && confirmed && mode === "parameters" && (
+        <ConfigurationValues data={data} draft={draft?.values} rows={rows} change={change} />
       )}
     </div>
   );

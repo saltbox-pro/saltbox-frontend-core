@@ -7,25 +7,21 @@
   padding-block-end: calc(var(--app-layout-gap, 8px) * 2);
   --line: var(--ant-color-border-secondary, #f0f0f0);
   --muted: var(--ant-color-text-secondary, #666);
-  --tint: var(--ant-color-fill-alter, #fafafa);
 }
 .loader {
   margin: 48px auto;
 }
-.scroll,
-.yaml {
+.scroll {
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .search {
   width: 260px;
   max-width: 100%;
-}
-.scroll {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 .layout .scroll > :global(.fast-table) {
   display: block;
@@ -41,25 +37,6 @@
 .key {
   color: var(--muted);
   font-size: 13px;
-}
-.yaml {
-  font:
-    13px/1.75 ui-monospace,
-    Consolas,
-    monospace;
-  background: var(--tint);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
-  margin: 0;
-}
-.number {
-  display: inline-block;
-  width: 3em;
-  user-select: none;
-  text-align: right;
-  padding-right: 16px;
-  color: var(--muted);
 }
 .review {
   max-height: 40vh;

@@ -1,10 +1,7 @@
-import { parse } from "yaml";
-
 import { additionalType, encodeOption, initialText, invalidOptionName, risk } from "./additional";
-import { asYaml } from "./configuration";
 import { changedFields, draftRows, preview } from "./editor";
 
-it("keeps typed additional values through the editor, request and YAML", () => {
+it("keeps typed additional values through the editor and request", () => {
   const values = [
     ["string", "true", '"true"'],
     ["boolean", "false", "false"],
@@ -25,9 +22,7 @@ it("keeps typed additional values through the editor, request and YAML", () => {
       { section: "salt", name: "example", value: encoded, custom: true },
     ]);
     const saved = [{ ...rows[0], values: { saved: encoded } }];
-    expect(parse(asYaml(saved, "saved"))).toEqual({ salt: { example: JSON.parse(encoded) } });
     expect(changedFields(saved, { "salt.example": null })[0].value).toBeNull();
-    expect(asYaml(saved, "running")).toBe("");
   }
 });
 it.each([

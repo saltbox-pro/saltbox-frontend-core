@@ -1,48 +1,7 @@
-import {
-  ConfigurationRevisionInfoFromJSON,
-  MasterConfigurationViewFromJSON,
-} from "@saltbox/saltbox-core-api-client";
+import { ConfigurationRevisionInfoFromJSON } from "@saltbox/saltbox-core-api-client";
 
-import { asYaml, formatTime, formatValue, visibleOperation } from "./configuration";
+import { formatTime, formatValue, visibleOperation } from "./configuration";
 
-const { parameters } = MasterConfigurationViewFromJSON({
-  revision: 1,
-  checked_at: null,
-  confirmed_at: null,
-  salt_version: null,
-  bridge_version: null,
-  error: null,
-  stale: false,
-  parameters: [
-    {
-      section: "salt",
-      name: "presence_events",
-      values: { running: false, saved: true },
-      pending: true,
-    },
-    {
-      section: "bridge",
-      name: "expire",
-      values: { running: null, saved: 0 },
-      pending: true,
-    },
-    {
-      section: "bridge",
-      name: "log_level",
-      values: { running: "INFO" },
-      pending: false,
-    },
-  ],
-});
-
-it("preserves scalar types in running YAML after client deserialization", () => {
-  expect(asYaml(parameters, "running")).toBe(
-    'salt:\n  presence_events: false\nbridge:\n  expire: null\n  log_level: "INFO"'
-  );
-});
-it("omits unreported keys and uses only saved values", () => {
-  expect(asYaml(parameters, "saved")).toBe("salt:\n  presence_events: true\nbridge:\n  expire: 0");
-});
 it("distinguishes null and missing values", () => {
   expect([null, undefined, 0, false].map(formatValue)).toEqual(["null", "—", "0", "false"]);
 });
