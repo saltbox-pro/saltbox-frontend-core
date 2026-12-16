@@ -8,8 +8,11 @@ import { mastersStore } from "saltbox-core/store";
 
 import { MasterCard } from "./master-card";
 
+const mockConfirm = jest.fn();
+
 jest.mock("@saltbox/saltbox-frontend-common", () => ({
   Dropdown: jest.requireActual("antd").Dropdown,
+  Modal: { useModal: () => [{ confirm: mockConfirm }, null] },
   EMPTY_VALUE: "common-empty-value",
   StatusBadge: () => null,
   formatTimeByUserTZ: (value: string) => value,
@@ -66,7 +69,7 @@ it.each([
   ["rejected", ["rename", "accept"]],
   ["keys_stale", ["rename"]],
 ] as const)("shows actions in order for controller status %s", async (status, actions) => {
-  const changeStatus = jest.fn();
+  const changeStatus = jest.fn().mockResolvedValue(undefined);
   const rename = jest.fn();
   jest.mocked(mastersStore.hasManualPingTimeout).mockReturnValue(true);
   await act(async () => {
@@ -115,14 +118,22 @@ it.each([
     actions.map((action) => (action === "rename" ? "masters.rename" : `masters.table-${action}`))
   );
 
-  const statusActionIndex = actions.findIndex((action) => action !== "rename");
-  if (statusActionIndex !== -1) {
-    await act(async () => items[statusActionIndex].click());
-    const mutation =
-      actions[statusActionIndex] === "accept"
-        ? mastersStore.acceptMaster
-        : mastersStore.rejectMaster;
-    expect(changeStatus).toHaveBeenCalledWith(master.id, mutation);
+  if (status === "new" || status === "accepted") {
+    const reject = items[actions.indexOf("reject")];
+    await act(async () => reject.click());
+    expect(changeStatus).not.toHaveBeenCalled();
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    const [confirmation] = mockConfirm.mock.calls[0];
+    expect(confirmation.icon).toBeNull();
+    expect(confirmation.okButtonProps.danger).toBe(true);
+    const request = confirmation.onOk();
+    expect(changeStatus).toHaveBeenCalledWith(master.id, mastersStore.rejectMaster);
+    expect(request).toBe(changeStatus.mock.results[0].value);
+    await act(async () => actionButton?.click());
+  }
+  if (status === "new" || status === "rejected") {
+    await act(async () => items[actions.indexOf("accept")].click());
+    expect(changeStatus).toHaveBeenCalledWith(master.id, mastersStore.acceptMaster);
     await act(async () => actionButton?.click());
   }
   await act(async () => items[actions.indexOf("rename")].click());

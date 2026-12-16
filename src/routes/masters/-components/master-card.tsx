@@ -10,6 +10,7 @@ import {
   Dropdown,
   EMPTY_VALUE,
   formatTimeByUserTZ,
+  Modal,
   type ActionDropdownItem,
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Tooltip } from "antd";
@@ -22,13 +23,14 @@ import {
   MasterAvailabilityCell,
   MasterStatusBadge,
 } from "saltbox-core/features/masters";
+import { CONFIRM_MODAL_WIDTH } from "saltbox-core/shared/constants/confirm-modal";
 import { mastersStore } from "saltbox-core/store";
 
 import styles from "./master-card.module.css";
 
 type MasterCardProps = {
   master: MasterViewSchema;
-  onChangeStatus: (id: string, change: (id: string) => Promise<MasterViewSchema>) => void;
+  onChangeStatus: (id: string, change: (id: string) => Promise<MasterViewSchema>) => Promise<void>;
   onRename: (master: MasterViewSchema) => void;
 };
 
@@ -39,6 +41,7 @@ export const MasterCard = observer(function MasterCard({
 }: MasterCardProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
+  const [modalApi, contextHolder] = Modal.useModal();
   const { id, master_id, status } = master;
   const title = master.title || master_id;
   const isAccepted = status === "accepted";
@@ -73,12 +76,30 @@ export const MasterCard = observer(function MasterCard({
       icon: <CloseOutlined aria-hidden="true" />,
       danger: true,
       disabled: isChanging,
-      onClick: () => onChangeStatus(id, mastersStore.rejectMaster),
+      onClick: () => {
+        modalApi.confirm({
+          icon: null,
+          title: t("masters.reject-confirm-title"),
+          content: t(
+            isAccepted
+              ? "masters.reject-confirm-description"
+              : "masters.reject-new-confirm-description",
+            { name: title }
+          ),
+          styles: { content: { whiteSpace: "pre-line" } },
+          width: CONFIRM_MODAL_WIDTH,
+          okText: tCommon("actions.confirm"),
+          cancelText: tCommon("actions.cancel"),
+          okButtonProps: { danger: true },
+          onOk: () => onChangeStatus(id, mastersStore.rejectMaster),
+        });
+      },
     });
   }
 
   return (
     <article className={isAccepted ? `${styles.card} ${styles.clickable}` : styles.card}>
+      {contextHolder}
       <div className={styles.header}>
         <div className={styles.identity}>
           <h2 className={styles.title}>

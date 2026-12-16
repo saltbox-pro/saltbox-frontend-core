@@ -56,8 +56,8 @@ function MastersPage() {
   const changeMasterStatus = (
     id: string,
     change: (id: string) => Promise<MasterViewSchema>
-  ): void => {
-    runMutation({
+  ): Promise<void> => {
+    return runMutation({
       run: () => change(id),
       errorMessage: t("masters.error-on-change-master-status"),
     }).then((result) => {
