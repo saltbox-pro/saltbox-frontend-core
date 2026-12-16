@@ -3,28 +3,40 @@ const CHAIN_SEPARATORS = [
   "During handling of the above exception, another exception occurred:",
   "The above exception was the direct cause of the following exception:",
 ];
+const COMMAND_OUTPUT = /^std(?:err|out)\s*:\s*/i;
 const EXCEPTION_LINE = /^(?:\w+\.)*[A-Za-z_]\w*(?::|$)/;
 
 export const hasSaltTraceback = (value: unknown): value is string =>
   typeof value === "string" && value.includes(TRACEBACK_MARKER);
 
 export const getTracebackSummary = (text: string): string => {
-  // Command output may contain a separate chain of Python exceptions.
   const start = text.indexOf(TRACEBACK_MARKER);
-  if (start === -1) return text.trim().slice(0, 180);
-  const [traceback] = text.slice(start).split(/^[ \t]*std(?:err|out)[ \t]*:/im, 1);
-  const chainStart = Math.max(
-    ...CHAIN_SEPARATORS.map((separator) => traceback.lastIndexOf(separator))
-  );
-  const marker = traceback.indexOf(TRACEBACK_MARKER, chainStart);
-  if (marker === -1) return text.trim().slice(0, 180);
+  const fallback = text.trim().slice(0, 180);
+  if (start === -1) return fallback;
 
-  const block = traceback.slice(marker + TRACEBACK_MARKER.length);
-  for (const line of block.split(/\r?\n/)) {
-    if (EXCEPTION_LINE.test(line.trimEnd())) return line.trim();
+  let summary: string | undefined;
+  let lookingForException = true;
+  let followsSeparator = false;
+  for (const line of text.slice(start + TRACEBACK_MARKER.length).split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    const stream = trimmed.match(COMMAND_OUTPUT);
+    if (stream) {
+      if (lookingForException || trimmed.slice(stream[0].length) === TRACEBACK_MARKER) break;
+    } else if (trimmed === TRACEBACK_MARKER) {
+      // A standalone traceback in command output may have its own exception chain.
+      if (!followsSeparator) break;
+      lookingForException = true;
+    } else if (lookingForException && EXCEPTION_LINE.test(line.trimEnd())) {
+      summary = trimmed;
+      lookingForException = false;
+    }
+
+    followsSeparator = CHAIN_SEPARATORS.includes(trimmed);
   }
 
-  return text.trim().slice(0, 180);
+  return summary ?? fallback;
 };
 
 export const getJobTracebackSummary = (data: unknown): string | null => {
