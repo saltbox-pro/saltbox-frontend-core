@@ -22,19 +22,6 @@ jest.mock("react-i18next", () => ({
 beforeAll(() => {
   const getComputedStyle = window.getComputedStyle.bind(window);
   jest.spyOn(window, "getComputedStyle").mockImplementation((element) => getComputedStyle(element));
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: jest.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-      dispatchEvent: jest.fn(),
-    })),
-  });
 });
 
 afterAll(() => jest.restoreAllMocks());
@@ -43,7 +30,6 @@ let root: Root;
 let container: HTMLDivElement;
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -57,6 +43,7 @@ afterEach(async () => {
 const renderModal = async (
   props: Partial<ComponentProps<typeof MinionsDashboardAddBlockModal>>
 ) => {
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
   await act(async () => {
     root.render(
       <MinionsDashboardAddBlockModal
@@ -136,16 +123,16 @@ it("selects the start and end in two clicks, then allows editing the time", asyn
   await act(async () => click(start, true));
   expect(document.querySelector(".ant-picker-ok button")).toBeNull();
   await act(async () => click(dateCell("2026-01-07")));
-  expect(document.activeElement).toBe(end);
+  expect(end).toHaveFocus();
   await act(async () => click(dateCell("2026-01-21")));
   expect(
     document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
   ).toBeNull();
-  expect(start).toHaveProperty("value", "07.01.2026");
-  expect(end).toHaveProperty("value", "21.01.2026");
+  expect(start).toHaveValue("07.01.2026");
+  expect(end).toHaveValue("21.01.2026");
 
   const endTime = document.getElementById("collection-history-end-time");
-  expect(endTime).toHaveProperty("value", "11:00");
+  expect(endTime).toHaveValue("11:00");
   await act(async () => click(endTime, true));
   await act(async () => click(document.querySelector('[data-type="minute"] [data-value="30"]')));
   await act(async () => click(document.querySelector(".ant-picker-ok button")));
@@ -188,11 +175,8 @@ it("saves a recent period as a duration when the dates already match", async () 
     expect(
       document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")
     ).toBeNull();
-    expect(document.getElementById("collection-history-start-time")).toHaveProperty(
-      "value",
-      "10:15"
-    );
-    expect(document.getElementById("collection-history-end-time")).toHaveProperty("value", "10:15");
+    expect(document.getElementById("collection-history-start-time")).toHaveValue("10:15");
+    expect(document.getElementById("collection-history-end-time")).toHaveValue("10:15");
     await clickButton("dashboard.save-block");
     expect(onSubmit).toHaveBeenCalledWith({
       kind: "collection-history",
@@ -255,11 +239,9 @@ it("disables future hours and minutes today and blocks saving an existing future
     });
     const cell = (unit: string, value: number) =>
       document.querySelector(`[data-type="${unit}"] [data-value="${value}"]`);
-    expect(cell("hour", 11).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(true);
-    expect(cell("minute", 16).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(true);
-    expect(cell("minute", 15).classList.contains("ant-picker-time-panel-cell-disabled")).toBe(
-      false
-    );
+    expect(cell("hour", 11)).toHaveClass("ant-picker-time-panel-cell-disabled");
+    expect(cell("minute", 16)).toHaveClass("ant-picker-time-panel-cell-disabled");
+    expect(cell("minute", 15)).not.toHaveClass("ant-picker-time-panel-cell-disabled");
   } finally {
     jest.useRealTimers();
   }
