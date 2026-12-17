@@ -27,13 +27,21 @@
   margin-top: 3px;
 }
 
-.errorText {
+.errorText,
+.traceback {
   margin: 0;
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
   color: #cf1322;
+}
+
+.traceback {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .skipText,

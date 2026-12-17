@@ -103,6 +103,8 @@ export class MinionsStore {
     }
 
     this.lastLoadedContextKey = contextKey;
+    this.minions = [];
+    this.totalMinions = 0;
     this.pagination.pageIndex = 0;
     this.sorting = [...DEFAULT_SORTING];
     this.mongoDBQuery = query;

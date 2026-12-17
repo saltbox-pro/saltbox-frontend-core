@@ -1,5 +1,8 @@
 {
   "minions": {
+    "selected-on-page": "On this page:",
+    "clear-selection": "Clear selection",
+    "select-page": "Select all minions on this page",
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
     "show-return": "Expand response",
@@ -923,6 +926,7 @@
     "expand-all": "Expand all",
     "collapse-default": "Collapse",
     "step": {
+      "execution-error": "Execution error",
       "technical-output": "Technical output",
       "return-code": "Return code: {{code}}",
       "skip-requisite": "Not executed due to a failure in a required step.",

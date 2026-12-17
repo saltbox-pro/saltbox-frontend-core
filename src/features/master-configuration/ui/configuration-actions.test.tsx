@@ -10,7 +10,7 @@ jest.mock("react-i18next", () => ({
 
 it("provides edit without rollback even for a response from the previous server", () => {
   const data = { ...initial, can_rollback: true };
-  const html = renderToStaticMarkup(
+  const view = renderToStaticMarkup(
     <ConfigurationActions
       data={data}
       rows={data.parameters}
@@ -21,13 +21,13 @@ it("provides edit without rollback even for a response from the previous server"
       submit={jest.fn()}
     />
   );
-  expect(html).toContain(">actions.edit<");
-  expect(html).not.toContain("rollback");
+  expect(view).toContain(">actions.edit<");
+  expect(view).not.toContain("rollback");
 });
 
 it("rejects a draft after external edits without a new history entry", () => {
   const data = { ...initial, edit_token: "new" };
-  const html = renderToStaticMarkup(
+  const view = renderToStaticMarkup(
     <ConfigurationActions
       data={data}
       rows={data.parameters}
@@ -39,5 +39,5 @@ it("rejects a draft after external edits without a new history entry", () => {
       submit={jest.fn()}
     />
   );
-  expect(html).toContain("conflict");
+  expect(view).toContain("conflict");
 });

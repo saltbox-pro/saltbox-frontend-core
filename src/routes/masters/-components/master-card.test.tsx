@@ -18,12 +18,6 @@ jest.mock("@saltbox/saltbox-frontend-common", () => ({
   formatTimeByUserTZ: (value: string) => value,
 }));
 
-jest.mock("react-router", () => {
-  const { TextEncoder } = jest.requireActual("node:util");
-  Object.assign(globalThis, { TextEncoder });
-  return jest.requireActual("react-router");
-});
-
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string, values?: { id: string }) => values?.id ?? key }),
 }));
@@ -52,7 +46,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -72,6 +65,7 @@ it.each([
   const changeStatus = jest.fn().mockResolvedValue(undefined);
   const rename = jest.fn();
   jest.mocked(mastersStore.hasManualPingTimeout).mockReturnValue(true);
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
   await act(async () => {
     root.render(
       <MemoryRouter>
@@ -100,7 +94,7 @@ it.each([
   );
 
   expect(container.querySelector("h2")?.textContent).toBe("Test controller");
-  expect(container.textContent).toContain("salt master");
+  expect(container).toHaveTextContent(/salt master/);
   const checkDate = [...container.querySelectorAll("dt")].find(
     (term) => term.textContent === "masters.availability-checked"
   );
@@ -143,6 +137,6 @@ it.each([
   const link = container.querySelector("a");
   if (link) {
     await act(async () => link.click());
-    expect(container.textContent).toBe("Controller details");
+    expect(container).toHaveTextContent(/^Controller details$/);
   }
 });

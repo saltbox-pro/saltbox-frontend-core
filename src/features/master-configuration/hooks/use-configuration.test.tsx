@@ -1,13 +1,17 @@
 import { type MasterConfigurationView, MastersApi } from "@saltbox/saltbox-core-api-client";
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { act, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 
 import { change, initial, savedConfiguration } from "../test/configuration-fixtures";
 
 import { useConfiguration } from "./use-configuration";
 
+async function renderProbe(root: Root, element: ReactElement) {
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
+  await act(async () => root.render(element));
+}
+
 it("submits once during a background read and ignores its late response", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const api = new MastersApi();
   let finishRead: (value: MasterConfigurationView) => void;
   const delayedRead = new Promise<MasterConfigurationView>((resolve) => {
@@ -28,7 +32,7 @@ it("submits once during a background read and ignores its late response", async 
 
   const root = createRoot(document.createElement("div"));
   try {
-    await act(async () => root.render(<Probe />));
+    await renderProbe(root, <Probe />);
     act(() => {
       state.retry();
     });
@@ -49,7 +53,6 @@ it("submits once during a background read and ignores its late response", async 
 });
 
 it("keeps a write in flight through tab and API changes", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const first = new MastersApi();
   const second = new MastersApi();
   const saved = { ...initial, revision: 2 };
@@ -68,12 +71,12 @@ it("keeps a write in flight through tab and API changes", async () => {
   }
   const root = createRoot(document.createElement("div"));
   try {
-    await act(async () => root.render(<Probe api={first} active />));
+    await renderProbe(root, <Probe api={first} active />);
     act(() => {
       state.submit(change);
     });
-    await act(async () => root.render(<Probe api={first} active={false} />));
-    await act(async () => root.render(<Probe api={second} active />));
+    await renderProbe(root, <Probe api={first} active={false} />);
+    await renderProbe(root, <Probe api={second} active />);
     expect(state.busy).toBe(true);
     await act(async () => {
       await state.submit(change);
@@ -89,7 +92,6 @@ it("keeps a write in flight through tab and API changes", async () => {
 });
 
 it("blocks writes after a failed read and reconciles a lost update on retry", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const api = new MastersApi();
   const next = { ...change, revision: 2, edit_token: "new", operation_id: "next" };
   jest
@@ -114,7 +116,7 @@ it("blocks writes after a failed read and reconciles a lost update on retry", as
   }
   const root = createRoot(document.createElement("div"));
   try {
-    await act(async () => root.render(<Probe />));
+    await renderProbe(root, <Probe />);
     await act(async () => {
       await state.refresh();
     });
@@ -148,7 +150,6 @@ it("blocks writes after a failed read and reconciles a lost update on retry", as
 });
 
 it("does not poll while idle and only reads the operation until it finishes", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   jest.useFakeTimers();
   const api = new MastersApi();
   const withStatus = (result: string) => ({
@@ -171,7 +172,7 @@ it("does not poll while idle and only reads the operation until it finishes", as
 
   const root = createRoot(document.createElement("div"));
   try {
-    await act(async () => root.render(<Probe />));
+    await renderProbe(root, <Probe />);
     await act(async () => jest.advanceTimersByTimeAsync(60000));
     expect(read).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -192,7 +193,6 @@ it("does not poll while idle and only reads the operation until it finishes", as
 });
 
 it("expires the snapshot ten minutes after confirmation and unlocks only after refresh", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   jest.useFakeTimers();
   const api = new MastersApi();
   const snapshot = { ...initial, confirmed_at: new Date(Date.now() - 590000).toISOString() };
@@ -209,7 +209,7 @@ it("expires the snapshot ten minutes after confirmation and unlocks only after r
   }
   const root = createRoot(document.createElement("div"));
   try {
-    await act(async () => root.render(<Probe />));
+    await renderProbe(root, <Probe />);
     const submit = state.submit;
     await act(async () => jest.advanceTimersByTimeAsync(9999));
     expect(state.data?.editable).toBe(true);

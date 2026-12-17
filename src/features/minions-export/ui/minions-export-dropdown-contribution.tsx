@@ -3,7 +3,6 @@ import type { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import { useExportToCsvConfirm, type ActionDropdownItem } from "@saltbox/saltbox-frontend-common";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { OptionList } from "react-querybuilder";
 
 import { useMinionsExport } from "../hooks/use-minions-export";
 
@@ -15,7 +14,6 @@ type ExportContributionParts = {
 type MinionsExportDropdownContributionProps = {
   enabled: boolean;
   slug: string;
-  filterSchema?: OptionList;
   selectedMinions: TaskTargetMinion[];
   children: (parts: ExportContributionParts) => ReactNode;
 };
@@ -23,7 +21,6 @@ type MinionsExportDropdownContributionProps = {
 export function MinionsExportDropdownContribution({
   enabled,
   slug,
-  filterSchema,
   selectedMinions,
   children,
 }: MinionsExportDropdownContributionProps) {
@@ -32,11 +29,7 @@ export function MinionsExportDropdownContribution({
   }
 
   return (
-    <MinionsExportDropdownContributionActive
-      slug={slug}
-      filterSchema={filterSchema}
-      selectedMinions={selectedMinions}
-    >
+    <MinionsExportDropdownContributionActive slug={slug} selectedMinions={selectedMinions}>
       {children}
     </MinionsExportDropdownContributionActive>
   );
@@ -44,12 +37,10 @@ export function MinionsExportDropdownContribution({
 
 function MinionsExportDropdownContributionActive({
   slug,
-  filterSchema,
   selectedMinions,
   children,
 }: {
   slug: string;
-  filterSchema?: OptionList;
   selectedMinions: TaskTargetMinion[];
   children: (parts: ExportContributionParts) => ReactNode;
 }) {
@@ -59,7 +50,6 @@ function MinionsExportDropdownContributionActive({
   const { handleExport } = useMinionsExport({
     mode: "selected",
     slug,
-    filterSchema,
     selectedMinions,
   });
 

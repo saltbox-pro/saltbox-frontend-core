@@ -64,11 +64,11 @@ function action(container: HTMLElement, name: string) {
 }
 
 async function render(element: ReactElement, check: (container: HTMLElement) => Promise<void>) {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   try {
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
     await act(async () => root.render(element));
     await check(container);
   } finally {
@@ -112,15 +112,15 @@ it("keeps the edited row when searching by the saved value or a previous draft",
   edit(async (container) => {
     await search(container, "60");
     await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    expect(container.textContent).toContain("loop_interval=1");
+    expect(container).toHaveTextContent("loop_interval=1");
     await search(container, "1");
     await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    expect(container.textContent).toContain("loop_interval=2");
+    expect(container).toHaveTextContent("loop_interval=2");
     await act(async () => action(container, "cancel").click());
     await act(async () => action(container, "edit").click());
-    expect(container.textContent).not.toContain("loop_interval");
+    expect(container).not.toHaveTextContent("loop_interval");
     await search(container, "999");
-    expect(container.textContent).not.toContain("loop_interval");
+    expect(container).not.toHaveTextContent("loop_interval");
   }));
 
 it("refreshes a stale snapshot without losing the draft", () =>
@@ -133,10 +133,10 @@ it("refreshes a stale snapshot without losing the draft", () =>
     const refresh = container.querySelector<HTMLButtonElement>('[aria-label="actions.refresh"]');
     if (!refresh) throw new Error("Missing refresh button");
     await act(async () => refresh.click());
-    expect(container.textContent).toContain("stale");
+    expect(container).toHaveTextContent("stale");
     await act(async () => refresh.click());
-    expect(container.textContent).not.toContain("stale");
-    expect(container.textContent).toContain("loop_interval=1");
+    expect(container).not.toHaveTextContent("stale");
+    expect(container).toHaveTextContent("loop_interval=1");
   }));
 
 it.each(["saved", "applied", "unconfirmed"])(
@@ -146,7 +146,7 @@ it.each(["saved", "applied", "unconfirmed"])(
     try {
       await renderTab(
         async (container) => {
-          expect(container.textContent).toContain("status." + result);
+          expect(container).toHaveTextContent("status." + result);
           await act(async () => jest.advanceTimersByTimeAsync(30000));
           expect(container.textContent.includes("status." + result)).toBe(result === "unconfirmed");
           expect(mockApi.masterConfigurationGet).toHaveBeenCalledTimes(1);
@@ -183,12 +183,12 @@ it("finds removed overrides without matching newly added options", async () => {
       change={jest.fn()}
     />,
     async (container) => {
-      expect(container.textContent).toContain("new_option");
+      expect(container).toHaveTextContent("new_option");
       await search(container, "removed");
-      expect(container.textContent).toContain("existing_option");
-      expect(container.textContent).not.toContain("new_option");
+      expect(container).toHaveTextContent("existing_option");
+      expect(container).not.toHaveTextContent("new_option");
       await search(container, "example");
-      expect(container.textContent).toContain("new_option");
+      expect(container).toHaveTextContent("new_option");
     }
   );
 });
@@ -206,8 +206,8 @@ it("explains why confirmation is disabled when the snapshot expires in the open 
       expect(action(dialog, "confirm").disabled).toBe(false);
       await act(async () => jest.advanceTimersByTimeAsync(600000));
       expect(action(dialog, "confirm").disabled).toBe(true);
-      expect(dialog.textContent).toContain("stale");
-      expect(dialog.textContent).not.toContain("conflict");
+      expect(dialog).toHaveTextContent("stale");
+      expect(dialog).not.toHaveTextContent("conflict");
     });
   } finally {
     jest.useRealTimers();
