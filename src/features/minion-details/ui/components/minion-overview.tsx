@@ -1,38 +1,26 @@
-import {
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  BlockOutlined,
-  BorderOuterOutlined,
-  CloudServerOutlined,
-  DatabaseOutlined,
-  DesktopOutlined,
-  DockerOutlined,
-  FolderOutlined,
-  FundProjectionScreenOutlined,
-  GatewayOutlined,
-  HddOutlined,
-  LinuxOutlined,
-  SafetyCertificateOutlined,
-  SettingOutlined,
-  WindowsOutlined,
-} from "@ant-design/icons";
+import { DockerOutlined, LinuxOutlined, WindowsOutlined } from "@ant-design/icons";
 import { type MinionDetailSchema, PolicyMinionStatusCode } from "@saltbox/saltbox-core-api-client";
-import { ErrorZone, RelativeTime } from "@saltbox/saltbox-frontend-common";
-import { Badge, Button, Collapse, type CollapseProps, Flex, Skeleton, Tag, Typography } from "antd";
+import {
+  CopyToClipboardButton,
+  EMPTY_VALUE,
+  ErrorZone,
+  RelativeTime,
+} from "@saltbox/saltbox-frontend-common";
+import { Alert, Button, Flex, Skeleton, Tag, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MasterLink } from "saltbox-core/features/masters";
 import {
+  getPolicyMinionId,
   getPolicyTemplateLabel,
   type MinionPoliciesStore,
+  MinionPolicyLink,
 } from "saltbox-core/features/minion-policies";
+import { MinionActivityBadge } from "saltbox-core/shared/components/minion-last-activity";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
-import {
-  getMinionActivityStatus,
-  isMinionNeverActive,
-} from "saltbox-core/shared/helpers/minion-activity";
+import { getMinionActivityStatus } from "saltbox-core/shared/helpers/minion-activity";
 
 import {
   formatMemory,
@@ -40,20 +28,28 @@ import {
   getMachineEnvironment,
 } from "../../helpers/minion-hardware";
 import { getPolicyWindow, type PolicyWindowItem } from "../../helpers/policy-window";
-import { useOnMinionDataRefreshed } from "../../hooks/use-on-minion-data-refreshed";
+import type { OnFilterButtonHandler } from "../../types/minion-details-props";
 
+import { MinionCharacteristics } from "./minion-characteristics";
 import styles from "./minion-overview.module.css";
 import { MinionPresence } from "./minion-presence";
+import { renderOverviewIcon } from "./render-overview-icon";
 
 interface MinionOverviewProps {
   collectionSlug: string;
   minion: MinionDetailSchema;
   policiesStore: MinionPoliciesStore;
-  onOpenPolicies?: () => void;
-  detailGroups: CollapseProps["items"];
+  onOpenPolicies: () => void;
+  onFilterButton?: OnFilterButtonHandler;
 }
 
-const policyRefreshMs = 10_000;
+function renderCopyableText(text: string, type?: "secondary") {
+  return (
+    <Typography.Text type={type}>
+      {text} <CopyToClipboardButton text={text} />
+    </Typography.Text>
+  );
+}
 
 function PolicyRow({
   item,
@@ -71,11 +67,11 @@ function PolicyRow({
   return (
     <li aria-current={phase === "current" ? "step" : undefined}>
       <div>
-        <button type="button" onClick={() => onOpen(policy.id)}>
-          {getPolicyTemplateLabel(policy, i18n.language) || policy.obj_id}
-        </button>
+        <MinionPolicyLink assignmentId={policy.id} onOpen={onOpen} className={styles.policyLink}>
+          {getPolicyTemplateLabel(policy, i18n.language) || getPolicyMinionId(policy)}
+        </MinionPolicyLink>
         <div className={styles.source}>
-          <FolderOutlined /> {collection.title}
+          {renderOverviewIcon("folder")} {collection.title}
           {time && (
             <>
               <span>·</span>
@@ -95,34 +91,34 @@ const PolicyOverview = observer(function PolicyOverview({
 }: Pick<MinionOverviewProps, "policiesStore" | "onOpenPolicies">) {
   const { t } = useTranslation();
   const { previous, current, upcoming } = getPolicyWindow(store.groups);
-  const hasWork = !!current || upcoming.length > 0;
   const allFinished = previous.every(
     ({ policy }) =>
       policy.status === PolicyMinionStatusCode.Success ||
       policy.status === PolicyMinionStatusCode.Failed
   );
-  useEffect(() => {
-    const refresh = () => {
-      if (!document.hidden) store.refreshLoadedPolicies();
-    };
-    const interval = window.setInterval(refresh, hasWork ? policyRefreshMs : 60_000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [store, hasWork]);
+
+  const renderGroup = (items: PolicyWindowItem[], phase: "previous" | "upcoming", label: string) =>
+    items.length > 0 && (
+      <div>
+        <div className={styles.previewLabel}>{label}</div>
+        <ol className={styles.policies}>
+          {items.map((item) => (
+            <PolicyRow key={item.policy.id} item={item} phase={phase} onOpen={store.openPolicy} />
+          ))}
+        </ol>
+      </div>
+    );
 
   return (
     <section className={styles.panel}>
       <div className={styles.heading}>
-        <SafetyCertificateOutlined />
+        {renderOverviewIcon("verified_user")}
         <h3>{t("minions.tab-policies")}</h3>
         {(store.policiesLoad.status === "success" || store.policiesTotal > 0) && (
           <Tag>{store.policiesTotal}</Tag>
         )}
         <Button type="link" size="small" onClick={onOpenPolicies}>
-          {t("minions.drawer.all-policies")} <ArrowRightOutlined />
+          {t("minions.drawer.all-policies")} {renderOverviewIcon("arrow_forward")}
         </Button>
       </div>
       <ErrorZone level="block" loaders={[store.policiesLoad]}>
@@ -133,43 +129,17 @@ const PolicyOverview = observer(function PolicyOverview({
           <Typography.Text type="secondary">{t("minions.policies.empty")}</Typography.Text>
         ) : (
           <div className={styles.policyWindow}>
-            {previous.length > 0 && (
-              <div>
-                <div className={styles.previewLabel}>
-                  {t(allFinished ? "minions.drawer.completed" : "minions.drawer.previous")}
-                </div>
-                <ol className={styles.policies}>
-                  {previous.map((item) => (
-                    <PolicyRow
-                      onOpen={store.openPolicy}
-                      key={item.policy.id}
-                      item={item}
-                      phase="previous"
-                    />
-                  ))}
-                </ol>
-              </div>
+            {renderGroup(
+              previous,
+              "previous",
+              t(allFinished ? "minions.drawer.completed" : "minions.drawer.previous")
             )}
             {current && (
               <ol className={styles.policies} aria-label={t("minions.drawer.current")}>
                 <PolicyRow onOpen={store.openPolicy} item={current} phase="current" />
               </ol>
             )}
-            {upcoming.length > 0 && (
-              <div>
-                <div className={styles.previewLabel}>{t("minions.drawer.upcoming")}</div>
-                <ol className={styles.policies}>
-                  {upcoming.map((item) => (
-                    <PolicyRow
-                      onOpen={store.openPolicy}
-                      key={item.policy.id}
-                      item={item}
-                      phase="upcoming"
-                    />
-                  ))}
-                </ol>
-              </div>
-            )}
+            {renderGroup(upcoming, "upcoming", t("minions.drawer.upcoming"))}
           </div>
         )}
       </ErrorZone>
@@ -193,23 +163,23 @@ function HardwareOverview({
   const processors = grains.num_cpus ? t("minions.drawer.cores", { count: grains.num_cpus }) : "";
   const rows = [
     {
-      icon: DesktopOutlined,
+      icon: renderOverviewIcon("computer"),
       label: model ? t("minions.drawer.model") : t("minions.serial-number"),
-      value: model || (serial && <Typography.Text copyable>{serial}</Typography.Text>),
+      value: model || (serial && renderCopyableText(serial)),
       extra: model && serial && (
         <span className={styles.serial}>
-          {t("minions.serial-number")} <Typography.Text copyable>{serial}</Typography.Text>
+          {t("minions.serial-number")} {renderCopyableText(serial)}
         </span>
       ),
     },
     {
-      icon: BorderOuterOutlined,
+      icon: renderOverviewIcon("memory"),
       label: t("minions.drawer.cpu"),
       value: cpu || processors,
       extra: cpu && processors,
     },
     {
-      icon: DatabaseOutlined,
+      icon: renderOverviewIcon("memory_alt"),
       label: t("minions.drawer.memory"),
       value: memory && `${memory.value} ${t(`minions.drawer.${memory.unit}`)}`,
       extra:
@@ -217,19 +187,19 @@ function HardwareOverview({
         t("minions.drawer.swap", { size: swap.value, unit: t(`minions.drawer.${swap.unit}`) }),
     },
     {
-      icon: FundProjectionScreenOutlined,
+      icon: renderOverviewIcon("display_settings"),
       label: t("minions.drawer.graphics"),
       value: graphics[0],
       count: graphics.length,
     },
     {
-      icon: HddOutlined,
+      icon: renderOverviewIcon("hard_disk"),
       label: t("minions.drawer.drives"),
       value: drives[0],
       count: drives.length,
     },
     {
-      icon: SettingOutlined,
+      icon: renderOverviewIcon("developer_board"),
       label: t("minions.drawer.bios"),
       value: bios,
       extra:
@@ -241,19 +211,19 @@ function HardwareOverview({
   return (
     <section className={styles.panel}>
       <div className={styles.heading}>
-        <CloudServerOutlined />
+        {renderOverviewIcon("devices")}
         <h3>{t("minions.drawer.config")}</h3>
         <Button type="link" size="small" onClick={onOpenDetails}>
-          {t("minions.drawer.specs")} <ArrowRightOutlined />
+          {t("minions.drawer.specs")} {renderOverviewIcon("arrow_forward")}
         </Button>
       </div>
       <div className={styles.hardware}>
         {rows.length === 0 && (
           <Typography.Text type="secondary">{t("minions.drawer.empty-config")}</Typography.Text>
         )}
-        {rows.map(({ icon: Icon, label, value, extra, count }) => (
+        {rows.map(({ icon, label, value, extra, count }) => (
           <div key={label} className={styles.hardwareRow}>
-            <Icon className={styles.hardwareIcon} />
+            {icon}
             <span className={styles.hardwareText}>
               <span>{label}</span>
               <strong>
@@ -269,19 +239,38 @@ function HardwareOverview({
   );
 }
 
-export function MinionOverview({
+export const MinionOverview = observer(function MinionOverview({
   collectionSlug,
   minion,
   policiesStore,
   onOpenPolicies,
-  detailGroups,
+  onFilterButton,
 }: MinionOverviewProps) {
   const { t } = useTranslation();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const details = <Collapse items={detailGroups} defaultActiveKey={["general"]} />;
-  const { id, master, grains } = minion;
-  const neverActive = isMinionNeverActive(minion);
+  const details = (
+    <MinionCharacteristics
+      minion={minion}
+      onFilterButton={onFilterButton}
+      onOpenPoliciesTab={onOpenPolicies}
+    />
+  );
+  const { master, grains } = minion;
   const status = getMinionActivityStatus(minion);
+  useEffect(() => {
+    policiesStore.ensurePoliciesLoaded();
+  }, [policiesStore]);
+
+  if (status === "never-active") {
+    return (
+      <Flex className={styles.dashboard} vertical gap="middle">
+        <Alert type="info" showIcon message={t("minions.never-active-alert")} />
+        <PolicyOverview policiesStore={policiesStore} onOpenPolicies={onOpenPolicies} />
+        {details}
+      </Flex>
+    );
+  }
+
   const ip = Object.values(grains.ip4_interfaces ?? {})
     .flat()
     .find((address) => typeof address === "string" && !address.startsWith("127."));
@@ -289,74 +278,40 @@ export function MinionOverview({
   const host = grains.fqdn || grains.host;
   const arch = grains.osarch || grains.cpuarch;
   const environment = getMachineEnvironment(grains.virtual);
-  const MachineIcon =
-    grains.kernel === "Linux"
-      ? LinuxOutlined
-      : grains.kernel === "Windows"
-        ? WindowsOutlined
-        : DesktopOutlined;
-
-  useEffect(() => {
-    policiesStore.ensureLoaded(id);
-  }, [id, policiesStore]);
-
-  useOnMinionDataRefreshed(minion.minion_id, () => policiesStore.reloadIfLoaded(id));
-
-  if (neverActive) {
-    return (
-      <Flex className={styles.dashboard} vertical gap="middle">
-        <PolicyOverview policiesStore={policiesStore} onOpenPolicies={onOpenPolicies} />
-        {details}
-      </Flex>
+  const machineIcon =
+    grains.kernel === "Linux" ? (
+      <LinuxOutlined />
+    ) : grains.kernel === "Windows" ? (
+      <WindowsOutlined />
+    ) : (
+      renderOverviewIcon("computer")
     );
-  }
 
   return (
     <div className={styles.dashboard}>
       <section className={styles.machine}>
         <Flex align="center" gap="middle" wrap>
-          <div className={styles.deviceIcon}>
-            <MachineIcon />
-          </div>
+          <div className={styles.deviceIcon}>{machineIcon}</div>
           <div className={styles.identity}>
             <Flex align="center" gap="small" wrap>
               <h2>{os || t("minions.tab-labels.dashboard")}</h2>
               {arch && <Tag>{arch}</Tag>}
             </Flex>
             <Flex align="center" gap="small" wrap>
-              {host && (
-                <Typography.Text type="secondary" copyable>
-                  {host}
-                </Typography.Text>
-              )}
+              {host && renderCopyableText(host, "secondary")}
               {environment && (
                 <span className={styles.environment}>
-                  {environment.kind === "physical" && <DesktopOutlined />}
-                  {environment.kind === "container" && <BlockOutlined />}
+                  {environment.kind === "physical" && renderOverviewIcon("desktop_windows")}
+                  {environment.kind === "container" && renderOverviewIcon("deployed_code")}
                   {environment.kind === "docker" && <DockerOutlined />}
-                  {environment.kind === "platform" && <GatewayOutlined />}
+                  {environment.kind === "platform" && renderOverviewIcon("layers")}
                   {environment.name ?? t(`minions.drawer.${environment.kind}`)}
                 </span>
               )}
             </Flex>
           </div>
           <div className={styles.activity}>
-            <Badge
-              status={
-                minion.presence_status === "unknown"
-                  ? "default"
-                  : status === "active"
-                    ? "success"
-                    : "error"
-              }
-              text={
-                <strong>
-                  {minion.presence_status === "unknown"
-                    ? t("minions.drawer.presence.unknown")
-                    : t(`minions.activity-status.${status}`)}
-                </strong>
-              }
-            />
+            <MinionActivityBadge status={status} showLabel />
             <div title={t("minions.table-last-activity")}>
               <RelativeTime
                 date={minion.last_activity}
@@ -368,15 +323,15 @@ export function MinionOverview({
         <dl className={styles.connection}>
           <div>
             <dt>{t("minions.drawer.ip")}</dt>
-            <dd>{ip ? <Typography.Text copyable>{ip}</Typography.Text> : "—"}</dd>
+            <dd>{ip ? renderCopyableText(ip) : EMPTY_VALUE}</dd>
           </div>
           <div>
             <dt>{t("minions.salt-master")}</dt>
-            <dd>{master ? <MasterLink masterId={master} /> : "—"}</dd>
+            <dd>{master ? <MasterLink masterId={master} /> : EMPTY_VALUE}</dd>
           </div>
           <div>
             <dt>{t("minions.salt-version")}</dt>
-            <dd>{grains.saltversion || "—"}</dd>
+            <dd>{grains.saltversion || EMPTY_VALUE}</dd>
           </div>
         </dl>
       </section>
@@ -387,7 +342,7 @@ export function MinionOverview({
       )}
       {detailsOpen ? (
         <Flex vertical align="start" gap="middle">
-          <Button icon={<ArrowLeftOutlined />} onClick={() => setDetailsOpen(false)}>
+          <Button icon={renderOverviewIcon("arrow_back")} onClick={() => setDetailsOpen(false)}>
             {t("minions.drawer.back")}
           </Button>
           <div className={styles.details}>{details}</div>
@@ -400,4 +355,4 @@ export function MinionOverview({
       )}
     </div>
   );
-}
+});

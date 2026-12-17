@@ -1,29 +1,26 @@
-import {
-  DownOutlined,
-  HistoryOutlined,
-  LeftOutlined,
-  RightOutlined,
-  UpOutlined,
-} from "@ant-design/icons";
 import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
-import { ErrorZone, formatTimeByUserTZ } from "@saltbox/saltbox-frontend-common";
+import { EMPTY_VALUE, ErrorZone, formatTimeByUserTZ } from "@saltbox/saltbox-frontend-common";
 import { Button, Skeleton, Tooltip } from "antd";
-import { useState } from "react";
+import clsx from "clsx";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatDurationDisplay } from "saltbox-core/shared/utils/duration-display";
 
 import { useMinionPresence } from "../../hooks/use-minion-presence";
 import {
+  formatPresenceRange,
   type PresenceSummary,
   presenceByDay,
   presenceStates,
+  presenceSeconds,
   shiftDay,
   startOfWeek,
 } from "../../model/presence";
 
 import overview from "./minion-overview.module.css";
 import styles from "./minion-presence.module.css";
+import { renderOverviewIcon } from "./render-overview-icon";
 
 interface PresenceProps {
   minion: Pick<MinionDetailSchema, "id" | "minion_id">;
@@ -56,30 +53,22 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
     setSelectedStart(next < current ? next : undefined);
   };
 
-  const rows = history ? presenceByDay(history) : [];
+  const rows = useMemo(() => (history ? presenceByDay(history) : []), [history]);
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
   const { intervals = [], totals } = history ?? {};
-  const formatElapsed = (elapsed: number) => {
-    if (elapsed < 1000 || elapsed >= 60_000) {
-      return formatDurationDisplay({ seconds: elapsed / 1000 }, t);
+  const formatElapsed = (elapsed: number, precision: "day" | "week" | "interval" = "interval") => {
+    const seconds = presenceSeconds(elapsed, precision);
+    if (precision === "interval" && seconds >= 1 && seconds < 60) {
+      return `${seconds.toLocaleString(i18n.language)} ${t("time-units.seconds", { ns: "common" })}`;
     }
-    const seconds = (elapsed / 1000).toLocaleString(i18n.language);
-    return `${seconds} ${t("time-units.seconds", { ns: "common" })}`;
+    return formatDurationDisplay({ seconds }, t);
   };
-  const formatRange = (from: Date, to: Date) => {
-    const format =
-      from.getTimezoneOffset() === to.getTimezoneOffset()
-        ? "DD.MM.YYYY HH:mm:ss.SSS"
-        : "DD.MM.YYYY HH:mm:ss.SSS Z";
-    return [from, to].map((date) => formatTimeByUserTZ(date, format)).join(" – ");
-  };
-
   const toggleDay = (index: number) => {
     setExpanded(false);
     setSelectedDay(selectedDay === index ? undefined : index);
   };
 
-  const renderTrack = (items: PresenceSummary["intervals"]) => (
+  const renderTrack = (items: (typeof rows)[number]["intervals"]) => (
     <div className={styles.dayTrack} aria-hidden>
       {items.map((item) => (
         <Tooltip
@@ -87,7 +76,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
           title={
             <>
               <strong>{t(`minions.drawer.presence.${item.state}`)}</strong>
-              <div>{formatRange(item.start, item.end)}</div>
+              <div>{formatPresenceRange(item.start, item.end)}</div>
               {formatElapsed(item.elapsed)}
             </>
           }
@@ -111,7 +100,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
             <i className={styles[item.state]} />
             {t(`minions.drawer.presence.${item.state}`)}
           </span>
-          <span>{formatRange(item.start, item.end)}</span>
+          <span>{formatPresenceRange(item.start, item.end)}</span>
           <strong>{formatElapsed(item.elapsed)}</strong>
         </li>
       ))}
@@ -124,28 +113,20 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
       <span key={state} className={styles.metric}>
         <i className={styles[state]} />
         {t(`minions.drawer.presence.${state}`)}
-        <strong>
-          {formatDurationDisplay(
-            {
-              seconds:
-                totals[state] < 1000 ? totals[state] / 1000 : Math.round(totals[state] / 1000),
-            },
-            t
-          )}
-        </strong>
+        <strong>{formatElapsed(totals[state], "week")}</strong>
       </span>
     ));
 
   return (
-    <section className={overview.panel}>
-      <div className={styles.header}>
-        <HistoryOutlined />
+    <section className={clsx(overview.panel, styles.presence)}>
+      <div className={overview.heading}>
+        {renderOverviewIcon("history")}
         <h3>{t("minions.drawer.presence.title")}</h3>
         <div className={styles.navigation}>
           <Button
             type="text"
             size="small"
-            icon={<LeftOutlined />}
+            icon={renderOverviewIcon("chevron_left")}
             aria-label={t("minions.drawer.presence.week.previous")}
             onClick={() => setSelectedStart(shiftDay(first, -7))}
           />
@@ -153,7 +134,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
           <Button
             type="text"
             size="small"
-            icon={<RightOutlined />}
+            icon={renderOverviewIcon("chevron_right")}
             disabled={!selectedStart}
             aria-label={t("minions.drawer.presence.week.next")}
             onClick={handleNext}
@@ -167,7 +148,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
       </div>
       <ErrorZone level="block" loaders={[loader]}>
         {!history ? (
-          <Skeleton active title={false} paragraph={{ rows: 2 }} />
+          <Skeleton active title={false} paragraph={{ rows: 7 }} />
         ) : (
           <>
             <div className={styles.matrix}>
@@ -185,17 +166,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
               {rows.map((day, index) => {
                 const label = weekday.format(day.date);
                 const date = formatTimeByUserTZ(day.date, "DD.MM");
-                const online = day.observed
-                  ? formatDurationDisplay(
-                      {
-                        seconds:
-                          day.online >= 60000
-                            ? Math.floor(day.online / 60000) * 60
-                            : Math.round(day.online / 1000),
-                      },
-                      t
-                    )
-                  : "—";
+                const online = day.observed ? formatElapsed(day.online, "day") : EMPTY_VALUE;
                 const description = day.observed
                   ? `${t("minions.drawer.presence.daily-online")} ${online}`
                   : t(
@@ -238,7 +209,7 @@ function PresenceChart({ minion, collectionSlug, selectedStart, setSelectedStart
                 }}
               >
                 {t("minions.drawer.presence.intervals")}
-                {expanded ? <UpOutlined /> : <DownOutlined />}
+                {renderOverviewIcon(expanded ? "keyboard_arrow_up" : "keyboard_arrow_down")}
               </Button>
             </div>
             {expanded && renderIntervals(intervals)}

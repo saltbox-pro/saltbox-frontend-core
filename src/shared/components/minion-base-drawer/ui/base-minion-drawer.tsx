@@ -4,6 +4,7 @@ import {
   InfoDrawer,
   type InfoDrawerProps,
 } from "@saltbox/saltbox-frontend-common";
+import { Flex } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -33,11 +34,13 @@ export function BaseMinionDrawer({
   drawerId = DRAWER_IDS.minionDetails,
   width = 820,
   linkPlacement = "extra",
+  titleCopyable = true,
   ...restProps
 }: BaseMinionDrawerProps) {
   const { t } = useTranslation();
   const path = innerId && slug ? buildMinionDetailsPagePath(slug, innerId, activeTab) : undefined;
   const isDetails = drawerId === DRAWER_IDS.minionDetails;
+  const sectionLink = isDetails && path ? new URL(path, window.location.origin).href : undefined;
 
   return (
     <InfoDrawer
@@ -45,15 +48,18 @@ export function BaseMinionDrawer({
       titleName={id}
       titleLabel={t("minions.minion")}
       linkTo={isDetails ? undefined : path}
+      titleCopyable={titleCopyable && !sectionLink}
       titleExtra={
-        isDetails &&
-        path && (
-          <CopyToClipboardButton
-            text={new URL(path, window.location.origin).href}
-            icon={<LinkOutlined />}
-            title={t("minions.drawer.copy-link")}
-            aria-label={t("minions.drawer.copy-link")}
-          />
+        sectionLink && (
+          <Flex gap={4}>
+            {titleCopyable && <CopyToClipboardButton text={id} />}
+            <CopyToClipboardButton
+              text={sectionLink}
+              icon={<LinkOutlined />}
+              title={t("minions.drawer.copy-link")}
+              aria-label={t("minions.drawer.copy-link")}
+            />
+          </Flex>
         )
       }
       linkTitle={t("minions.open-minion-details-page")}

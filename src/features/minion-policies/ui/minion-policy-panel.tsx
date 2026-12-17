@@ -2,14 +2,13 @@ import { ArrowLeftOutlined } from "@ant-design/icons";
 import type { PolicyMinionForPolicySchema, PolicyModel } from "@saltbox/saltbox-core-api-client";
 import {
   createLoader,
-  EMPTY_VALUE,
   ErrorZone,
   formatTimeByUserTZ,
   InfoDescriptions,
 } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex, Skeleton, Typography } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
@@ -36,7 +35,7 @@ const PolicyDetails = observer(function PolicyDetails({ assignment, onBack }: Po
 
   useEffect(() => {
     const request = new AbortController();
-    loader.run(id, request.signal).catch(() => undefined);
+    loader.run(id, request.signal);
     return () => {
       request.abort();
       loader.resetInitial();
@@ -49,7 +48,7 @@ const PolicyDetails = observer(function PolicyDetails({ assignment, onBack }: Po
         <Button
           autoFocus
           icon={<ArrowLeftOutlined />}
-          aria-label={t("minions.policies.back")}
+          aria-label={tCommon("actions.back")}
           onClick={onBack}
         />
         <Typography.Text strong>
@@ -71,13 +70,13 @@ const PolicyDetails = observer(function PolicyDetails({ assignment, onBack }: Po
                   label: t("task.minions.table-started"),
                   children: assignment.start_last_dt
                     ? formatTimeByUserTZ(assignment.start_last_dt)
-                    : EMPTY_VALUE,
+                    : undefined,
                 },
                 {
                   label: t("task.minions.table-finished"),
                   children: assignment.finished_dt
                     ? formatTimeByUserTZ(assignment.finished_dt)
-                    : EMPTY_VALUE,
+                    : undefined,
                 },
               ]}
             />
@@ -93,11 +92,11 @@ const PolicyDetails = observer(function PolicyDetails({ assignment, onBack }: Po
                 { label: t("job-modal.function"), children: policy.fun },
                 {
                   label: t("minions.policies.table-weight"),
-                  children: policy.weight ?? EMPTY_VALUE,
+                  children: policy.weight,
                 },
                 {
                   label: t("minions.policies.description"),
-                  children: policy.description || EMPTY_VALUE,
+                  children: policy.description,
                 },
               ]}
             />
@@ -118,10 +117,27 @@ export const MinionPolicyPanel = observer(function MinionPolicyPanel({
   children,
 }: MinionPolicyPanelProps) {
   const selected = store.selectedPolicy;
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const previousId = useRef<string | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    const id = previousId.current;
+    previousId.current = selected?.id;
+    const source = sourceRef.current;
+    if (!source || !id || selected || document.activeElement !== document.body) return;
+
+    // The source is visible again. Its row may have changed during a refresh.
+    const link = Array.from(
+      source.querySelectorAll<HTMLButtonElement>("[data-policy-assignment]")
+    ).find((button) => button.dataset.policyAssignment === id);
+    const target = link ?? source.closest<HTMLElement>('[role="tabpanel"]');
+    target?.focus({ preventScroll: true });
+  }, [selected]);
+
   useEffect(() => () => store.closePolicy(), [store]);
   return (
     <>
-      <div hidden={!!selected} className={styles.policySource}>
+      <div ref={sourceRef} hidden={!!selected} className={styles.policySource}>
         {children}
       </div>
       {selected && (

@@ -23,14 +23,7 @@ export function useMinionPresence(
 
   useEffect(() => {
     loader.run(id, collectionSlug, selectedStart);
-    const timer = window.setInterval(() => {
-      if (!selectedStart && !document.hidden && !loader.isLoading)
-        loader.run(id, collectionSlug, selectedStart);
-    }, 60_000);
-    return () => {
-      window.clearInterval(timer);
-      loader.resetInitial();
-    };
+    return () => loader.resetInitial();
   }, [loader, id, collectionSlug, selectedStart]);
 
   useOnMinionDataRefreshed(minionId, () => loader.run(id, collectionSlug, selectedStart));

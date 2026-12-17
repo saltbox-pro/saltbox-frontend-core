@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
@@ -15,6 +15,7 @@ jest.mock("saltbox-core/store", () => ({
   appStore: { pluginsStore: { plugins: { "minion.detail.tabs": [{ key: "file-manager" }] } } },
 }));
 
+const onWidth = jest.fn();
 let root: Root;
 let size: ReturnType<typeof useMinionDrawerSize>;
 let tab: ReturnType<typeof useMinionDetailsDrawerTab>;
@@ -23,6 +24,9 @@ const initialUrl = window.location.href;
 
 function Probe({ open, linked, never }: { open: boolean; linked: boolean; never: boolean }) {
   size = useMinionDrawerSize(open, linked);
+  useLayoutEffect(() => {
+    if (open) onWidth(size.maxWidth);
+  });
   tab = useMinionDetailsDrawerTab(open, { is_never_active: never, is_not_active: never }, linked);
   return null;
 }
@@ -44,6 +48,7 @@ function resize(width: number) {
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   root = createRoot(document.createElement("div"));
+  onWidth.mockClear();
   resize(1600);
 });
 afterEach(() => {
@@ -60,8 +65,12 @@ it("preserves the current section and collection URL across resizes and resets o
   expect(size.minWidth).toBe(1600);
   resize(1430);
   expect(size.minWidth).toBe(1430);
+  expect(size.maxWidth).toBe(1430);
   act(() => size.toggle());
   expect(size.minWidth).toBe(1000);
+  expect(size.maxWidth).toBe(1334);
+  resize(1050);
+  expect(size.maxWidth).toBe(1000);
   expect(tab.tabKey).toBe("job-returns");
   expect(window.location.search).toBe("?tab=list");
   act(() => size.toggle());
@@ -87,6 +96,7 @@ it("opens a linked plugin at full width and keeps the selected section in the UR
   expect(tab.tabKey).toBe("policies");
   resize(780);
   expect(size.minWidth).toBe(780);
+  expect(size.maxWidth).toBe(780);
   expect(size.canToggle).toBe(false);
   resize(1280);
   expect(size.canToggle).toBe(true);
@@ -98,4 +108,17 @@ it("falls back to the dashboard for unavailable linked sections", () => {
   render(true, true, true);
   expect(tab.tabKey).toBe("dashboard");
   expect(window.location.search).toBe("?tab=dashboard");
+});
+
+it("uses the current viewport on the first frame after resizing a closed drawer", () => {
+  render(false);
+  resize(1280);
+  render(true);
+  expect(onWidth).toHaveBeenNthCalledWith(1, 1184);
+  expect(size.animateWidth).toBe(false);
+  act(() => size.toggle());
+  expect(size.animateWidth).toBe(true);
+  render(false);
+  render(true);
+  expect(size.animateWidth).toBe(false);
 });

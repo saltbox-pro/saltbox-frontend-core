@@ -1,10 +1,12 @@
+import { useViewportWidth } from "@saltbox/saltbox-frontend-common";
 import { useEffect, useState } from "react";
 
 const DEFAULT_WIDTH = 1000;
+const LIST_OFFSET = 96;
 
 export function useMinionDrawerSize(open: boolean, fromLink: boolean) {
   const [override, setOverride] = useState<boolean>();
-  const [viewport, setViewport] = useState(() => window.innerWidth);
+  const viewport = useViewportWidth(open);
   const canToggle = viewport > DEFAULT_WIDTH;
   const expanded = override ?? fromLink;
 
@@ -12,20 +14,16 @@ export function useMinionDrawerSize(open: boolean, fromLink: boolean) {
     setOverride(undefined);
   }, [open, fromLink]);
 
-  useEffect(() => {
-    if (!open) return;
-    const resize = () => setViewport(window.innerWidth);
-    resize();
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, [open]);
+  const minWidth = expanded ? viewport : Math.min(DEFAULT_WIDTH, viewport);
 
   // Keep the resizable layout mounted and its saved width intact, even at full width.
   return {
     width: DEFAULT_WIDTH,
-    minWidth: expanded ? viewport : Math.min(DEFAULT_WIDTH, viewport),
+    minWidth,
+    maxWidth: Math.max(minWidth, viewport - LIST_OFFSET),
     canToggle,
     expanded,
+    animateWidth: open && override !== undefined,
     toggle: () => setOverride(!expanded),
   };
 }

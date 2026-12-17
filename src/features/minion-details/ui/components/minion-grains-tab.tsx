@@ -1,45 +1,15 @@
 import { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { CopyToClipboardButton } from "@saltbox/saltbox-frontend-common";
 import { Flex, Spin } from "antd";
-import React from "react";
-import { useTranslation } from "react-i18next";
 import ReactJson from "react-json-view";
 
 interface MinionGrainsTabProps {
-  minion: MinionDetailSchema | null;
-  isMinionLoading: boolean;
+  minion: MinionDetailSchema;
   isRefreshing?: boolean;
 }
 
-export function MinionGrainsTab({
-  minion,
-  isMinionLoading,
-  isRefreshing = false,
-}: MinionGrainsTabProps) {
-  const { t } = useTranslation();
-
-  const combinedGrains = minion
-    ? {
-        ...minion.grains,
-        ...minion.additional_grains,
-      }
-    : {};
-
-  if (isMinionLoading) {
-    return (
-      <Flex justify="center" align="center" style={{ height: "100%" }}>
-        <Spin />
-      </Flex>
-    );
-  }
-
-  if (!minion) {
-    return (
-      <Flex justify="center" align="center" style={{ height: "100%" }}>
-        {t("minions.no-minion-data-available")}
-      </Flex>
-    );
-  }
+export function MinionGrainsTab({ minion, isRefreshing = false }: MinionGrainsTabProps) {
+  const combinedGrains = { ...minion.grains, ...minion.additional_grains };
 
   return (
     <Spin spinning={isRefreshing}>

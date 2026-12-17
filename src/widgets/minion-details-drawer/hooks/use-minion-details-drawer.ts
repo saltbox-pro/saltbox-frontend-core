@@ -1,6 +1,6 @@
 import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { createLoader, type LoadSource } from "@saltbox/saltbox-frontend-common";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useOnMinionDataRefreshed } from "saltbox-core/features/minion-details";
 import { isAbortError } from "saltbox-core/shared/helpers/is-abort-error";
@@ -10,6 +10,8 @@ import { apiCoreStore } from "saltbox-core/store";
 import type { MinionDetailsDrawerOpenParams } from "../types";
 
 export type UseMinionDetailsDrawerResult = {
+  displayedArg: MinionDetailsDrawerOpenParams | null;
+  afterOpenChange: (open: boolean) => void;
   minion: MinionDetailSchema | null;
   isMinionMissing: boolean;
   isMinionLoading: boolean;
@@ -44,11 +46,15 @@ export function useMinionDetailsDrawer({
   openedArg,
   allowMissingMinion = false,
 }: UseMinionDetailsDrawerArgs): UseMinionDetailsDrawerResult {
+  const [retainedArg, setRetainedArg] = useState(openedArg);
+  const displayedArg = openedArg ?? retainedArg;
+  const isOpenedRef = useRef(isOpened);
+  isOpenedRef.current = isOpened;
+
   const [minion, setMinion] = useState<MinionDetailSchema | null>(null);
   const [isMinionMissing, setIsMinionMissing] = useState(false);
   const [isMinionRefreshing, setIsMinionRefreshing] = useState(false);
 
-  const abortControllerRef = useRef<AbortController | null>(null);
   const refreshAbortControllerRef = useRef<AbortController | null>(null);
 
   const [minionLoad] = useState(() =>
@@ -60,76 +66,66 @@ export function useMinionDetailsDrawer({
           }
           throw error;
         }),
-      onSuccess: (loadedMinion) => {
+      onSuccess: (loadedMinion, _params, signal) => {
+        if (signal.aborted) return;
         setMinion(loadedMinion ?? null);
         setIsMinionMissing(loadedMinion === null);
       },
     })
   );
 
-  const { resolvedDisplayId, resolvedInnerId, slug } = useMemo(() => {
-    const params = openedArg;
-    if (!params) {
-      return { resolvedDisplayId: "", resolvedInnerId: "", slug: null as string | null };
-    }
+  const collection = displayedArg && "slug" in displayedArg ? displayedArg : null;
+  const slug = displayedArg ? (collection?.slug ?? "root") : null;
+  const resolvedDisplayId = displayedArg?.minionId || minion?.minion_id || "";
+  const resolvedInnerId = collection?.innerId ?? minion?.id ?? "";
 
-    if ("slug" in params) {
-      return {
-        resolvedDisplayId: params.minionId || minion?.minion_id || "",
-        resolvedInnerId: params.innerId ?? "",
-        slug: params.slug ?? null,
-      };
-    }
-
-    return {
-      resolvedDisplayId: params.minionId ?? "",
-      resolvedInnerId: minion?.id ?? "",
-      slug: "root",
-    };
-  }, [minion?.id, minion?.minion_id, openedArg]);
-
-  const hasData = Boolean(minion?.id) || isMinionMissing;
-
+  // InfoDrawer mounts its resize splitter after opening, remounting any earlier tab content.
+  const [isDrawerReady, setIsDrawerReady] = useState(false);
   useEffect(() => {
-    if (!isOpened) {
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
-      refreshAbortControllerRef.current?.abort();
-      refreshAbortControllerRef.current = null;
-      setMinion(null);
-      setIsMinionMissing(false);
-      setIsMinionRefreshing(false);
-      return;
-    }
+    if (isOpened) setIsDrawerReady(false);
+  }, [isOpened]);
 
-    const params = openedArg;
-    if (!params) return;
+  const hasData = isDrawerReady && (Boolean(minion?.id) || isMinionMissing);
 
-    refreshAbortControllerRef.current?.abort();
-    refreshAbortControllerRef.current = null;
-    abortControllerRef.current?.abort();
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
+  const resetData = useCallback(() => {
     setMinion(null);
     setIsMinionMissing(false);
     setIsMinionRefreshing(false);
-
     minionLoad.resetInitial();
-    minionLoad.run(params, abortController.signal, allowMissingMinion).catch(() => undefined);
+  }, [minionLoad]);
+
+  const afterOpenChange = useCallback(
+    (open: boolean) => {
+      if (open !== isOpenedRef.current) return;
+      setIsDrawerReady(open);
+      if (open) return;
+      setRetainedArg(null);
+      resetData();
+    },
+    [resetData]
+  );
+
+  useEffect(() => {
+    if (!isOpened || !openedArg) return;
+
+    setRetainedArg(openedArg);
+    resetData();
+    const abortController = new AbortController();
+
+    minionLoad.run(openedArg, abortController.signal, allowMissingMinion);
 
     return () => {
       abortController.abort();
+      refreshAbortControllerRef.current?.abort();
+      refreshAbortControllerRef.current = null;
     };
-  }, [allowMissingMinion, isOpened, minionLoad, openedArg]);
+  }, [allowMissingMinion, isOpened, minionLoad, openedArg, resetData]);
 
   const refreshMinion = useCallback(() => {
     if (!isOpened || !openedArg || !apiCoreStore.minionsApi) {
       return;
     }
 
-    abortControllerRef.current?.abort();
-    abortControllerRef.current = null;
     refreshAbortControllerRef.current?.abort();
     const abortController = new AbortController();
     refreshAbortControllerRef.current = abortController;
@@ -155,18 +151,20 @@ export function useMinionDetailsDrawer({
     })();
   }, [isOpened, openedArg]);
 
-  useOnMinionDataRefreshed(isOpened ? resolvedDisplayId : null, refreshMinion);
-
-  useEffect(() => {
-    return () => {
-      refreshAbortControllerRef.current?.abort();
-    };
-  }, [isOpened, openedArg]);
+  // Keep the initial request in ErrorZone until the card can accept background updates.
+  useOnMinionDataRefreshed(isOpened && minion ? resolvedDisplayId : null, refreshMinion, {
+    queueKey:
+      isOpened && openedArg && !isMinionMissing && minionLoad.status !== "error"
+        ? openedArg
+        : undefined,
+  });
 
   return {
+    displayedArg,
+    afterOpenChange,
     minion,
     isMinionMissing,
-    isMinionLoading: minionLoad.isLoading,
+    isMinionLoading: minionLoad.isLoading || (!isDrawerReady && !!minion),
     isMinionRefreshing,
     refreshMinion,
     minionLoad,

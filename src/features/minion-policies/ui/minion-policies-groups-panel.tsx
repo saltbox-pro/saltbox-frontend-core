@@ -35,6 +35,7 @@ import { getPolicyTemplateLabel } from "../helpers/policy-title";
 import type { MinionPoliciesStore } from "../store/minion-policies-store";
 
 import styles from "./minion-policies-tab.module.css";
+import { MinionPolicyLink } from "./minion-policy-link";
 import { PolicyConditionTag } from "./policy-condition-tag";
 
 const columnHelper = createColumnHelper<MinionPolicyTableRow>();
@@ -43,13 +44,11 @@ type ViewMode = "layers" | "flat";
 
 interface MinionPoliciesGroupsPanelProps {
   store: MinionPoliciesStore;
-  minionInnerId: string;
   selectedCollectionId: string | null;
 }
 
 export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsPanel({
   store,
-  minionInnerId,
   selectedCollectionId,
 }: MinionPoliciesGroupsPanelProps) {
   const { t, i18n } = useTranslation();
@@ -172,13 +171,9 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                 )}
                 <FastTableRowExpander row={row} reserveSpace />
                 <PolicyConditionTag condition={row.original.condition} />
-                <button
-                  type="button"
-                  className={styles.policyLink}
-                  onClick={() => store.openPolicy(row.original.policy.id)}
-                >
+                <MinionPolicyLink assignmentId={row.original.policy.id} onOpen={store.openPolicy}>
                   {getValue()}
-                </button>
+                </MinionPolicyLink>
               </span>
             );
           },
@@ -321,7 +316,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
             icon={<ReloadOutlined />}
             aria-label={t("minions.policies.refresh")}
             title={t("minions.policies.refresh")}
-            onClick={() => store.reload(minionInnerId)}
+            onClick={store.reload}
             loading={isLoading}
           />
           <Segmented<ViewMode>

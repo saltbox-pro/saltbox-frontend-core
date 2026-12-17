@@ -1,8 +1,10 @@
 import type { History, Period } from "@saltbox/saltbox-core-api-client";
 
 import {
+  formatPresenceRange,
   presenceByDay,
   presenceWindow,
+  presenceSeconds,
   shiftDay,
   startOfWeek,
   summarizePresence,
@@ -16,9 +18,11 @@ function period(status: Period["status"], started_at: Date, ended_at: Date): Per
 }
 
 it("keeps a subpixel outage separate from missing observations", () => {
-  const first = new Date("2026-12-13T14:25:41.304Z");
-  const lost = new Date("2026-12-13T14:32:41.509Z");
-  const returned = new Date("2026-12-13T14:33:00.622Z");
+  const start = new Date(2026, 11, 12);
+  const end = shiftDay(start, 1);
+  const first = new Date(2026, 11, 12, 14, 25, 41, 304);
+  const lost = new Date(2026, 11, 12, 14, 32, 41, 509);
+  const returned = new Date(2026, 11, 12, 14, 33, 0, 622);
   const history: History = {
     start,
     end,
@@ -29,20 +33,20 @@ it("keeps a subpixel outage separate from missing observations", () => {
       period("online", returned, end),
     ],
   };
-  const { totals, intervals, hasObservations } = summarizePresence(history);
-  expect(hasObservations).toBe(true);
+  const summary = summarizePresence(history);
+  const { totals } = summary;
   expect(totals.offline).toBe(19_113);
   expect(totals.unknown).toBe(first.getTime() - start.getTime());
   expect(totals.online + totals.offline + totals.unknown).toBe(86_400_000);
-  expect(intervals[2].width).toBeCloseTo((19_113 / 86_400_000) * 100, 8);
-  expect(intervals[3].offset + intervals[3].width).toBeCloseTo(100);
+  const day = presenceByDay(summary)[0];
+  expect(day.intervals[2].width).toBeCloseTo((19_113 / 86_400_000) * 100, 8);
+  expect(day.intervals[3].offset + day.intervals[3].width).toBeCloseTo(100);
 });
 
 it.each([[], [period("unknown", start, end)]].map((periods) => ({ periods })))(
   "does not infer an outage when there is no data",
   ({ periods }) => {
-    const { totals, hasObservations } = summarizePresence({ start, end, periods });
-    expect(hasObservations).toBe(false);
+    const { totals } = summarizePresence({ start, end, periods });
     expect(totals.offline).toBe(0);
   }
 );
@@ -54,8 +58,7 @@ it("uses the actual end returned by Core, even for an entirely offline window", 
     end: actualEnd,
     periods: [period("offline", start, actualEnd)],
   });
-  expect(result.hasObservations).toBe(true);
-  expect(result.intervals[0].width).toBe(100);
+  expect(result.end).toEqual(actualEnd);
   expect(result.totals.offline).toBe(86_398_000);
 });
 
@@ -157,4 +160,33 @@ it("keeps the repeated hour ordered and preserves elapsed time on the November c
       }
     });
   }
+});
+
+it("keeps milliseconds without adding offsets on an ordinary day", () => {
+  const from = new Date(2026, 0, 15, 11, 12, 13, 14);
+  const to = new Date(2026, 0, 15, 11, 12, 14, 15);
+  expect(formatPresenceRange(from, to)).toBe("15.01.2026 11:12:13.014 – 15.01.2026 11:12:14.015");
+});
+
+if (Intl.DateTimeFormat().resolvedOptions().timeZone === "America/Los_Angeles") {
+  it("distinguishes both copies of the repeated hour even within one offset", () => {
+    const at = (time: string, offset: string) => new Date(`2026-11-01T01:${time}:00${offset}`);
+    for (const offset of ["-07:00", "-08:00"]) {
+      expect(formatPresenceRange(at("10", offset), at("20", offset))).toBe(
+        `01.11.2026 01:10:00.000 ${offset} – 01.11.2026 01:20:00.000 ${offset}`
+      );
+    }
+    expect(formatPresenceRange(at("45", "-07:00"), at("15", "-08:00"))).toBe(
+      "01.11.2026 01:45:00.000 -07:00 – 01.11.2026 01:15:00.000 -08:00"
+    );
+  });
+}
+
+it("preserves short outages and uses compact day totals and rounded week totals", () => {
+  expect(presenceSeconds(345, "day")).toBe(0.345);
+  expect(presenceSeconds(345, "week")).toBe(0.345);
+  expect(presenceSeconds(19113, "interval")).toBe(19.113);
+  expect(presenceSeconds(19600, "day")).toBe(20);
+  expect(presenceSeconds(79900, "day")).toBe(60);
+  expect(presenceSeconds(79900, "week")).toBe(80);
 });

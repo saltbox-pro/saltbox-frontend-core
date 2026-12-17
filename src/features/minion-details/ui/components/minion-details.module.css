@@ -41,9 +41,9 @@
 
 .minionsTabs > :global(.ant-tabs-nav) :global(.ant-tabs-extra-content) {
   width: 100%;
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-color-gray100);
 }
 
 .minionsTabs > :global(.ant-tabs-nav) :global(.ant-tabs-nav-list) {
@@ -78,9 +78,8 @@
   padding-left: 12px;
 }
 
-.minionsTabs > :global(.ant-tabs-nav) :global(.ant-tabs-tab-btn .anticon) {
-  margin-inline-end: 0;
-  font-size: 17px;
+.navIcon {
+  display: inline-flex;
 }
 
 .minionsTabs:not(.expanded) .navLabel {
@@ -92,6 +91,7 @@
 }
 
 .minionsTabs > :global(.ant-tabs-content-holder) {
+  border-inline-start-color: var(--app-color-gray100);
   min-width: 0;
 }
 
@@ -116,5 +116,5 @@
   position: absolute;
   top: -3px;
   inset-inline: 5px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--app-color-gray100);
 }

@@ -26,14 +26,12 @@ const ExtraDataCategoriesTable = FastTable.Paginated<ExtraDataCategoryModel>;
 interface MinionExtraDataTabProps {
   minionId: string;
   collectionSlug: string;
-  isInDrawer?: boolean;
   onFilterButton?: OnFilterButtonHandler;
 }
 
 export const MinionExtraDataTab = observer(function MinionExtraDataTab({
   minionId,
   collectionSlug,
-  isInDrawer = false,
   onFilterButton,
 }: MinionExtraDataTabProps) {
   const { t } = useTranslation();
@@ -41,7 +39,11 @@ export const MinionExtraDataTab = observer(function MinionExtraDataTab({
   const [store] = useState(() => new ExtraDataCategoriesStore());
   const [isCreateItemOpen, setIsCreateItemOpen] = useState(false);
 
-  const categoryDrawer = useInfoDrawer<ExtraDataCategoryModel, string, HTMLTableSectionElement>({
+  const { close, isOpened, openedArg, activeRowId, mainContentRef, toggle } = useInfoDrawer<
+    ExtraDataCategoryModel,
+    string,
+    HTMLTableSectionElement
+  >({
     getId: (category) => category.id,
     drawerId: DRAWER_IDS.extraDataCategoryDetails,
   });
@@ -71,8 +73,8 @@ export const MinionExtraDataTab = observer(function MinionExtraDataTab({
 
     const apply = (params: OnFilterButtonParams) => {
       const willAdd = !onFilterButton.isActive(params.name, params.value);
-      if (willAdd && isInDrawer && categoryDrawer.isOpened) {
-        categoryDrawer.close();
+      if (willAdd && isOpened) {
+        close();
       }
       onFilterButton(params);
     };
@@ -81,7 +83,7 @@ export const MinionExtraDataTab = observer(function MinionExtraDataTab({
     apply.isActive = onFilterButton.isActive;
 
     return apply;
-  }, [categoryDrawer.close, categoryDrawer.isOpened, isInDrawer, onFilterButton]);
+  }, [close, isOpened, onFilterButton]);
 
   return (
     <Flex vertical flex={1} className={styles.extraDataTabContent}>
@@ -92,11 +94,7 @@ export const MinionExtraDataTab = observer(function MinionExtraDataTab({
         </div>
 
         <ExtraDataCategoriesTable
-          tableId={
-            isInDrawer
-              ? "core-minion-extra-data-categories-drawer"
-              : "core-minion-extra-data-categories"
-          }
+          tableId="core-minion-extra-data-categories-drawer"
           columns={columns}
           enableColumnSettings={false}
           data={store.categories}
@@ -108,19 +106,19 @@ export const MinionExtraDataTab = observer(function MinionExtraDataTab({
           onLazyLoad={(pagination, sorting) => store.handleLazyLoad(pagination, sorting)}
           onRefresh={store.loadCategories}
           getRowId={(row) => row.id}
-          activeRowId={categoryDrawer.activeRowId}
-          bodyRef={categoryDrawer.mainContentRef}
-          onRowClick={categoryDrawer.toggle}
+          activeRowId={activeRowId}
+          bodyRef={mainContentRef}
+          onRowClick={toggle}
           locale={{ empty: t("minions.extra-data.empty") }}
         />
 
         <MinionExtraDataCategoryDrawer
-          open={categoryDrawer.isOpened}
-          category={categoryDrawer.openedArg}
+          open={isOpened}
+          category={openedArg}
           minionId={minionId}
           collectionSlug={collectionSlug}
           width={960}
-          onClose={categoryDrawer.close}
+          onClose={close}
           onFilterButton={categoryFilterButton}
         />
 

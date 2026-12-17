@@ -1,13 +1,9 @@
-/* Leave part of the list visible even if the drawer width was saved on a larger screen. */
-.compact > :global(.ant-drawer-content-wrapper) {
-  --list-offset: clamp(0px, 100vw - 1000px, 96px);
-  max-width: calc(100vw - var(--list-offset));
-}
+/* Keep the wrapper shadow and the splitter in sync without delaying manual resizing. */
+.animateWidth:global(.ant-drawer)
+  > :global(.ant-drawer-content-wrapper:not(:has(.ant-splitter-bar-dragger-active))) {
+  transition-property: transform, opacity, width;
 
-.compact
-  > :global(.ant-drawer-content-wrapper)
-  > div
-  > :global(.ant-splitter)
-  > :global(.ant-splitter-panel:first-child) {
-  min-width: var(--list-offset);
+  & > :global(div > .ant-splitter > .ant-splitter-panel) {
+    transition: flex-basis 0.3s ease;
+  }
 }

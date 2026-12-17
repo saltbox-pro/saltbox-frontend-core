@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import type { MinionActivityFlags } from "saltbox-core/shared/helpers/minion-activity";
+import {
+  isMinionNeverActive,
+  type MinionActivityFlags,
+} from "saltbox-core/shared/helpers/minion-activity";
 import { appStore } from "saltbox-core/store";
 
 import {
   DEFAULT_MINION_DETAILS_TAB,
   type MinionDetailsTabKey,
   parseMinionDetailsTabKey,
+  resolveMinionDetailsTabKey,
 } from "../model/tabs";
-
-import { useResolvedMinionDetailsTab } from "./use-resolved-minion-details-tab";
 
 export function useMinionDetailsDrawerTab(
   isDrawerOpen: boolean,
@@ -19,10 +21,6 @@ export function useMinionDetailsDrawerTab(
 ) {
   const [drawerTab, setDrawerTab] = useState<MinionDetailsTabKey>(DEFAULT_MINION_DETAILS_TAB);
   const [searchParams, setSearchParams] = useSearchParams();
-
-  useEffect(() => {
-    if (!isDrawerOpen) setDrawerTab(DEFAULT_MINION_DETAILS_TAB);
-  }, [isDrawerOpen]);
 
   const onTabChange = useCallback(
     (key: MinionDetailsTabKey) => {
@@ -49,7 +47,16 @@ export function useMinionDetailsDrawerTab(
         appStore.pluginsStore?.plugins?.["minion.detail.tabs"]?.map((plugin) => plugin.key) ?? []
       )
     : drawerTab;
-  const tabKey = useResolvedMinionDetailsTab(requested, minion, onTabChange);
+  const tabKey = resolveMinionDetailsTabKey(requested, isMinionNeverActive(minion));
+
+  useEffect(() => {
+    if (isDrawerOpen && tabKey !== requested) onTabChange(tabKey);
+  }, [isDrawerOpen, onTabChange, requested, tabKey]);
+
+  useEffect(() => {
+    if (!isDrawerOpen) setDrawerTab(DEFAULT_MINION_DETAILS_TAB);
+    else if (fromLink) setDrawerTab(tabKey);
+  }, [isDrawerOpen, fromLink, tabKey]);
 
   return { tabKey, onTabChange };
 }

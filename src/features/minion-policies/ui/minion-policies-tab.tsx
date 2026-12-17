@@ -1,36 +1,30 @@
-import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { ErrorZone } from "@saltbox/saltbox-frontend-common";
 import { Splitter } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 
-import { MinionPoliciesStore } from "../store/minion-policies-store";
+import type { MinionPoliciesStore } from "../store/minion-policies-store";
 
 import { MinionPoliciesCollectionsTree } from "./minion-policies-collections-tree";
 import { MinionPoliciesGroupsPanel } from "./minion-policies-groups-panel";
 import styles from "./minion-policies-tab.module.css";
 
-const TREE_WIDTH_PAGE = 400;
 const TREE_WIDTH_MIN = 300;
 const TREE_WIDTH_MAX = 560;
 
 interface MinionPoliciesTabProps {
-  minion: MinionDetailSchema;
   store: MinionPoliciesStore;
-  isInDrawer?: boolean;
 }
 
 export const MinionPoliciesTab = observer(function MinionPoliciesTab({
-  minion,
   store,
-  isInDrawer = false,
 }: MinionPoliciesTabProps) {
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
-  const [treeWidth, setTreeWidth] = useState(isInDrawer ? TREE_WIDTH_MIN : TREE_WIDTH_PAGE);
+  const [treeWidth, setTreeWidth] = useState(TREE_WIDTH_MIN);
 
   useEffect(() => {
-    store.ensureLoaded(minion.id);
-  }, [minion.id, store]);
+    store.ensureLoaded();
+  }, [store]);
 
   return (
     <Splitter
@@ -53,11 +47,7 @@ export const MinionPoliciesTab = observer(function MinionPoliciesTab({
       </Splitter.Panel>
       <Splitter.Panel min={360}>
         <ErrorZone level="block" loaders={[store.policiesLoad]}>
-          <MinionPoliciesGroupsPanel
-            store={store}
-            minionInnerId={minion.id}
-            selectedCollectionId={selectedCollectionId}
-          />
+          <MinionPoliciesGroupsPanel store={store} selectedCollectionId={selectedCollectionId} />
         </ErrorZone>
       </Splitter.Panel>
     </Splitter>

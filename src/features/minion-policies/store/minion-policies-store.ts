@@ -13,9 +13,6 @@ export class MinionPoliciesStore {
   groups: MinionPolicyGroupSchema[] = [];
   treeNodes: CollectionTreeNodeSchema[] = [];
 
-  private loadedPoliciesMinionInnerId: string | undefined;
-  private loadedTreeMinionInnerId: string | undefined;
-
   private selectedAssignmentId: string | null = null;
 
   get selectedPolicy() {
@@ -39,6 +36,7 @@ export class MinionPoliciesStore {
     run: fetchMinionPolicies,
     onSuccess: (groups) => {
       this.groups = groups ?? [];
+      if (this.selectedAssignmentId && !this.selectedPolicy) this.closePolicy();
     },
   });
 
@@ -49,7 +47,7 @@ export class MinionPoliciesStore {
     },
   });
 
-  constructor() {
+  constructor(private readonly minionId: string) {
     makeAutoObservable(this, {
       policiesLoad: false,
       treeLoad: false,
@@ -64,69 +62,32 @@ export class MinionPoliciesStore {
     return this.groups.reduce((sum, group) => sum + (group.policies?.length ?? 0), 0);
   }
 
-  ensureLoaded(minionInnerId: string): void {
-    const isSamePoliciesMinion = this.loadedPoliciesMinionInnerId === minionInnerId;
-    const isPoliciesBusy = this.policiesLoad.isLoading || this.policiesLoad.status === "success";
-
-    if (!(isSamePoliciesMinion && isPoliciesBusy)) {
-      this.reloadPolicies(minionInnerId);
+  ensurePoliciesLoaded(): void {
+    if (this.policiesLoad.status === "idle" || this.policiesLoad.status === "error") {
+      this.policiesLoad.run(this.minionId);
     }
-
-    this.ensureTreeLoaded(minionInnerId);
   }
 
-  reloadIfLoaded(minionInnerId: string): void {
-    if (this.loadedPoliciesMinionInnerId !== minionInnerId) {
+  ensureLoaded(): void {
+    this.ensurePoliciesLoaded();
+    if (this.treeLoad.status === "idle" || this.treeLoad.status === "error") {
+      this.treeLoad.run(this.minionId);
+    }
+  }
+
+  reload = () => {
+    this.policiesLoad.run(this.minionId);
+    this.treeLoad.run(this.minionId);
+  };
+
+  onMinionDataRefreshed(section: string): void {
+    // Supersede pre-event requests and defer hidden resources until their next use.
+    if (section === "policies") {
+      this.reload();
       return;
     }
-
-    this.reload(minionInnerId);
-  }
-
-  reload(minionInnerId: string): void {
-    this.reloadPolicies(minionInnerId);
-    this.reloadTree(minionInnerId);
-  }
-
-  refreshLoadedPolicies(): void {
-    if (this.loadedPoliciesMinionInnerId && !this.policiesLoad.isLoading) {
-      this.reloadPolicies(this.loadedPoliciesMinionInnerId);
-    }
-  }
-
-  private reloadPolicies(minionInnerId: string): void {
-    const isSameMinion = this.loadedPoliciesMinionInnerId === minionInnerId;
-    this.loadedPoliciesMinionInnerId = minionInnerId;
-
-    if (!isSameMinion) {
-      this.closePolicy();
-      this.groups = [];
-      this.policiesLoad.resetInitial();
-    }
-
-    this.policiesLoad.run(minionInnerId).catch(() => undefined);
-  }
-
-  private ensureTreeLoaded(minionInnerId: string): void {
-    const isSameMinion = this.loadedTreeMinionInnerId === minionInnerId;
-    const isTreeBusy = this.treeLoad.isLoading || this.treeLoad.status === "success";
-
-    if (isSameMinion && isTreeBusy) {
-      return;
-    }
-
-    this.reloadTree(minionInnerId);
-  }
-
-  private reloadTree(minionInnerId: string): void {
-    const isSameMinion = this.loadedTreeMinionInnerId === minionInnerId;
-    this.loadedTreeMinionInnerId = minionInnerId;
-
-    if (!isSameMinion) {
-      this.treeNodes = [];
-      this.treeLoad.resetInitial();
-    }
-
-    this.treeLoad.run(minionInnerId).catch(() => undefined);
+    this.treeLoad.resetInitial();
+    if (section === "dashboard") this.policiesLoad.run(this.minionId);
+    else this.policiesLoad.resetInitial();
   }
 }

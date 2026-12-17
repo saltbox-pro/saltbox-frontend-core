@@ -118,7 +118,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
 
   const reloadMinions = useCallback(() => {
     minionsStore.loadMinions(props.slug);
-  }, [minionsStore.loadMinions, props.slug]);
+  }, [minionsStore, props.slug]);
 
   let taskModalCreatePlugin: React.ReactNode = null;
   appStore.pluginsStore?.plugins?.["minions.taskmodal.create"]?.forEach((plugin) => {

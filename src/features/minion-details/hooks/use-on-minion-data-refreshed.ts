@@ -7,7 +7,7 @@ import {
 import { useEffect, useRef } from "react";
 
 type UseOnMinionDataRefreshedOptions = {
-  queueWhenUnset?: boolean;
+  queueKey?: object;
 };
 
 export function useOnMinionDataRefreshed(
@@ -17,47 +17,35 @@ export function useOnMinionDataRefreshed(
 ): void {
   const onRefreshedRef = useRef(onRefreshed);
   onRefreshedRef.current = onRefreshed;
-  const pendingMinionIdRef = useRef<string | null>(null);
-  const queueWhenUnset = options?.queueWhenUnset ?? false;
+  const pendingIds = useRef(new Set<string>());
+  const queueKey = options?.queueKey;
 
   useEffect(() => {
+    pendingIds.current.clear();
+  }, [queueKey]);
+
+  useEffect(() => {
+    if (currentMinionId != null) {
+      const pending = pendingIds.current.has(currentMinionId);
+      pendingIds.current.clear();
+      if (pending) onRefreshedRef.current();
+    } else if (!queueKey) {
+      return;
+    }
+
     const onMinionDataRefreshed = (event: CustomEvent<MinionDataRefreshedEventDetail>) => {
       const updatedMinionId = event.detail?.minionId;
       if (!updatedMinionId) {
         return;
       }
 
-      if (currentMinionId == null) {
-        if (queueWhenUnset) {
-          pendingMinionIdRef.current = updatedMinionId;
-        }
-        return;
-      }
-
-      if (updatedMinionId === currentMinionId) {
-        onRefreshedRef.current();
-      }
+      if (currentMinionId == null) pendingIds.current.add(updatedMinionId);
+      else if (updatedMinionId === currentMinionId) onRefreshedRef.current();
     };
 
     subscribe(UiEvent.MinionDataRefreshed, onMinionDataRefreshed);
     return () => {
       unsubscribe(UiEvent.MinionDataRefreshed, onMinionDataRefreshed);
     };
-  }, [currentMinionId, queueWhenUnset]);
-
-  useEffect(() => {
-    if (!queueWhenUnset) {
-      return;
-    }
-
-    const pendingMinionId = pendingMinionIdRef.current;
-    if (!pendingMinionId || currentMinionId == null) {
-      return;
-    }
-
-    pendingMinionIdRef.current = null;
-    if (pendingMinionId === currentMinionId) {
-      onRefreshedRef.current();
-    }
-  }, [currentMinionId, queueWhenUnset]);
+  }, [currentMinionId, queueKey]);
 }

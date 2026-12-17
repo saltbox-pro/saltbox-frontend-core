@@ -28,10 +28,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import Parcel from "single-spa-react/parcel";
 
-import {
-  CollectionExtraDataTab,
-  EXTRA_DATA_CATEGORY_QUERY_PARAM,
-} from "saltbox-core/features/collection-extra-data";
+import { CollectionExtraDataTab } from "saltbox-core/features/collection-extra-data";
 import {
   dashboardStore,
   MinionsDashboardAddBlockModal,
@@ -45,6 +42,7 @@ import { MinionsQueryBuilder } from "saltbox-core/shared/components/minions-quer
 import { COLLECTION_TAB_QUERY_PARAM } from "saltbox-core/shared/constants/collection";
 import { ExtraDataCategoriesContext } from "saltbox-core/shared/contexts/extra-data-categories-context";
 import { ExecutionKind } from "saltbox-core/shared/execution";
+import { getCollectionTabPath } from "saltbox-core/shared/helpers/collection-route";
 import { localizeCollectionReferenceError } from "saltbox-core/shared/helpers/localize-collection-reference-error";
 import { useMinionFilterSchemaLocalization } from "saltbox-core/shared/hooks/useMinionFilterSchemaLocalization";
 import { asParcelConfig } from "saltbox-core/shared/utils/as-parcel-config";
@@ -94,9 +92,9 @@ const MinionsPage = observer(() => {
   const { slug, mid } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
-  const [collectionStore] = useState(new CollectionStore());
+  const [collectionStore] = useState(() => new CollectionStore());
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAddDashboardBlockModalOpen, setIsAddDashboardBlockModalOpen] = useState(false);
@@ -165,16 +163,6 @@ const MinionsPage = observer(() => {
     return [toDashboardFieldOption(editingCard), ...dashboardFieldOptions];
   }, [dashboardFieldOptions, editingCard]);
 
-  const addDashboardCard = () => {
-    setEditingDashboardCardId(null);
-    setIsAddDashboardBlockModalOpen(true);
-  };
-
-  const editDashboardCard = (cardId: string) => {
-    setEditingDashboardCardId(cardId);
-    setIsAddDashboardBlockModalOpen(true);
-  };
-
   const handleEditCollection = () => {
     navigate(`/core/collections?slug=${encodeURIComponent(slug ?? "")}`);
   };
@@ -215,7 +203,7 @@ const MinionsPage = observer(() => {
     if (slug) {
       collectionStore.setCollectionSlug(slug);
     }
-  }, [slug]);
+  }, [collectionStore, slug]);
 
   useEffect(() => {
     if (location.state?.resetFilters) {
@@ -232,16 +220,26 @@ const MinionsPage = observer(() => {
     }
   }, [minionFilterStore.activeFiltersCount, openMinionsFilters]);
 
-  const goToClientList = useCallback(() => {
-    setSearchParams((prev) => {
-      const newParams = new URLSearchParams(prev);
-      newParams.set(COLLECTION_TAB_QUERY_PARAM, "list");
-      newParams.delete(EXTRA_DATA_CATEGORY_QUERY_PARAM);
-      return newParams;
-    });
-  }, [setSearchParams]);
+  const openCollectionTab = useCallback(
+    (tab: string) => {
+      navigate(getCollectionTabPath(slug, tab, location));
+    },
+    [location, navigate, slug]
+  );
 
+  const pluginTabs = appStore.pluginsStore?.plugins?.["minions.tabs"];
+  const language = i18nStore.currentLanguage;
   const minionsTabs = useMemo<TabItems>(() => {
+    const addDashboardCard = () => {
+      setEditingDashboardCardId(null);
+      setIsAddDashboardBlockModalOpen(true);
+    };
+
+    const editDashboardCard = (cardId: string) => {
+      setEditingDashboardCardId(cardId);
+      setIsAddDashboardBlockModalOpen(true);
+    };
+
     const tabs: TabItems = [
       {
         label: t("minions.tab-list"),
@@ -297,7 +295,7 @@ const MinionsPage = observer(() => {
                 <MinionsQueryBuilder
                   slug={slug}
                   filterStore={minionFilterStore}
-                  onSearch={goToClientList}
+                  onSearch={() => openCollectionTab("list")}
                   searchLoading={false}
                 />
               ) : null
@@ -336,12 +334,12 @@ const MinionsPage = observer(() => {
       }
     );
 
-    if (appStore.pluginsStore?.plugins?.["minions.tabs"]) {
-      for (const pluginTab of appStore.pluginsStore.plugins["minions.tabs"]) {
+    if (pluginTabs) {
+      for (const pluginTab of pluginTabs) {
         tabs.push({
           label: resolvePluginLocalizedLabel(
             pluginTab.label ?? pluginTab.key,
-            i18nStore.currentLanguage,
+            language,
             pluginTab.key
           ),
           key: pluginTab.key,
@@ -364,10 +362,10 @@ const MinionsPage = observer(() => {
     return tabs;
   }, [
     slug,
-    collectionStore.collection?.id,
+    collectionStore,
     showMinionsFilters,
-    appStore.pluginsStore?.plugins?.["minions.tabs"],
-    i18nStore.currentLanguage,
+    pluginTabs,
+    language,
     tabKey,
     t,
     minionFilterStore,
@@ -375,9 +373,7 @@ const MinionsPage = observer(() => {
     tasksFilterStore,
     policiesFilterStore,
     openMinionsFilters,
-    goToClientList,
-    editDashboardCard,
-    addDashboardCard,
+    openCollectionTab,
   ]);
 
   return (
@@ -432,16 +428,7 @@ const MinionsPage = observer(() => {
                 ),
               }}
               items={minionsTabs}
-              onChange={(newTabKey) => {
-                setSearchParams((prev) => {
-                  const newParams = new URLSearchParams(prev);
-                  newParams.set(COLLECTION_TAB_QUERY_PARAM, newTabKey);
-                  if (newTabKey !== "extra-data") {
-                    newParams.delete(EXTRA_DATA_CATEGORY_QUERY_PARAM);
-                  }
-                  return newParams;
-                });
-              }}
+              onChange={openCollectionTab}
               activeKey={tabKey}
               destroyOnHidden={true}
             />

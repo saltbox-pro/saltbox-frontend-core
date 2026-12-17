@@ -1,10 +1,9 @@
 import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { InfoDescriptions } from "@saltbox/saltbox-frontend-common";
-import { Alert, Flex, Spin, Typography } from "antd";
+import { Button, Collapse, Flex, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { MasterLink } from "saltbox-core/features/masters";
-import type { MinionPoliciesStore } from "saltbox-core/features/minion-policies";
 import { isMinionNeverActive } from "saltbox-core/shared/helpers/minion-activity";
 
 import type { OnFilterButtonHandler } from "../../types/minion-details-props";
@@ -16,27 +15,19 @@ import {
   type MinionDetailViewGroup,
 } from "../helpers/minion-dashboard-detail-views";
 
-import { MinionCollectionsSection } from "./minion-collections-section";
-import styles from "./minion-dashboard-tab.module.css";
-import { MinionOverview } from "./minion-overview";
+import styles from "./minion-characteristics.module.css";
 
-interface MinionDashboardTabProps {
-  collectionSlug: string;
-  minion: MinionDetailSchema | null;
-  isMinionLoading: boolean;
-  policiesStore: MinionPoliciesStore;
+interface MinionCharacteristicsProps {
+  minion: MinionDetailSchema;
   onFilterButton?: OnFilterButtonHandler;
-  onOpenPoliciesTab?: () => void;
+  onOpenPoliciesTab: () => void;
 }
 
-export function MinionDashboardTab({
-  collectionSlug,
+export function MinionCharacteristics({
   minion,
-  isMinionLoading,
-  policiesStore,
   onFilterButton,
   onOpenPoliciesTab,
-}: MinionDashboardTabProps) {
+}: MinionCharacteristicsProps) {
   const { t } = useTranslation();
 
   const minionGeneralDetailViews: MinionDetailView[] = [
@@ -226,22 +217,6 @@ export function MinionDashboardTab({
     },
   ];
 
-  if (isMinionLoading) {
-    return (
-      <Flex justify="center" align="center" style={{ height: "100%" }}>
-        <Spin />
-      </Flex>
-    );
-  }
-
-  if (!minion) {
-    return (
-      <Flex justify="center" align="center" style={{ height: "100%" }}>
-        {t("minions.no-minion-data-available")}
-      </Flex>
-    );
-  }
-
   const isNeverActive = isMinionNeverActive(minion);
 
   const generalItems = minionDetailsViewsToDescriptionItems(minionGeneralDetailViews, {
@@ -252,12 +227,14 @@ export function MinionDashboardTab({
     generalItems.push({
       key: "minion-collections",
       label: t("minions.minion-collections"),
-      children: (
-        <MinionCollectionsSection
-          collectionsCount={minion.collections_count}
-          onOpenPoliciesTab={onOpenPoliciesTab}
-        />
-      ),
+      children:
+        minion.collections_count === 0 ? (
+          0
+        ) : (
+          <Button type="link" style={{ padding: 0, height: "auto" }} onClick={onOpenPoliciesTab}>
+            {minion.collections_count}
+          </Button>
+        ),
     });
   }
   const generalInfo = <InfoDescriptions items={generalItems} />;
@@ -273,17 +250,5 @@ export function MinionDashboardTab({
     children: generalInfo,
   });
 
-  return (
-    <Flex vertical gap="middle">
-      {isNeverActive && <Alert type="info" showIcon message={t("minions.never-active-alert")} />}
-      <MinionOverview
-        collectionSlug={collectionSlug}
-        key={minion.id}
-        minion={minion}
-        policiesStore={policiesStore}
-        onOpenPolicies={onOpenPoliciesTab}
-        detailGroups={detailGroups}
-      />
-    </Flex>
-  );
+  return <Collapse items={detailGroups} defaultActiveKey={["general"]} />;
 }

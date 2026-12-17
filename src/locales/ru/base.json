@@ -2,8 +2,6 @@
   "minions": {
     "tab-remote-access": "Удалённый доступ",
     "open-job": "Открыть команду",
-    "show-return": "Раскрыть ответ",
-    "hide-return": "Свернуть ответ",
     "tab-labels": {
       "dashboard": "Панель управления",
       "job-returns": "Ответы команд",
@@ -67,7 +65,6 @@
     "tasks-table-total-minions": "Всего клиентов",
     "tasks-table-status-header": "Статистика клиентов",
     "minion": "Клиент",
-    "no-minion-data-available": "Нет данных о клиенте",
     "minion-id-not-specified": "Не удалось определить ID клиента",
     "minion-collections": "Коллекции клиента",
     "policies": {
@@ -88,8 +85,7 @@
       "table-policy": "Политика",
       "table-weight": "Вес",
       "client-execution": "Выполнение на клиенте",
-      "description": "Описание",
-      "back": "Назад"
+      "description": "Описание"
     },
     "extra-data": {
       "tab": "Расширенные данные",
@@ -164,7 +160,6 @@
         "error": "Не удалось добавить расширенные данные"
       }
     },
-    "minion-id": "ID клиента",
     "virtualization": "Виртуализация",
     "os-full-name": "Полное имя ОС",
     "os-release": "Версия ОС",
@@ -226,8 +221,9 @@
     "export-scope-selected": "всех выбранных клиентов",
     "never-synced": "никогда",
     "activity-status": {
-      "active": "Активен",
-      "inactive": "Неактивен",
+      "active": "$t(minions.drawer.presence.online)",
+      "inactive": "$t(minions.drawer.presence.offline)",
+      "unknown": "$t(minions.drawer.presence.unknown)",
       "never-active": "Ни разу не был активен"
     },
     "filter-value-unsupported": "Это значение нельзя использовать в фильтре",

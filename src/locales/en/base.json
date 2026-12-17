@@ -2,8 +2,6 @@
   "minions": {
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
-    "show-return": "Expand response",
-    "hide-return": "Collapse response",
     "tab-labels": {
       "dashboard": "Dashboard",
       "job-returns": "Job Returns",
@@ -67,7 +65,6 @@
     "tasks-table-total-minions": "Total Minions",
     "tasks-table-status-header": "Minions Statistics",
     "minion": "Minion",
-    "no-minion-data-available": "No minion data available",
     "minion-id-not-specified": "Unable to determine Minion ID",
     "minion-collections": "Minion collections",
     "policies": {
@@ -88,8 +85,7 @@
       "table-policy": "Policy",
       "table-weight": "Weight",
       "client-execution": "Execution on this minion",
-      "description": "Description",
-      "back": "Back"
+      "description": "Description"
     },
     "extra-data": {
       "tab": "Extra data",
@@ -164,7 +160,6 @@
         "error": "Failed to add extra data"
       }
     },
-    "minion-id": "Minion ID",
     "virtualization": "Virtualization",
     "os-full-name": "OS Full Name",
     "os-release": "OS Release",
@@ -226,8 +221,9 @@
     "export-scope-selected": "all selected minions",
     "never-synced": "never",
     "activity-status": {
-      "active": "Active",
-      "inactive": "Not Active",
+      "active": "$t(minions.drawer.presence.online)",
+      "inactive": "$t(minions.drawer.presence.offline)",
+      "unknown": "$t(minions.drawer.presence.unknown)",
       "never-active": "Never Active"
     },
     "filter-value-unsupported": "This value cannot be used in a filter",

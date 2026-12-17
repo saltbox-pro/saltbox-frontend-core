@@ -1,5 +1,6 @@
 import { FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
-import { Button, Flex } from "antd";
+import { BaseActionButton } from "@saltbox/saltbox-frontend-common";
+import { Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +39,8 @@ export const MinionDetailsDrawer = observer(function MinionDetailsDrawer({
   topContent,
 }: MinionDetailsDrawerProps) {
   const {
+    displayedArg,
+    afterOpenChange,
     minion,
     isMinionMissing,
     isMinionLoading,
@@ -55,10 +58,17 @@ export const MinionDetailsDrawer = observer(function MinionDetailsDrawer({
   });
 
   const { t } = useTranslation();
-  const fromLink = !!drawer.openedArg && "slug" in drawer.openedArg && !!drawer.openedArg.fromLink;
-  const { tabKey, onTabChange } = useMinionDetailsDrawerTab(drawer.isOpened, minion, fromLink);
-  const size = useMinionDrawerSize(drawer.isOpened, fromLink);
-  const sizeLabel = t(size.expanded ? "minions.drawer.collapse" : "minions.drawer.expand");
+  const fromLink = !!displayedArg && "slug" in displayedArg && !!displayedArg.fromLink;
+  const { tabKey, onTabChange } = useMinionDetailsDrawerTab(
+    !!displayedArg,
+    minion,
+    fromLink && drawer.isOpened
+  );
+  const { expanded, canToggle, toggle, animateWidth, ...drawerSize } = useMinionDrawerSize(
+    !!displayedArg,
+    fromLink
+  );
+  const sizeLabel = t(expanded ? "minions.drawer.collapse" : "minions.drawer.expand");
 
   return (
     <BaseMinionDrawer
@@ -67,23 +77,24 @@ export const MinionDetailsDrawer = observer(function MinionDetailsDrawer({
       slug={slug}
       activeTab={tabKey}
       open={drawer.isOpened}
+      afterOpenChange={afterOpenChange}
       loading={!!isMinionLoading}
       hasData={hasData}
       loaders={[minionLoad]}
       mask={mask}
-      rootClassName={size.canToggle && !size.expanded ? styles.compact : undefined}
-      width={size.width}
-      minWidth={size.minWidth}
+      rootClassName={drawer.isOpened && animateWidth ? styles.animateWidth : undefined}
+      {...drawerSize}
       transitionKey={minion?.minion_id}
       push={{ distance: tabKey === "extra-data" ? 370 : 180 }}
       extra={
         <Flex align="center" gap="small">
-          {size.canToggle && (
-            <Button
+          {canToggle && (
+            <BaseActionButton
+              size="middle"
               title={sizeLabel}
               aria-label={sizeLabel}
-              icon={size.expanded ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
-              onClick={size.toggle}
+              icon={expanded ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+              onClick={toggle}
             />
           )}
           {!isMinionMissing && (
@@ -105,7 +116,7 @@ export const MinionDetailsDrawer = observer(function MinionDetailsDrawer({
           activeTab={tabKey}
           onActiveTabChange={onTabChange}
           minion={minion}
-          isMinionLoading={false}
+          key={minion.id}
           isMinionRefreshing={isMinionRefreshing}
           onRefreshMinion={refreshMinion}
           collectionSlug={slug ?? ""}

@@ -24,6 +24,7 @@ import { Link, useNavigate } from "react-router";
 import { buildMinionDetailsPagePath } from "saltbox-core/features/minion-details";
 import { MinionLastActivityCell } from "saltbox-core/shared/components/minion-last-activity";
 import { DRAWER_IDS } from "saltbox-core/shared/constants/drawer-ids";
+import { getCollectionPath } from "saltbox-core/shared/helpers/collection-route";
 import {
   getMinionActivityStatus,
   isMinionNeverActive,
@@ -88,11 +89,11 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         window.location.pathname.replace(/\/$/, "") ===
           buildMinionDetailsPagePath(slug, linkedMinionId)
       ) {
-        navigate("/core/minions/" + slug, { replace: true });
+        navigate(getCollectionPath(slug), { replace: true });
       }
     },
   });
-  const { open, close } = drawer;
+  const { open, close, toggle } = drawer;
   const wasLinked = useRef(false);
   useEffect(() => {
     if (linkedMinionId) {
@@ -147,11 +148,11 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
       if (next.result === "added") {
         onAddFilter?.();
         if (isDrawerOpenedRef.current) {
-          drawer.close();
+          close();
         }
       }
     },
-    [canFilterByValue, drawer.close, filterStore, getFieldOptions, onAddFilter, onFiltersApplied, t]
+    [canFilterByValue, close, filterStore, getFieldOptions, onAddFilter, onFiltersApplied, t]
   );
 
   const createFilterAction = useCallback(
@@ -293,14 +294,14 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         navigate(buildMinionDetailsPagePath(slug, minion.id), { replace: true });
         return;
       }
-      drawer.toggle({
+      toggle({
         slug,
         minionId: minion.minion_id ?? minion.id,
         drawerId: minion.id,
         innerId: minion.id,
       });
     },
-    [drawer.toggle, linkedMinionId, navigate, slug]
+    [toggle, linkedMinionId, navigate, slug]
   );
 
   return (

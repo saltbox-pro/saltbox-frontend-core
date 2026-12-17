@@ -1,20 +1,5 @@
-import {
-  ApartmentOutlined,
-  AppstoreOutlined,
-  CodeOutlined,
-  ControlOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
-  DesktopOutlined,
-  FolderOpenOutlined,
-  FundOutlined,
-  IdcardOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  SafetyCertificateOutlined,
-  TeamOutlined,
-  UnorderedListOutlined,
-} from "@ant-design/icons";
+import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { MatIcon, type MatIconProps } from "@saltbox/saltbox-frontend-common";
 import { Button, Tabs, Tooltip, type TabsProps } from "antd";
 import clsx from "clsx";
 import { useState } from "react";
@@ -22,20 +7,20 @@ import { useTranslation } from "react-i18next";
 
 import styles from "./minion-details.module.css";
 
-const tabIcons: Record<string, typeof DashboardOutlined> = {
-  dashboard: DashboardOutlined,
-  policies: SafetyCertificateOutlined,
-  "job-returns": UnorderedListOutlined,
-  grains: DatabaseOutlined,
-  pillars: IdcardOutlined,
-  "extra-data": AppstoreOutlined,
-  terminal: CodeOutlined,
-  "file-manager": FolderOpenOutlined,
-  services: ControlOutlined,
-  processes: FundOutlined,
-  "user-sessions": TeamOutlined,
-  network: ApartmentOutlined,
-  "remote-desktop": DesktopOutlined,
+const tabIcons: Record<string, MatIconProps["icon"]> = {
+  dashboard: "speed",
+  policies: "verified_user",
+  "job-returns": "format_list_bulleted",
+  grains: "database",
+  pillars: "id_card",
+  "extra-data": "grid_view",
+  terminal: "terminal",
+  "file-manager": "folder_open",
+  services: "instant_mix",
+  processes: "chart_data",
+  "user-sessions": "group",
+  network: "lan",
+  "remote-desktop": "desktop_windows",
 };
 
 interface MinionNavigationProps {
@@ -57,7 +42,7 @@ export function MinionNavigation({ tabs, activeKey, onChange }: MinionNavigation
       onChange={onChange}
       tabBarGutter={4}
       tabBarExtraContent={{
-        left: (
+        right: (
           <Tooltip title={expanded ? null : toggleLabel} placement="right">
             <Button
               type="text"
@@ -72,18 +57,17 @@ export function MinionNavigation({ tabs, activeKey, onChange }: MinionNavigation
           </Tooltip>
         ),
       }}
-      items={tabs.map((tab) => {
-        const Icon = tabIcons[tab.key] ?? AppstoreOutlined;
-        return {
-          ...tab,
-          label: (
-            <>
-              <Icon aria-hidden />
-              <span className={styles.navLabel}>{tab.label}</span>
-            </>
-          ),
-        };
-      })}
+      items={tabs.map((tab) => ({
+        ...tab,
+        label: (
+          <>
+            <span className={styles.navIcon} aria-hidden>
+              <MatIcon icon={tabIcons[tab.key] ?? "grid_view"} size="small" />
+            </span>
+            <span className={styles.navLabel}>{tab.label}</span>
+          </>
+        ),
+      }))}
       renderTabBar={(props, TabBar) => (
         <TabBar {...props}>
           {(node) => (

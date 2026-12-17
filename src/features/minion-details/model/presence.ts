@@ -1,9 +1,17 @@
 import type { History } from "@saltbox/saltbox-core-api-client";
+import { DATETIME_FORMAT_FULL, parseApiDatetime } from "@saltbox/saltbox-frontend-common";
 
 export const presenceStates = ["online", "offline", "unknown"] as const;
 
 export function shiftDay(date: Date, count: number) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
+}
+
+export function formatPresenceRange(from: Date, to: Date) {
+  // Compare whole days so intervals inside either occurrence of a repeated hour are distinct.
+  const showOffset = shiftDay(from, 0).getTimezoneOffset() !== shiftDay(to, 1).getTimezoneOffset();
+  const format = `${DATETIME_FORMAT_FULL}.SSS${showOffset ? " Z" : ""}`;
+  return [from, to].map((date) => parseApiDatetime(date).format(format)).join(" – ");
 }
 
 export function startOfWeek(date: Date) {
@@ -16,8 +24,6 @@ export function presenceWindow(now: Date, from = startOfWeek(now)) {
 }
 
 export function summarizePresence({ start, end, periods }: History) {
-  const beginning = start.getTime();
-  const duration = end.getTime() - beginning;
   const totals = { online: 0, offline: 0, unknown: 0 };
   const intervals = periods.map(({ status, started_at, ended_at }) => {
     const state = status === "online" || status === "offline" ? status : "unknown";
@@ -28,12 +34,17 @@ export function summarizePresence({ start, end, periods }: History) {
       start: started_at,
       end: ended_at,
       elapsed,
-      offset: ((started_at.getTime() - beginning) / duration) * 100,
-      width: (elapsed / duration) * 100,
     };
   });
 
-  return { start, end, totals, intervals, hasObservations: totals.online + totals.offline > 0 };
+  return { start, end, totals, intervals };
+}
+
+export function presenceSeconds(elapsedMs: number, precision: "day" | "week" | "interval") {
+  const seconds = elapsedMs / 1000;
+  if (precision === "interval" || seconds < 1) return seconds;
+  if (precision === "day" && seconds >= 60) return Math.floor(seconds / 60) * 60;
+  return Math.round(seconds);
 }
 
 export type PresenceSummary = ReturnType<typeof summarizePresence>;
