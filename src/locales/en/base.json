@@ -1,8 +1,5 @@
 {
   "minions": {
-    "selected-on-page": "On this page:",
-    "clear-selection": "Clear selection",
-    "select-page": "Select all minions on this page",
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
     "show-return": "Expand response",
@@ -713,9 +710,9 @@
     "reject-selected-success": "Selected keys were rejected successfully: {{count}}",
     "reject-selected-failed": "Failed to reject selected keys",
     "delete-selected-confirm-title": "Delete selected keys",
-    "delete-selected-confirm-description": "Are you sure you want to delete selected Salt keys ({{count}}) of master \"{{master}}\"?",
+    "delete-selected-confirm-description": "Delete all keys for the selected minions ({{count}}) on master \"{{master}}\"?",
     "delete-confirm-input-hint": "Enter \"DELETE\" to confirm",
-    "delete-selected-success": "Selected keys were deleted successfully: {{count}}",
+    "delete-selected-success": "Deleted the keys for the selected minions ({{count}}).",
     "delete-selected-failed": "Failed to delete selected keys",
     "accept-all-confirm-title": "Accept all keys",
     "accept-all-confirm-description": "Are you sure you want to accept all keys: {{count}}?",
@@ -746,6 +743,7 @@
     "drawer-key-reject": "Reject key",
     "drawer-key-delete": "Delete key",
     "delete-key-accepted-warning": "All keys of minion \"{{minionId}}\" will be deleted, including the accepted one.",
+    "delete-keys-accepted-warning": "Accepted keys will also be deleted for {{count}} minions.",
     "filter-by-status": "Filter by key status"
   },
   "pillar": {

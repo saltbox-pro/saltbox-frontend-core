@@ -15,7 +15,7 @@ import {
   type FilterFieldOptions,
 } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper, type OnChangeFn, type RowSelectionState } from "@tanstack/react-table";
-import { Checkbox, message } from "antd";
+import { message } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -80,6 +80,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
     getId: (params) => params.drawerId ?? params.minionId,
     drawerId: DRAWER_IDS.minionDetails,
   });
+  const { close: closeDrawer, toggle: toggleDrawer } = drawer;
   const enableRowSelection = rowSelection !== undefined && onRowSelectionChange !== undefined;
   const isDrawerOpenedRef = useRef(drawer.isOpened);
   isDrawerOpenedRef.current = drawer.isOpened;
@@ -118,11 +119,11 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
       if (next.result === "added") {
         onAddFilter?.();
         if (isDrawerOpenedRef.current) {
-          drawer.close();
+          closeDrawer();
         }
       }
     },
-    [canFilterByValue, drawer.close, filterStore, getFieldOptions, onAddFilter, onFiltersApplied, t]
+    [canFilterByValue, closeDrawer, filterStore, getFieldOptions, onAddFilter, onFiltersApplied, t]
   );
 
   const createFilterAction = useCallback(
@@ -143,23 +144,9 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
     [applyFilter, canFilterByValue, filterStore, getFieldOptions]
   );
 
-  const selectColumn = useMemo(() => {
-    const column = createSelectColumn<MinionShortSchema>();
-    column.header = ({ table }) => (
-      <Checkbox
-        className="prevent-row-click"
-        aria-label={t("minions.select-page")}
-        checked={table.getIsAllPageRowsSelected()}
-        indeterminate={table.getIsSomePageRowsSelected()}
-        onChange={table.getToggleAllPageRowsSelectedHandler()}
-      />
-    );
-    return column;
-  }, [t]);
-
   const columns = useMemo(
     () => [
-      ...(enableRowSelection ? [selectColumn] : []),
+      ...(enableRowSelection ? [createSelectColumn<MinionShortSchema>("page")] : []),
       minionsColumnHelper.accessor("minion_id", {
         header: tCommon("fields.minion-id"),
         cell: (data) => data.row.original.minion_id ?? data.getValue(),
@@ -269,19 +256,19 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
         meta: { width: "10%" },
       }),
     ],
-    [createFilterAction, enableRowSelection, selectColumn, slug, t, tCommon]
+    [createFilterAction, enableRowSelection, slug, t, tCommon]
   );
 
   const handleRowClick = useCallback(
     (minion: MinionShortSchema) => {
-      drawer.toggle({
+      toggleDrawer({
         slug,
         minionId: minion.minion_id ?? minion.id,
         drawerId: minion.id,
         innerId: minion.id,
       });
     },
-    [drawer.toggle, slug]
+    [toggleDrawer, slug]
   );
 
   return (
@@ -301,9 +288,9 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
           loader={minionsStore.minionsLoad}
           pagination={minionsStore.pagination}
           sorting={minionsStore.sorting}
+          scrollResetKey={minionsStore.mongoDBQuery}
           onRowSelectionChange={onRowSelectionChange}
           rowSelection={rowSelection}
-          enableRowSelectionShortcuts
           onLazyLoad={(pagination, sorting) => minionsStore.handleLazyLoad(pagination, sorting)}
           activeRowId={drawer.activeRowId}
           bodyRef={drawer.mainContentRef}

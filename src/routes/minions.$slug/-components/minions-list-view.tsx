@@ -1,9 +1,5 @@
-import {
-  FastTable,
-  AcceptedMastersActionButton,
-  SelectedItemsCounter,
-} from "@saltbox/saltbox-frontend-common";
-import { Button, Flex, message, theme } from "antd";
+import { FastTable, AcceptedMastersActionButton } from "@saltbox/saltbox-frontend-common";
+import { Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,8 +46,12 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
   const [minionsStore] = useState(
     () => new MinionsStore(props.filterStore.searchMongoDBQuery, undefined)
   );
-  const { rowSelection, selectedMinions, pageCount, handleRowSelectionChange, clearSelection } =
-    useMinionSelection(minionsStore.minions);
+  const {
+    rowSelection,
+    selectedItems: selectedMinions,
+    handleRowSelectionChange,
+    clearSelection,
+  } = useMinionSelection(minionsStore.minions);
 
   const searchQueryKey = JSON.stringify(props.filterStore.searchMongoDBQuery);
   const shouldWaitForFilterSchema =
@@ -144,76 +144,52 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
           onFiltersApplied={applySearchFilters}
           onRefresh={reloadMinions}
           toolbar={
-            <div className={`page-actions-buttons ${styles.actionsRow}`}>
-              <div className={styles.leftGroup}>
-                <AcceptedMastersActionButton
-                  className={styles.createButton}
-                  type="primary"
-                  icon={<AddTaskIcon badgeColor={token.colorPrimary} />}
-                  messageApi={messageApi}
-                  navigate={navigate}
-                  checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-                  warningActionText={t("task-create.warning-action.task")}
-                  onAction={openTaskCreate}
-                >
-                  {t("task-create.create-button")}
-                </AcceptedMastersActionButton>
+            <Flex className="page-actions-buttons" wrap gap="8px 0">
+              <AcceptedMastersActionButton
+                className={styles.createButton}
+                type="primary"
+                icon={<AddTaskIcon badgeColor={token.colorPrimary} />}
+                messageApi={messageApi}
+                navigate={navigate}
+                checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+                warningActionText={t("task-create.warning-action.task")}
+                onAction={openTaskCreate}
+              >
+                {t("task-create.create-button")}
+              </AcceptedMastersActionButton>
 
-                <AcceptedMastersActionButton
-                  className={styles.createButton}
-                  icon={<AddTaskIcon />}
-                  messageApi={messageApi}
-                  navigate={navigate}
-                  checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-                  warningActionText={t("task-create.warning-action.policy")}
-                  onAction={openPolicyCreate}
-                  disabled={!!selectedMinionsCount}
-                >
-                  {t("policy-create.create-button")}
-                </AcceptedMastersActionButton>
+              <AcceptedMastersActionButton
+                className={styles.createButton}
+                icon={<AddTaskIcon />}
+                messageApi={messageApi}
+                navigate={navigate}
+                checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+                warningActionText={t("task-create.warning-action.policy")}
+                onAction={openPolicyCreate}
+                disabled={!!selectedMinionsCount}
+              >
+                {t("policy-create.create-button")}
+              </AcceptedMastersActionButton>
 
-                {pageActionsButtonsPlugin}
+              {pageActionsButtonsPlugin}
 
-                <MinionsActionsDropdown
-                  slug={props.slug}
-                  collectionTitle={props.collectionStore.collection?.title}
-                  query={(props.filterStore.searchMongoDBQuery ?? {}) as Record<string, unknown>}
-                  selectedMinions={selectedMinions}
-                  clearSelection={clearSelection}
-                  reloadMinions={reloadMinions}
-                />
+              <MinionsActionsDropdown
+                slug={props.slug}
+                collectionTitle={props.collectionStore.collection?.title}
+                query={(props.filterStore.searchMongoDBQuery ?? {}) as Record<string, unknown>}
+                selectedMinions={selectedMinions}
+                clearSelection={clearSelection}
+                reloadMinions={reloadMinions}
+              />
 
-                {selectedMinionsCount > 0 && (
-                  <div className={styles.selection}>
-                    <div
-                      className={styles.counts}
-                      role="status"
-                      style={{
-                        backgroundColor: token.colorPrimaryBg,
-                        borderRadius: token.borderRadius,
-                      }}
-                    >
-                      <SelectedItemsCounter count={selectedMinionsCount} align="start" />
-                      <span style={{ borderColor: token.colorSplit }}>
-                        {t("minions.selected-on-page")} <strong>{pageCount}</strong>
-                      </span>
-                    </div>
-                    <Button type="link" size="small" onClick={clearSelection}>
-                      {t("minions.clear-selection")}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.rightGroup}>
+              <FastTable.Toolbar>
                 <MinionsExportButton
                   slug={props.slug}
                   searchFilters={props.filterStore.searchFilters}
                   filterSchema={props.filterStore.filterSchema}
                 />
-                <FastTable.Toolbar />
-              </div>
-            </div>
+              </FastTable.Toolbar>
+            </Flex>
           }
         />
 

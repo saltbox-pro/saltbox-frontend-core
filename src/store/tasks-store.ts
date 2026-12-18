@@ -3,34 +3,31 @@ import {
   isMongoQueryEmpty,
   toBackendSorting,
 } from "@saltbox/saltbox-frontend-common";
-import { PaginationState, SortingState } from "@tanstack/react-table";
-import { action, computed, makeObservable, observable } from "mobx";
+import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { action, makeObservable, observable } from "mobx";
 
 import {
   ExecutionKind,
   type ExecutionListItem,
-  type ExecutionModel,
+  latestExecution,
 } from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
-const DEFAULT_SORTING: SortingState = [{ id: "created", desc: true }];
-
 export class TasksStore {
-  @observable tasks: Array<ExecutionListItem>;
-  @observable collectionSlug: string | null;
+  @observable.ref tasks: ExecutionListItem[] = [];
   @observable mongoDBQuery: object | undefined;
-  @observable executionKind: ExecutionKind;
-
-  @observable total: number;
-  @observable pagination: PaginationState;
-  @observable sorting: SortingState;
+  @observable total = 0;
+  @observable pagination: PaginationState = { pageIndex: 0, pageSize: 50 };
+  @observable sorting: SortingState = [{ id: "created", desc: true }];
+  private readonly pendingUpdates = new Map<string, ExecutionListItem>();
 
   readonly tasksLoad = createLoader({
     run: () => {
+      this.pendingUpdates.clear();
       const body = {
         query: {
-          ...(this.collectionSlug ? { "target_collection.slug": this.collectionSlug } : {}),
           ...this.mongoDBQuery,
+          ...(this.collectionSlug ? { "target_collection.slug": this.collectionSlug } : {}),
         },
         limit: this.pagination.pageSize,
         skip: this.pagination.pageIndex * this.pagination.pageSize,
@@ -50,82 +47,82 @@ export class TasksStore {
     onSuccess: (tasks) => {
       this.total = tasks.total ?? 0;
       this.tasks = tasks.data ?? [];
+      this.applyUpdates();
     },
   });
 
-  constructor(executionKind: ExecutionKind) {
-    this.tasks = [];
-    this.total = 0;
-    this.collectionSlug = null;
-    this.executionKind = executionKind;
-    this.pagination = {
-      pageIndex: 0,
-      pageSize: 50,
-    };
-    this.sorting = [...DEFAULT_SORTING];
+  constructor(
+    private readonly executionKind: ExecutionKind,
+    private readonly collectionSlug?: string
+  ) {
     makeObservable(this);
   }
 
-  @computed get isTasksLoading(): boolean {
-    return this.tasksLoad.isLoading;
-  }
-
-  @action init = () => {
-    this.tasks = [];
-    this.total = 0;
-    this.collectionSlug = null;
-    this.pagination.pageIndex = 0;
-    this.pagination.pageSize = 50;
-    this.sorting = [...DEFAULT_SORTING];
-  };
-
-  @action loadTasks = (collectionSlug?: string) => {
-    if (collectionSlug !== undefined) {
-      this.collectionSlug = collectionSlug;
-    }
+  loadTasks = () => {
     this.tasksLoad.run().catch(() => undefined);
   };
 
-  @action handleLazyLoad(pagination: PaginationState, sorting: SortingState) {
-    this.pagination.pageIndex = pagination.pageIndex;
-    this.pagination.pageSize = pagination.pageSize;
+  @action handleLazyLoad = (pagination: PaginationState, sorting: SortingState) => {
+    this.pagination = pagination;
     this.sorting = sorting;
     this.loadTasks();
-  }
-
-  @action handleSearch = (collectionSlug?: string) => {
-    this.pagination.pageIndex = 0;
-    this.loadTasks(collectionSlug);
   };
 
-  @computed get hasActiveFilters(): boolean {
-    return !isMongoQueryEmpty(this.mongoDBQuery);
-  }
+  @action applyQuery = (query: object | undefined) => {
+    this.mongoDBQuery = query;
+    this.pagination.pageIndex = 0;
+    this.loadTasks();
+  };
 
-  @action updateTask = (task: ExecutionModel | ExecutionListItem) => {
-    const exists = this.tasks.some((item) => item.id === task.id);
-    if (exists) {
-      this.tasks = this.tasks.map((item) => (item.id === task.id ? task : item));
-    } else if (this.pagination.pageIndex === 0 && !this.hasActiveFilters) {
-      let newTasks = [task, ...this.tasks];
-      if (newTasks.length > this.pagination.pageSize) {
-        newTasks = newTasks.slice(0, this.pagination.pageSize);
+  @action updateTasks = (updates: ExecutionListItem[]) => {
+    for (const task of updates) {
+      const current = this.pendingUpdates.get(task.id);
+      this.pendingUpdates.set(task.id, current ? latestExecution(current, task) : task);
+    }
+    this.applyUpdates();
+  };
+
+  private applyUpdates() {
+    const remaining = this.pendingUpdates;
+    if (!remaining.size) return;
+    const loading = this.tasksLoad.isLoading;
+    let changed = false;
+    let rows = this.tasks.map((task) => {
+      const updated = remaining.get(task.id);
+      if (!updated) return task;
+      // Обновляем видимую строку сразу, а до прихода HTTP-ответа сохраняем событие и для него.
+      if (!loading) remaining.delete(task.id);
+      const next = latestExecution(task, updated);
+      if (next !== task) changed = true;
+      return next;
+    });
+
+    // У создания и обновления один тег. Не переносим старые записи с других страниц.
+    const [sort] = this.sorting;
+    if (
+      remaining.size &&
+      this.tasksLoad.status === "success" &&
+      this.pagination.pageIndex === 0 &&
+      isMongoQueryEmpty(this.mongoDBQuery) &&
+      sort?.id === "created" &&
+      sort.desc
+    ) {
+      const last = rows.at(-1);
+      const lastCreated = last && this.total > rows.length ? Date.parse(last.created) : 0;
+      const added = Array.from(remaining.values()).filter(
+        (task) => Date.parse(task.created) > lastCreated
+      );
+      if (added.length) {
+        this.total += added.length;
+        rows = added
+          .reverse()
+          .concat(rows)
+          .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
+          .slice(0, this.pagination.pageSize);
+        changed = true;
       }
-      this.tasks = newTasks;
-      this.total++;
     }
-  };
-
-  @action updateTasks = (tasks: Array<ExecutionModel | ExecutionListItem>) => {
-    tasks.map((task) => this.updateTask(task));
-  };
-
-  @action setCollectionSlug = (slug: string | undefined) => {
-    this.pagination.pageIndex = 0;
-    this.sorting = [...DEFAULT_SORTING];
-    this.collectionSlug = slug;
-    if (this.collectionSlug) {
-      this.loadTasks(this.collectionSlug);
-    }
-  };
+    if (!loading) remaining.clear();
+    if (changed) this.tasks = rows;
+  }
 }

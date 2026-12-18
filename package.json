@@ -78,7 +78,7 @@
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@saltbox/react-jsonschema-form-generator": "^0.1.16",
     "@saltbox/saltbox-core-api-client": "0.4.0-2ca3a686c75e18aefed014fe4d516a96fb37bb92",
-    "@saltbox/saltbox-frontend-common": "^0.8.7",
+    "@saltbox/saltbox-frontend-common": "^0.8.10",
     "@saltbox/saltbox-gateway-api-client": "0.4.0-795d988355146e981c6359a5b8914b844a456046",
     "antd": "5.29.3",
     "clsx": "^2.1.1",
