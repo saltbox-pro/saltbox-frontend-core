@@ -854,7 +854,7 @@
     "period-1-day": "the last day",
     "period-selected": "the selected period",
     "period-all-time": "all time",
-    "job-execution-duration-actual-tooltip": "Time spent waiting for client responses",
+    "job-execution-duration-actual-tooltip": "Time from job creation until now or the last update of a completed job",
     "job-execution-duration-max-tooltip": "Maximum allowed job execution time after which the job ends with timeout",
     "ttl-label": "Time to live (TTL)",
     "ttl-unlimited": "Unlimited",

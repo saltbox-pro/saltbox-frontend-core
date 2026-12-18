@@ -378,7 +378,7 @@ export class JobStore {
 
   @computed
   get jobStartTimestamp() {
-    const timestamp = this.job?.stamp || this.job?.created;
+    const timestamp = this.job?.created;
     if (!timestamp) return null;
 
     const date = dayjs(timestamp);
@@ -411,13 +411,13 @@ export class JobStore {
 
   @computed
   get isJobComplete() {
-    return this.job?.status === JobStatus.Finished;
+    return this.job?.status === JobStatus.Finished || this.isLaunchError;
   }
 
   @computed
   get actualJobDuration(): number | null {
     const start = this.jobStartTimestamp;
-    const finish = this.job?.finished_at ?? this.job?.modified;
+    const finish = this.job?.modified;
     if (!this.isJobComplete || !start || !finish) return null;
 
     const elapsed = Date.parse(finish) - start.getTime();
