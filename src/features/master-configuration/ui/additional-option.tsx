@@ -159,7 +159,7 @@ export function AdditionalOption({ catalog, used, initial, open, close, clear, s
               {t("defaultValue")} <code>{hint.default_json}</code>
             </Typography.Text>
           )}
-          <Typography.Text type="secondary">{t("historyNote")}</Typography.Text>
+          <Typography.Text type="secondary">{t("auditNote")}</Typography.Text>
         </Flex>
       </Flex>
     </Modal>

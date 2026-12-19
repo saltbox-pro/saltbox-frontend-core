@@ -1,24 +1,17 @@
-import { ClockCircleOutlined, HistoryOutlined, SettingOutlined } from "@ant-design/icons";
+import { ClockCircleOutlined } from "@ant-design/icons";
 import { RefreshButton } from "@saltbox/saltbox-frontend-common";
-import { Alert, Badge, Button, Flex, Segmented, Spin, Typography } from "antd";
+import { Alert, Badge, Button, Flex, Spin, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { apiCoreStore, appStore } from "saltbox-core/store";
 
-import {
-  formatTime,
-  isSuccessfulOperation,
-  successDeadline,
-  visibleOperation,
-} from "../helpers/configuration";
+import { formatTime, isSuccessfulOperation, visibleOperation } from "../helpers/configuration";
 import { draftRows, type Value } from "../helpers/editor";
 import { useConfiguration } from "../hooks/use-configuration";
-import { useExpired } from "../hooks/use-expired";
 
 import { ConfigurationActions, type ActionDialog, type Draft } from "./configuration-actions";
-import { ConfigurationHistory } from "./configuration-history";
 import { ConfigurationValues } from "./configuration-values";
 import styles from "./configuration.module.css";
 
@@ -28,26 +21,19 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
   masterId,
   active,
 }: Props) {
+  const userId = appStore.authStore?.user?.profile?.sub;
+  return active ? <ActiveTab key={`${masterId}:${userId}`} masterId={masterId} active /> : null;
+});
+const ActiveTab = observer(function ActiveTab({ masterId, active }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "configuration" });
   const { t: tCommon } = useTranslation("common");
-  const [mode, setMode] = useState("parameters");
+
   const api = apiCoreStore.mastersApi;
   const timeZone = appStore.authStore?.user?.profile?.zoneinfo;
   const [dialog, setDialog] = useState<ActionDialog>();
   const [draft, setDraft] = useState<Draft>();
-  const { data, error, busy, refresh, retry, submit, waiting } = useConfiguration(
-    api,
-    masterId,
-    active
-  );
-
-  const operation = data?.operation;
-  const successExpired = useExpired(
-    operation && isSuccessfulOperation(operation.result)
-      ? successDeadline(operation.requested_at)
-      : undefined,
-    active
-  );
+  const { data, error, busy, refresh, retry, submit, waiting, begin, cancel, lost, result } =
+    useConfiguration(api, masterId, active);
 
   const change = useCallback((key: string, value: Value | undefined) => {
     setDraft((current) => {
@@ -62,29 +48,15 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
   if (!data && !error) return <Spin className={styles.loader} />;
   const rows = data && draft ? draftRows(data.parameters, draft.values) : (data?.parameters ?? []);
   const confirmed = data?.confirmed_at;
-  const reason = operation?.reason;
-  const warning = error || data?.error || (data?.stale ? "stale" : undefined);
+  const warning = error || data?.error;
   const pendingCount = data?.parameters.filter((row) => row.pending).length ?? 0;
-  const showPending = mode === "parameters" && !draft && !waiting && pendingCount > 0;
+  const showPending = !draft && !waiting && pendingCount > 0;
 
   return (
     <div className={styles.layout}>
       <Flex align="center" justify="space-between" gap="small" wrap>
-        <Segmented
-          value={mode}
-          disabled={!!draft || !!dialog || busy}
-          onChange={setMode}
-          options={[
-            { value: "parameters", icon: <SettingOutlined />, label: t("parameters") },
-            { value: "history", icon: <HistoryOutlined />, label: t("history") },
-          ]}
-        />
+        <Typography.Text strong>{t("parameters")}</Typography.Text>
         <Flex align="center" gap="middle" wrap>
-          {!draft && data?.error && data.checked_at && (
-            <Typography.Text type="secondary">
-              {t("checked", { date: formatTime(data.checked_at, timeZone) })}
-            </Typography.Text>
-          )}
           {!draft && confirmed && (
             <Flex align="center" gap="small">
               <Badge status={warning ? "warning" : "success"} />
@@ -103,9 +75,22 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
               {tCommon("actions.refresh")}
             </RefreshButton>
           )}
-          {data && mode === "parameters" && (
+          {data && (
             <ConfigurationActions
-              {...{ data, rows, masterId, busy, draft, setDraft, submit, dialog, setDialog }}
+              {...{
+                data,
+                begin,
+                cancel,
+                lost,
+                rows,
+                masterId,
+                busy,
+                draft,
+                setDraft,
+                submit,
+                dialog,
+                setDialog,
+              }}
             />
           )}
         </Flex>
@@ -124,8 +109,6 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
                 onClick={() =>
                   setDialog({
                     action: "apply",
-                    revision: data.revision,
-                    edit_token: data.edit_token,
                   })
                 }
               >
@@ -135,17 +118,13 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
           }
         />
       )}
-      {operation &&
-        visibleOperation(operation.result, !!warning || !!draft || successExpired, showPending) && (
-          <Alert
-            showIcon
-            type={
-              waiting ? "info" : isSuccessfulOperation(operation.result) ? "success" : "warning"
-            }
-            message={t("status." + operation.result)}
-            description={reason ? t("reason." + reason) : undefined}
-          />
-        )}
+      {result && visibleOperation(result, !!warning || !!draft, showPending) && (
+        <Alert
+          showIcon
+          type={waiting ? "info" : isSuccessfulOperation(result) ? "success" : "warning"}
+          message={t("status." + result)}
+        />
+      )}
       {warning && (
         <Alert
           showIcon
@@ -161,15 +140,7 @@ export const MasterConfigurationTab = observer(function MasterConfigurationTab({
         />
       )}
       {data && !confirmed && !warning && <Alert showIcon type="info" message={t("noSnapshot")} />}
-      {data && api && mode === "history" && (
-        <ConfigurationHistory
-          key={data.revision}
-          api={api}
-          masterId={masterId}
-          timeZone={timeZone}
-        />
-      )}
-      {data && confirmed && mode === "parameters" && (
+      {data && confirmed && (
         <ConfigurationValues data={data} draft={draft?.values} rows={rows} change={change} />
       )}
     </div>

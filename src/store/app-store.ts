@@ -6,7 +6,7 @@ type PluginsStoreInitInput = {
 };
 
 type AuthStore = AuthStoreWithAccessToken & {
-  user?: { profile?: { zoneinfo?: string } } | null;
+  user?: { profile?: { sub?: string; zoneinfo?: string } } | null;
 };
 
 class AppStore {

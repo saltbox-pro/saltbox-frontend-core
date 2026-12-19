@@ -20,6 +20,8 @@ const interval: ConfigurationParameter = {
   maximum: 2147483647,
   options: [],
   pending: false,
+  editable: true,
+  managed: true,
 };
 
 function IntervalEditor() {

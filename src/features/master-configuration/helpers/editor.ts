@@ -7,7 +7,8 @@ import type {
 import { formatValue } from "./configuration";
 import { encodeNumber } from "./option-encoding";
 
-export type Value = string | number | boolean | null;
+export const RESET = Symbol("remove override");
+export type Value = string | number | boolean | null | typeof RESET;
 export type Changes = Record<string, Value>;
 export type Action = ConfigurationUpdate["action"];
 export const fieldKey = (row: ConfigurationParameter) => row.section + "." + row.name;
@@ -25,6 +26,8 @@ export function draftRows(rows: ConfigurationParameter[], draft: Changes) {
       minimum: null,
       maximum: null,
       pending: false,
+      managed: false,
+      editable: true,
       values: {},
     }));
   return [...added, ...rows];
@@ -44,12 +47,12 @@ export function parameterValue(
   const key = fieldKey(row);
   const current = draft && key in draft ? draft[key] : storedValue(row);
   const text =
-    current === null && row.kind === "custom"
+    current === RESET || (current === null && row.kind === "custom")
       ? translate("removed")
       : current === null && row.name === "log_level_logfile"
         ? translate("inheritedLog")
         : formatValue(current);
-  return { current, text };
+  return { current, text } as const;
 }
 
 export function changedFields(
@@ -58,13 +61,15 @@ export function changedFields(
 ): ConfigurationPatch[] {
   return rows.flatMap((row) => {
     const key = fieldKey(row);
-    if (!(key in draft) || draft[key] === storedValue(row)) return [];
+    if (!row.editable || !(key in draft) || draft[key] === storedValue(row)) return [];
+    const value = draft[key];
+    if (value === RESET && !row.managed) return [];
     return [
       {
         section: row.section,
         name: row.name,
         ...(row.kind === "custom" ? { custom: true } : {}),
-        value: draft[key],
+        ...(value === RESET ? { reset: true, value: null } : { value }),
       },
     ];
   });
@@ -80,6 +85,7 @@ export function numericDraft(raw: string) {
 }
 
 export function invalidValue(row: ConfigurationParameter, value: Value) {
+  if (value === RESET) return !row.editable || !row.managed;
   // An existing fractional interval must not prevent editing a different setting.
   if (row.kind === "custom") return value !== null && typeof value !== "string";
   if (value === storedValue(row)) return false;

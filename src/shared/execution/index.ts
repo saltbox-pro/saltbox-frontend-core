@@ -4,6 +4,7 @@ export {
   ExecutionMinionStatus,
   ExecutionStatus,
   isPolicyExecution,
+  latestExecution,
   resolveExecutionKind,
   type ExecutionListItem,
   type ExecutionMinionRow,

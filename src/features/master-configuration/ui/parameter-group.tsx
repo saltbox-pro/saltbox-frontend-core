@@ -13,7 +13,14 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { descriptionKey, risk } from "../helpers/additional";
-import { fieldKey, parameterValue, storedValue, type Changes, type Value } from "../helpers/editor";
+import {
+  RESET,
+  fieldKey,
+  parameterValue,
+  storedValue,
+  type Changes,
+  type Value,
+} from "../helpers/editor";
 
 import { ConfigurationInput } from "./configuration-input";
 import styles from "./configuration.module.css";
@@ -91,12 +98,12 @@ export function ParameterGroup({
           if (row.kind === "custom")
             return (
               <Flex gap="small" align="center" wrap>
-                {current === null ? (
+                {current === null || current === RESET ? (
                   <Typography.Text type="secondary">{highlightedValue}</Typography.Text>
                 ) : (
                   <code className={styles.customValue}>{highlightedValue}</code>
                 )}
-                {draft && typeof current === "string" && (
+                {draft && row.editable && typeof current === "string" && (
                   <>
                     <Button
                       size="small"
@@ -108,7 +115,7 @@ export function ParameterGroup({
                       size="small"
                       aria-label={t("removeOption") + " " + row.name}
                       icon={<DeleteOutlined />}
-                      onClick={() => change(key, storedValue(row) === null ? undefined : null)}
+                      onClick={() => change(key, row.managed ? RESET : undefined)}
                     />
                   </>
                 )}
@@ -125,7 +132,7 @@ export function ParameterGroup({
             );
           return (
             <Flex align="center" gap="small">
-              {draft ? (
+              {draft && row.editable && current !== RESET ? (
                 <ConfigurationInput
                   row={row}
                   value={current}
@@ -133,6 +140,18 @@ export function ParameterGroup({
                 />
               ) : (
                 <code>{highlightedValue}</code>
+              )}
+              {draft && row.editable && row.managed && (
+                <Button
+                  size="small"
+                  aria-label={
+                    (current === RESET ? tCommon("actions.cancel") : t("removeOption")) +
+                    " " +
+                    row.name
+                  }
+                  icon={current === RESET ? <UndoOutlined /> : <DeleteOutlined />}
+                  onClick={() => change(key, current === RESET ? undefined : RESET)}
+                />
               )}
               {row.pending && <PendingIndicator running={row.values.running} />}
             </Flex>

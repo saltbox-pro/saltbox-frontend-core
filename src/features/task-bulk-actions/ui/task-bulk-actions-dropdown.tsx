@@ -7,6 +7,7 @@ import {
   notifyApiError,
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
@@ -33,7 +34,7 @@ export const TaskBulkActionsDropdown = ({
   const [modalApi, modalContextHolder] = Modal.useModal();
 
   const context = isPolicy ? "policy" : undefined;
-  const stoppableTasks = getStoppableTasks(selectedTasks);
+  const stoppableTasks = useMemo(() => getStoppableTasks(selectedTasks), [selectedTasks]);
   const skippedCount = selectedTasks.length - stoppableTasks.length;
 
   const handleStopClick = () => {

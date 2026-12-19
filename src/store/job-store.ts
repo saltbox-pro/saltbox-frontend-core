@@ -11,7 +11,6 @@ import { action, computed, makeObservable, observable } from "mobx";
 
 import { apiCoreStore } from "saltbox-core/store";
 
-import { getMaxExecutionTime } from "../shared/utils/execution-time-utils";
 import { isJobTtlEditable } from "../shared/utils/job-ttl-utils";
 
 const DEFAULT_SORTING: SortingState = [{ id: "stamp", desc: true }];
@@ -379,7 +378,7 @@ export class JobStore {
 
   @computed
   get jobStartTimestamp() {
-    const timestamp = this.job?.stamp || this.job?.created;
+    const timestamp = this.job?.created;
     if (!timestamp) return null;
 
     const date = dayjs(timestamp);
@@ -412,14 +411,17 @@ export class JobStore {
 
   @computed
   get isJobComplete() {
-    const c = this.jobReturnStatusCounts;
-    const total = c.success + c.failed + c.timeout + c.ignored + c.waiting;
-    return this.job?.status === JobStatus.Finished || (total > 0 && c.waiting === 0);
+    return this.job?.status === JobStatus.Finished || this.isLaunchError;
   }
 
   @computed
-  get actualJobDuration() {
-    return getMaxExecutionTime(this.jobReturns);
+  get actualJobDuration(): number | null {
+    const start = this.jobStartTimestamp;
+    const finish = this.job?.modified;
+    if (!this.isJobComplete || !start || !finish) return null;
+
+    const elapsed = Date.parse(finish) - start.getTime();
+    return elapsed >= 0 ? elapsed / 1000 : null;
   }
 
   @computed

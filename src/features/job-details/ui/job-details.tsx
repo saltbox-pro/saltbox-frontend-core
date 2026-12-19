@@ -444,9 +444,7 @@ export const JobDetails = observer(function JobDetails({
                   className={styles.jobDetailValue}
                   title={t("jobs.job-execution-duration-actual-tooltip")}
                 >
-                  {isLaunchError ? (
-                    EMPTY_VALUE
-                  ) : !jobStore.isJobComplete ? (
+                  {!jobStore.isJobComplete ? (
                     <Timer
                       type="countup"
                       value={jobStore.jobStartTimestamp.getTime()}

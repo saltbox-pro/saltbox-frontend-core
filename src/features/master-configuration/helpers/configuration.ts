@@ -22,15 +22,11 @@ export function formatValue(value: unknown) {
 }
 
 export function isPendingOperation(result?: string) {
-  return result === "sending" || result === "unknown" || result === "restarting";
+  return result === "restarting";
 }
 
 export function isSuccessfulOperation(result?: string) {
   return result === "saved" || result === "applied";
-}
-
-export function successDeadline(requestedAt: string) {
-  return parseApiDatetime(requestedAt).valueOf() + 60000;
 }
 
 export function visibleOperation(result: string, suppressSuccess: boolean, showPending: boolean) {

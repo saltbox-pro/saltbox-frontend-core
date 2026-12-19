@@ -1,6 +1,7 @@
 import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
 
 import {
+  RESET,
   draftRows,
   parameterValue,
   changedFields,
@@ -19,6 +20,8 @@ const interval: ConfigurationParameter = {
   minimum: 1,
   maximum: null,
   pending: true,
+  editable: true,
+  managed: true,
 };
 const expiry: ConfigurationParameter = {
   ...interval,
@@ -102,4 +105,15 @@ it("distinguishes a missing override from an explicit null in the save preview",
   expect(preview(draftRows([], values), values, "save")).toEqual([
     { key: "salt.example", before: undefined, after: "null" },
   ]);
+});
+it("resets a managed value even when it equals the inherited one", () => {
+  expect(changedFields([interval], { "salt.loop_interval": RESET })).toEqual([
+    { section: "salt", name: "loop_interval", reset: true, value: null },
+  ]);
+  expect(changedFields([{ ...interval, managed: false }], { "salt.loop_interval": RESET })).toEqual(
+    []
+  );
+  expect(changedFields([{ ...interval, editable: false }], { "salt.loop_interval": 70 })).toEqual(
+    []
+  );
 });

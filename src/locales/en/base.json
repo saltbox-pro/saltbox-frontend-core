@@ -1,8 +1,5 @@
 {
   "minions": {
-    "selected-on-page": "On this page:",
-    "clear-selection": "Clear selection",
-    "select-page": "Select all minions on this page",
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
     "show-return": "Expand response",
@@ -719,9 +716,9 @@
     "reject-selected-success": "Selected keys were rejected successfully: {{count}}",
     "reject-selected-failed": "Failed to reject selected keys",
     "delete-selected-confirm-title": "Delete selected keys",
-    "delete-selected-confirm-description": "Are you sure you want to delete selected Salt keys ({{count}}) of master \"{{master}}\"?",
+    "delete-selected-confirm-description": "Delete all keys for the selected minions ({{count}}) on master \"{{master}}\"?",
     "delete-confirm-input-hint": "Enter \"DELETE\" to confirm",
-    "delete-selected-success": "Selected keys were deleted successfully: {{count}}",
+    "delete-selected-success": "Deleted the keys for the selected minions ({{count}}).",
     "delete-selected-failed": "Failed to delete selected keys",
     "accept-all-confirm-title": "Accept all keys",
     "accept-all-confirm-description": "Are you sure you want to accept all keys: {{count}}?",
@@ -752,6 +749,7 @@
     "drawer-key-reject": "Reject key",
     "drawer-key-delete": "Delete key",
     "delete-key-accepted-warning": "All keys of minion \"{{minionId}}\" will be deleted, including the accepted one.",
+    "delete-keys-accepted-warning": "Accepted keys will also be deleted for {{count}} minions.",
     "filter-by-status": "Filter by key status"
   },
   "pillar": {
@@ -862,7 +860,7 @@
     "period-1-day": "the last day",
     "period-selected": "the selected period",
     "period-all-time": "all time",
-    "job-execution-duration-actual-tooltip": "Actual job execution time",
+    "job-execution-duration-actual-tooltip": "Time from job creation until now or the last update of a completed job",
     "job-execution-duration-max-tooltip": "Maximum allowed job execution time after which the job ends with timeout",
     "ttl-label": "Time to live (TTL)",
     "ttl-unlimited": "Unlimited",
@@ -1660,10 +1658,9 @@
     "unset": "Unset",
     "saveTitle": "Saving settings",
     "applyTitle": "Applying settings",
-    "conflict": "Settings changed. Review the latest version.",
     "invalid": "Check value types and limits.",
     "invalidInterval": "Enter a whole number of seconds from 1 to {{maximum}}.",
-    "restartWarning": "Salt Master will be unavailable during the restart. If startup fails, an engineer will need to correct the configuration over SSH.",
+    "restartWarning": "Salt Master will restart. All configuration changes will take effect, including manual edits made outside Salt.Box. The master will be unavailable during the restart. If startup fails, an engineer will need to correct the configuration over SSH",
     "explain": {
       "save": "Changes take effect when Salt Master next starts.",
       "save_apply": "The Master will save the changes and apply them along with previously saved settings.",
@@ -1671,29 +1668,21 @@
     },
     "status": {
       "saved": "Settings saved. The active values have not changed.",
-      "applied": "The Master confirmed that the settings were applied.",
-      "sending": "Changes are being sent to the Master.",
+      "applied": "Settings applied.",
       "restarting": "Salt Master is restarting.",
-      "unknown": "Waiting for confirmation from the Master. The operation status is checked automatically.",
+      "unknown": "Result not confirmed. Refresh settings before trying again.",
       "unconfirmed": "No confirmation within 3 minutes. Check Salt Master and refresh the settings. If Salt Master failed to start, correct the configuration over SSH.",
-      "rolled_back": "Could not apply the settings. The Master restored the previous working configuration.",
-      "conflict": "Configuration files on the Master have changed. Review the new values.",
-      "invalid": "The Master rejected the changes. Check values and local files.",
-      "blocked": "Operation unavailable. Check the Master status and wait for the previous operation to finish.",
       "failed": "Changes could not be confirmed. Refresh the settings."
     },
     "title": "Settings",
     "parameters": "Parameters",
-    "history": "History",
     "confirmed": "Confirmed {{date}}",
     "forbidden": "You do not have permission to view Master settings.",
     "failed": "Could not load data. Check your connection and try again.",
-    "writeUnconfirmed": "Could not confirm the settings update. Your changes may have been saved. Check the operation status before resubmitting.",
+    "writeUnconfirmed": "Result not confirmed. Refresh settings before trying again.",
     "notFound": "The Master or selected revision is unavailable.",
     "unsupported": "Bridge is connected but does not accept configuration requests.",
     "noSnapshot": "No configuration snapshot has been received from the Master.",
-    "checked": "Checked {{date}}",
-    "stale": "The data is out of date. Refresh the Master settings.",
     "unavailable": "The Master did not respond. Data may be out of date.",
     "invalid_response": "Could not validate the Bridge response.",
     "invalid_configuration": "Master configuration failed validation.",
@@ -1702,19 +1691,6 @@
     "saved": "Saved",
     "empty": "No matching parameters",
     "search": "Search parameters",
-    "unknownAuthor": "Unknown author",
-    "outcome": {
-      "saved": "Saved",
-      "applied": "Applied",
-      "rolled_back": "Previous working configuration restored"
-    },
-    "revision": "Revision",
-    "before": "Before",
-    "after": "After",
-    "initial": "Initial configuration",
-    "noChanges": "No changes",
-    "versionsTotal": "Total revisions",
-    "noHistory": "No saved revisions",
     "parameter": "Parameter",
     "value": "Value",
     "pendingDetails": "Change not applied. The current value is {{value}}. Restart Salt Master to apply the change.",
@@ -1827,7 +1803,6 @@
     "kindHelp": "The type determines how Salt reads the value. Catalog entries use the types reported by the Master.",
     "valueHelp": "Enter a value of the selected type. Use YAML for lists and mappings. To remove an override, delete it in the table.",
     "nullHelp": "A null value will be written to the configuration. The override will remain in the file.",
-    "historyNote": "The value will appear in history. Do not enter passwords, keys or tokens.",
     "descriptions": {
       "max_minions": "Maximum number of Minions that can connect to the Master at once. Zero removes the limit.",
       "con_cache": "Caches connected Minion IDs to speed up connection limit checks.",
@@ -1966,11 +1941,9 @@
       "features": "Configures feature switches for the installed Salt version.",
       "request_server_ttl": "Maximum request age in seconds before a request is rejected."
     },
-    "reason": {
-      "timeout": "Timed out waiting for a response from the Master.",
-      "transport": "Communication through Redis failed.",
-      "invalid_response": "The response from the Master failed validation.",
-      "internal": "Internal Core error while contacting the Master."
-    }
+    "locked": "Settings are being edited. Try again later.",
+    "lockLost": "The editing session expired. Reopen the editor.",
+    "releaseFailed": "Could not release the lock. It will expire within a minute.",
+    "auditNote": "Values may be recorded in the audit log. Do not enter passwords, keys or tokens."
   }
 }

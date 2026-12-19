@@ -49,6 +49,10 @@ export type ExecutionMinionsCount =
   | null
   | undefined;
 
+export function latestExecution(current: ExecutionListItem, incoming: ExecutionListItem) {
+  return Date.parse(incoming.modified) < Date.parse(current.modified) ? current : incoming;
+}
+
 export function isPolicyExecution(
   model: ExecutionModel | ExecutionListItem | null | undefined
 ): model is PolicyModel | PolicyListResponseSchema {

@@ -2378,15 +2378,15 @@
     tailwind-merge "^3.3.1"
     zod "^4.0.17"
 
-"@saltbox/saltbox-core-api-client@0.4.0-47707c99a9e7dbdb25c1b5f181f26c4e5dac255a":
-  version "0.4.0-47707c99a9e7dbdb25c1b5f181f26c4e5dac255a"
-  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-47707c99a9e7dbdb25c1b5f181f26c4e5dac255a.tgz#d6339ac22d7a20349aff7b8765bbb7130c367f8e"
-  integrity sha1-1jOawi16IDSa/3uHZbu3Eww2f44=
+"@saltbox/saltbox-core-api-client@0.4.0-a0540f108db09425d83d4ab3669a1ebd91c9f663":
+  version "0.4.0-a0540f108db09425d83d4ab3669a1ebd91c9f663"
+  resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-a0540f108db09425d83d4ab3669a1ebd91c9f663.tgz#2ae155129c5c35d18abb3c525b2e1195719c8f49"
+  integrity sha1-KuFVEpxcNdGKuzxSWy4RlXGcj0k=
 
-"@saltbox/saltbox-frontend-common@^0.8.7":
-  version "0.8.7"
-  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.7.tgz#324a9e974010af7f168a3780caafca71cc6ee0a7"
-  integrity sha1-Mkqel0AQr38WijeAyq/Kccxu4Kc=
+"@saltbox/saltbox-frontend-common@^0.8.10":
+  version "0.8.10"
+  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.10.tgz#fef2965e264b4b89f93dc2d40fe5ab039e8a08d2"
+  integrity sha1-/vKWXiZLS4n5PcLUD+WrA56KCNI=
   dependencies:
     "@material-symbols-svg/metadata" "^0.14.0"
     "@material-symbols/font-300" "^0.47.6"

@@ -3,53 +3,6 @@
   min-height: 0;
 }
 
-.actionsRow {
-  width: 100%;
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.rightGroup {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--app-layout-gap, 16px) / 2);
-  margin-left: auto;
-}
-
-.leftGroup,
-.selection {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.selection {
-  gap: 4px;
-}
-
-.counts {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.counts > span {
-  padding-left: 8px;
-  border-left: 1px solid;
-}
-
-.rightGroup :global(button) {
-  margin-right: 0;
-}
-
-.rightGroup :global(.fast-table-toolbar) {
-  margin-left: 0;
-  padding-left: 0;
-}
-
 .minionIdButton {
   padding: 0;
 }

@@ -11,104 +11,16 @@ async function renderProbe(root: Root, element: ReactElement) {
   await act(async () => root.render(element));
 }
 
-it("submits once during a background read and ignores its late response", async () => {
+it.each(["release", "lost", "save"])("renews the editor and handles %s", async (mode) => {
+  jest.useFakeTimers();
   const api = new MastersApi();
-  let finishRead: (value: MasterConfigurationView) => void;
-  const delayedRead = new Promise<MasterConfigurationView>((resolve) => {
-    finishRead = resolve;
-  });
-  const read = jest
-    .spyOn(api, "masterConfigurationGet")
-    .mockResolvedValueOnce(initial)
-    .mockReturnValueOnce(delayedRead);
-  const write = jest
-    .spyOn(api, "masterConfigurationUpdate")
-    .mockResolvedValue({ ...initial, revision: 2 });
-  let state: ReturnType<typeof useConfiguration>;
-  function Probe() {
-    state = useConfiguration(api, "lab", true);
-    return null;
-  }
-
-  const root = createRoot(document.createElement("div"));
-  try {
-    await renderProbe(root, <Probe />);
-    act(() => {
-      state.retry();
-    });
-    expect(read).toHaveBeenCalledTimes(2);
-    expect(state.busy).toBe(false);
-    await act(async () => {
-      await Promise.all([state.submit(change), state.submit(change)]);
-    });
-    expect(write).toHaveBeenCalledTimes(1);
-    expect(write.mock.calls[0][0]).toEqual({ master_id: "lab", ConfigurationUpdate: change });
-    expect((read.mock.calls[1][1] as RequestInit).signal.aborted).toBe(true);
-    await act(async () => finishRead(initial));
-    expect(state.data?.revision).toBe(2);
-    expect(state.busy).toBe(false);
-  } finally {
-    act(() => root.unmount());
-  }
-});
-
-it("keeps a write in flight through tab and API changes", async () => {
-  const first = new MastersApi();
-  const second = new MastersApi();
-  const saved = { ...initial, revision: 2 };
-  jest.spyOn(first, "masterConfigurationGet").mockResolvedValue(initial);
-  jest.spyOn(second, "masterConfigurationGet").mockResolvedValue(saved);
-  const retry = jest.spyOn(second, "masterConfigurationUpdate").mockResolvedValue(saved);
-  let finish: (data: MasterConfigurationView) => void;
-  const delayed = new Promise<MasterConfigurationView>((resolve) => {
-    finish = resolve;
-  });
-  const write = jest.spyOn(first, "masterConfigurationUpdate").mockReturnValue(delayed);
-  let state: ReturnType<typeof useConfiguration>;
-  function Probe({ api, active }: { api: MastersApi; active: boolean }) {
-    state = useConfiguration(api, "lab", active);
-    return null;
-  }
-  const root = createRoot(document.createElement("div"));
-  try {
-    await renderProbe(root, <Probe api={first} active />);
-    act(() => {
-      state.submit(change);
-    });
-    await renderProbe(root, <Probe api={first} active={false} />);
-    await renderProbe(root, <Probe api={second} active />);
-    expect(state.busy).toBe(true);
-    await act(async () => {
-      await state.submit(change);
-    });
-    expect(retry).not.toHaveBeenCalled();
-    expect(write.mock.calls[0][1]).toBeUndefined();
-    await act(async () => finish(saved));
-    expect(state.busy).toBe(false);
-    expect(state.data?.revision).toBe(2);
-  } finally {
-    act(() => root.unmount());
-  }
-});
-
-it("blocks writes after a failed read and reconciles a lost update on retry", async () => {
-  const api = new MastersApi();
-  const next = { ...change, revision: 2, edit_token: "new", operation_id: "next" };
+  jest.spyOn(api, "masterConfigurationGet").mockResolvedValue(initial);
   jest
-    .spyOn(api, "masterConfigurationGet")
-    .mockResolvedValueOnce(initial)
-    .mockResolvedValueOnce(initial)
-    .mockRejectedValueOnce(new Error())
-    .mockResolvedValue(savedConfiguration);
-  jest.spyOn(api, "masterConfigurationRefresh").mockRejectedValue(new Error());
-  const write = jest
-    .spyOn(api, "masterConfigurationUpdate")
-    .mockRejectedValueOnce(new Error())
-    .mockResolvedValue({
-      ...savedConfiguration,
-      revision: 3,
-      operation: { ...savedConfiguration.operation, operation_id: next.operation_id },
-    });
+    .spyOn(api, "masterConfigurationEdit")
+    .mockResolvedValue({ session_id: "mine", _configuration: initial });
+  const release = jest.spyOn(api, "masterConfigurationRelease").mockResolvedValue(undefined);
+  const renew = jest.spyOn(api, "masterConfigurationRenew").mockResolvedValue(undefined);
+  const send = jest.spyOn(api, "masterConfigurationUpdate").mockResolvedValue(savedConfiguration);
   let state: ReturnType<typeof useConfiguration>;
   function Probe() {
     state = useConfiguration(api, "lab", true);
@@ -118,90 +30,211 @@ it("blocks writes after a failed read and reconciles a lost update on retry", as
   try {
     await renderProbe(root, <Probe />);
     await act(async () => {
-      await state.refresh();
+      await state.begin();
     });
-    expect(state.error).toBe("failed");
-    expect(state.data?.editable).toBe(false);
+    if (mode === "lost") renew.mockRejectedValue(new Error());
     await act(async () => {
-      await state.submit(change);
+      jest.advanceTimersByTime(30000);
     });
-    expect(write).not.toHaveBeenCalled();
-    await act(async () => {
-      await state.retry();
-    });
-    expect(state.data?.editable).toBe(true);
-    await act(async () => {
-      await state.submit(change);
-    });
-    expect(state.error).toBe("writeUnconfirmed");
-    await act(async () => {
-      await state.retry();
-    });
-    expect(state.data?.revision).toBe(2);
-    await act(async () => {
-      await state.submit(next);
-    });
-    expect(write).toHaveBeenCalledTimes(2);
-    expect(state.data?.revision).toBe(3);
-    expect(state.error).toBeUndefined();
-  } finally {
-    act(() => root.unmount());
-  }
-});
-
-it("does not poll while idle and only reads the operation until it finishes", async () => {
-  jest.useFakeTimers();
-  const api = new MastersApi();
-  const withStatus = (result: string) => ({
-    ...savedConfiguration,
-    operation: { ...savedConfiguration.operation, action: "save_apply", result },
-  });
-  const read = jest
-    .spyOn(api, "masterConfigurationGet")
-    .mockResolvedValueOnce(initial)
-    .mockResolvedValueOnce(withStatus("unknown"))
-    .mockResolvedValueOnce(withStatus("restarting"))
-    .mockResolvedValue(withStatus("applied"));
-  const refresh = jest.spyOn(api, "masterConfigurationRefresh").mockResolvedValue(initial);
-  jest.spyOn(api, "masterConfigurationUpdate").mockResolvedValue(withStatus("sending"));
-  let state: ReturnType<typeof useConfiguration>;
-  function Probe() {
-    state = useConfiguration(api, "lab", true);
-    return null;
-  }
-
-  const root = createRoot(document.createElement("div"));
-  try {
-    await renderProbe(root, <Probe />);
-    await act(async () => jest.advanceTimersByTimeAsync(60000));
-    expect(read).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      await state.submit({ ...change, action: "save_apply" });
-    });
-    for (const result of ["unknown", "restarting", "applied"]) {
-      await act(async () => jest.advanceTimersByTimeAsync(3000));
-      expect(refresh).not.toHaveBeenCalled();
-      expect(state.data?.operation?.result).toBe(result);
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(state.lost).toBe(mode === "lost");
+    if (mode !== "release") {
+      await act(async () => {
+        await Promise.all([state.submit(change), state.submit(change)]);
+      });
+      expect(send).toHaveBeenCalledTimes(mode === "lost" ? 0 : 1);
     }
-    await act(async () => jest.advanceTimersByTimeAsync(60000));
-    expect(read).toHaveBeenCalledTimes(4);
-    expect(refresh).not.toHaveBeenCalled();
+    if (mode === "save") {
+      expect(send.mock.calls[0][0].ConfigurationUpdate.session_id).toBe("mine");
+      expect(state.result).toBe("saved");
+    }
+  } finally {
+    act(() => root.unmount());
+    jest.useRealTimers();
+  }
+  expect(release).toHaveBeenCalledTimes(mode === "save" ? 0 : 1);
+});
+
+it.each(["saved", "applied", "unknown", "failed"] as const)(
+  "expires only successful notifications after one minute without polling (%s)",
+  async (result) => {
+    jest.useFakeTimers();
+    const api = new MastersApi();
+    const read = jest.spyOn(api, "masterConfigurationGet").mockResolvedValue(initial);
+    jest
+      .spyOn(api, "masterConfigurationEdit")
+      .mockResolvedValue({ session_id: "mine", _configuration: initial });
+    jest.spyOn(api, "masterConfigurationUpdate").mockResolvedValue({ ...initial, result });
+    let state: ReturnType<typeof useConfiguration>;
+    function Probe() {
+      state = useConfiguration(api, "lab", true);
+      return null;
+    }
+    const root = createRoot(document.createElement("div"));
+    try {
+      await renderProbe(root, <Probe />);
+      await act(async () => {
+        await state.begin();
+        await state.submit({ ...change, action: result === "saved" ? "save" : "save_apply" });
+      });
+      await act(async () => jest.advanceTimersByTimeAsync(59999));
+      expect(state.result).toBe(result);
+      await act(async () => jest.advanceTimersByTimeAsync(1));
+      expect(state.result).toBe(result === "saved" || result === "applied" ? undefined : result);
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => root.unmount());
+      jest.useRealTimers();
+    }
+  }
+);
+
+it("keeps the session and renewal deadline when the API client changes", async () => {
+  jest.useFakeTimers();
+  const first = new MastersApi();
+  const next = new MastersApi();
+  jest.spyOn(first, "masterConfigurationGet").mockResolvedValue(initial);
+  jest
+    .spyOn(first, "masterConfigurationEdit")
+    .mockResolvedValue({ session_id: "mine", _configuration: initial });
+  const release = jest.spyOn(first, "masterConfigurationRelease").mockResolvedValue(undefined);
+  const read = jest.spyOn(next, "masterConfigurationGet").mockResolvedValue(initial);
+  const renew = jest.spyOn(next, "masterConfigurationRenew").mockResolvedValue(undefined);
+  const send = jest.spyOn(next, "masterConfigurationUpdate").mockResolvedValue(savedConfiguration);
+  let state: ReturnType<typeof useConfiguration>;
+  function Probe({ api }: { api: MastersApi }) {
+    state = useConfiguration(api, "lab", true);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  try {
+    await renderProbe(root, <Probe api={first} />);
+    await act(async () => {
+      await state.begin();
+    });
+    act(() => {
+      jest.advanceTimersByTime(29000);
+    });
+    await renderProbe(root, <Probe api={next} />);
+    expect(release).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(renew.mock.calls[0][0].EditSessionSchema.session_id).toBe("mine");
+    await act(async () => {
+      await state.submit(change);
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].ConfigurationUpdate.session_id).toBe("mine");
   } finally {
     act(() => root.unmount());
     jest.useRealTimers();
   }
 });
 
-it("expires the snapshot ten minutes after confirmation and unlocks only after refresh", async () => {
+it("requires a fresh matching snapshot and stops waiting after three minutes", async () => {
   jest.useFakeTimers();
   const api = new MastersApi();
-  const snapshot = { ...initial, confirmed_at: new Date(Date.now() - 590000).toISOString() };
-  const read = jest.spyOn(api, "masterConfigurationGet").mockResolvedValue(snapshot);
-  const refresh = jest.spyOn(api, "masterConfigurationRefresh").mockImplementation(async () => ({
+  const pending: MasterConfigurationView = {
     ...initial,
-    confirmed_at: new Date().toISOString(),
-  }));
-  const write = jest.spyOn(api, "masterConfigurationUpdate").mockResolvedValue(savedConfiguration);
+    result: "restarting",
+    confirmed_at: "2026-01-01T10:00:00Z",
+    parameters: [
+      {
+        section: "salt",
+        name: "loop_interval",
+        editable: true,
+        managed: true,
+        pending: true,
+        kind: "integer",
+        nullable: false,
+        options: [],
+        minimum: 1,
+        maximum: null,
+        values: { saved: 120, running: 60 },
+      },
+    ],
+  };
+  const read = jest.spyOn(api, "masterConfigurationGet").mockResolvedValue(initial);
+  const send = jest.spyOn(api, "masterConfigurationUpdate").mockResolvedValue(pending);
+  let state: ReturnType<typeof useConfiguration>;
+  function Probe({ client = api }: { client?: MastersApi }) {
+    state = useConfiguration(client, "lab", true);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  try {
+    await renderProbe(root, <Probe />);
+    await act(async () => {
+      await state.submit({ ...change, action: "apply", changes: [] });
+    });
+    read.mockResolvedValue({
+      ...pending,
+      confirmed_at: "2026-01-01T10:01:00Z",
+      parameters: [
+        { ...pending.parameters[0], pending: false, values: { saved: 60, running: 60 } },
+      ],
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(state.waiting).toBe(true);
+    const next = new MastersApi();
+    const poll = jest.spyOn(next, "masterConfigurationGet").mockResolvedValue(pending);
+    await renderProbe(root, <Probe client={next} />);
+    expect(poll).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(177000);
+    });
+    expect(poll).toHaveBeenCalled();
+    expect(state.result).toBe("unconfirmed");
+    expect(state.data?.editable).toBe(false);
+    await renderProbe(root, <Probe />);
+    const refresh = jest.spyOn(api, "masterConfigurationRefresh");
+    const edit = jest.spyOn(api, "masterConfigurationEdit");
+    const retry = { ...change, action: "apply" as const, changes: [] };
+    await act(async () => {
+      await state.begin();
+      await state.submit(retry);
+    });
+    expect(edit).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    refresh.mockResolvedValueOnce({ ...pending, error: "read_failed" });
+    await act(async () => state.refresh());
+    expect(state.data?.editable).toBe(false);
+    refresh.mockResolvedValueOnce({ ...pending, confirmed_at: "2026-01-01T10:01:00Z" });
+    await act(async () => state.refresh());
+    expect(state.data?.editable).toBe(false);
+
+    refresh.mockResolvedValueOnce({ ...pending, confirmed_at: "2026-01-01T10:04:00Z" });
+    await act(async () => state.refresh());
+    expect(state.data?.editable).toBe(true);
+    expect(state.result).toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await state.submit(retry);
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  } finally {
+    act(() => root.unmount());
+    jest.useRealTimers();
+  }
+});
+
+it.each(["unknown", "lost response"])("requires a fresh read after %s", async (mode) => {
+  const api = new MastersApi();
+  const current = { ...initial, confirmed_at: "2026-01-01T10:00:00Z" };
+  jest.spyOn(api, "masterConfigurationGet").mockResolvedValue(current);
+  const send = jest.spyOn(api, "masterConfigurationUpdate");
+  if (mode === "unknown") send.mockResolvedValue({ ...current, result: "unknown" });
+  else send.mockRejectedValue(new Error());
+  jest.spyOn(api, "masterConfigurationRefresh").mockResolvedValue({
+    ...current,
+    confirmed_at: "2026-01-01T10:01:00Z",
+  });
   let state: ReturnType<typeof useConfiguration>;
   function Probe() {
     state = useConfiguration(api, "lab", true);
@@ -210,25 +243,21 @@ it("expires the snapshot ten minutes after confirmation and unlocks only after r
   const root = createRoot(document.createElement("div"));
   try {
     await renderProbe(root, <Probe />);
-    const submit = state.submit;
-    await act(async () => jest.advanceTimersByTimeAsync(9999));
-    expect(state.data?.editable).toBe(true);
-    await act(async () => jest.advanceTimersByTimeAsync(1));
-    expect(state.data?.stale).toBe(true);
+    const apply = { ...change, action: "apply" as const, changes: [] };
+    await act(async () => {
+      await state.submit(apply);
+    });
+    expect(state.result).toBe("unknown");
+    await act(async () => state.retry());
     expect(state.data?.editable).toBe(false);
     await act(async () => {
-      await submit(change);
+      await state.submit(apply);
     });
-    expect(write).not.toHaveBeenCalled();
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(refresh).not.toHaveBeenCalled();
-    await act(async () => {
-      await state.refresh();
-    });
+    await act(async () => state.refresh());
     expect(state.data?.editable).toBe(true);
-    expect(state.data?.stale).toBe(false);
+    expect(state.result).toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(1);
   } finally {
     act(() => root.unmount());
-    jest.useRealTimers();
   }
 });

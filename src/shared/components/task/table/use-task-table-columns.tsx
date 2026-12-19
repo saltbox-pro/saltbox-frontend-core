@@ -1,4 +1,8 @@
-import { formatTimeByUserTZ, getLocalizedText } from "@saltbox/saltbox-frontend-common";
+import {
+  createSelectColumn,
+  formatTimeByUserTZ,
+  getLocalizedText,
+} from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +36,7 @@ export function useTaskTableColumns({
     });
 
     return [
+      createSelectColumn<ExecutionListItem>("page"),
       ...(includeTargetCollection
         ? [
             columnHelper.accessor("target_collection.title", {

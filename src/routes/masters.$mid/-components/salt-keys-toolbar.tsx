@@ -1,12 +1,10 @@
 import { SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
 import { FastTable } from "@saltbox/saltbox-frontend-common";
-import { Flex, Select } from "antd";
+import { Select } from "antd";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ALL_FILTER, DUPLICATES_FILTER, type SaltKeyFilterType } from "saltbox-core/store";
-
-import styles from "./salt-keys-toolbar.module.css";
 
 type SaltKeysToolbarProps = {
   value: SaltKeyFilterType;
@@ -30,8 +28,8 @@ export function SaltKeysToolbar({ value, isLoading, onChange }: SaltKeysToolbarP
   );
 
   return (
-    <Flex align="center" className={styles.saltKeysToolbar}>
-      <div className={styles.saltKeysToolbarLabel}>{t("master.filter-by-status")}</div>
+    <FastTable.Toolbar>
+      <span>{t("master.filter-by-status")}</span>
       <Select<SaltKeyFilterType>
         options={options}
         value={value}
@@ -47,7 +45,6 @@ export function SaltKeysToolbar({ value, isLoading, onChange }: SaltKeysToolbarP
           },
         }}
       />
-      <FastTable.Toolbar />
-    </Flex>
+    </FastTable.Toolbar>
   );
 }

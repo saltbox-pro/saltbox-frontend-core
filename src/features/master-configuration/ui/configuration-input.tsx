@@ -35,7 +35,7 @@ export function ConfigurationInput({ row, value, onChange }: Props) {
         aria-label={label}
         aria-invalid={invalid}
         status={invalid ? "error" : undefined}
-        value={typeof value === "boolean" ? null : value}
+        value={typeof value === "boolean" || typeof value === "symbol" ? null : value}
         disabled={row.nullable && value === null}
         parser={(raw) => raw ?? ""}
         onInput={(raw) => onChange(numericDraft(raw))}

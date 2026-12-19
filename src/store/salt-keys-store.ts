@@ -4,7 +4,13 @@ import {
   SaltKeyStatusType,
 } from "@saltbox/saltbox-core-api-client";
 import { createLoader } from "@saltbox/saltbox-frontend-common";
-import { PaginationState, SortingState } from "@tanstack/react-table";
+import {
+  functionalUpdate,
+  type PaginationState,
+  type RowSelectionState,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table";
 import { action, computed, makeObservable, observable } from "mobx";
 
 import { apiCoreStore } from "saltbox-core/store";
@@ -14,6 +20,8 @@ export const ALL_FILTER = "all" as const;
 export type SaltKeyFilterType = SaltKeyStatusType | typeof DUPLICATES_FILTER | typeof ALL_FILTER;
 export type SaltKeyWithId = SaltKeyMinionWithStatus & { _index: string };
 
+const minionKey = (key: SaltKeyMinion) => `${key.minion_id}::${key.salt_master}`;
+
 const DEFAULT_PAGINATION: PaginationState = {
   pageIndex: 0,
   pageSize: 50,
@@ -21,6 +29,7 @@ const DEFAULT_PAGINATION: PaginationState = {
 
 export class SaltKeysStore {
   @observable allSaltKeys: Array<SaltKeyWithId>;
+  @observable.ref selection: RowSelectionState = {};
   @observable statusFilter: SaltKeyFilterType;
   @observable sorting: SortingState;
   @observable pagination: PaginationState;
@@ -48,6 +57,16 @@ export class SaltKeysStore {
         this.statusFilter = hasUnaccepted ? SaltKeyStatusType.Unaccepted : ALL_FILTER;
         this.initialFilterApplied = true;
       }
+
+      if (this.hasSelection) {
+        this.selection = Object.fromEntries(this.selectedKeys.map((key) => [key._index, true]));
+      }
+
+      const { pageIndex, pageSize } = this.pagination;
+      if (pageIndex > 0) {
+        const lastPageIndex = Math.max(0, Math.ceil(this.filteredCount / pageSize) - 1);
+        this.pagination.pageIndex = Math.min(pageIndex, lastPageIndex);
+      }
     },
   });
 
@@ -64,21 +83,27 @@ export class SaltKeysStore {
     return this.saltKeysLoad.isLoading;
   }
 
+  @computed get hasSelection(): boolean {
+    return Object.values(this.selection).some(Boolean);
+  }
+
+  @computed get selectedKeys(): SaltKeyWithId[] {
+    return this.filteredKeys.filter((key) => this.selection[key._index]);
+  }
+
   @computed get filteredKeys(): Array<SaltKeyWithId> {
     if (this.statusFilter === ALL_FILTER) {
-      return [...this.allSaltKeys];
+      return this.allSaltKeys;
     }
     if (this.statusFilter === DUPLICATES_FILTER) {
       const countByKey = new Map<string, number>();
       for (const key of this.allSaltKeys) {
-        const ck = `${key.minion_id}::${key.salt_master}`;
-        countByKey.set(ck, (countByKey.get(ck) ?? 0) + 1);
+        const id = minionKey(key);
+        countByKey.set(id, (countByKey.get(id) ?? 0) + 1);
       }
-      return [...this.allSaltKeys]
-        .filter((key) => (countByKey.get(`${key.minion_id}::${key.salt_master}`) ?? 0) > 1)
-        .sort((a, b) =>
-          `${a.minion_id}::${a.salt_master}`.localeCompare(`${b.minion_id}::${b.salt_master}`)
-        );
+      return this.allSaltKeys
+        .filter((key) => countByKey.get(minionKey(key)) > 1)
+        .sort((a, b) => minionKey(a).localeCompare(minionKey(b)));
     }
     return this.allSaltKeys.filter((saltKey) => saltKey.status === this.statusFilter);
   }
@@ -104,7 +129,7 @@ export class SaltKeysStore {
     return this.sortedKeys.slice(start, end);
   }
 
-  @computed get totalFiltred(): number {
+  @computed get filteredCount(): number {
     return this.filteredKeys.length;
   }
 
@@ -116,21 +141,40 @@ export class SaltKeysStore {
     return this.allSaltKeys.filter((k) => k.status === SaltKeyStatusType.Unaccepted).length;
   }
 
+  @action setSelection = (updater: Updater<RowSelectionState>) => {
+    this.selection = functionalUpdate(updater, this.selection);
+  };
+
   @action setStatusFilter = (status: SaltKeyFilterType) => {
+    this.selection = {};
     this.statusFilter = status;
     this.pagination.pageIndex = 0;
   };
 
   @action loadSaltKeys = (masterId: string) => {
+    if (this.masterId !== masterId) {
+      this.selection = {};
+      this.saltKeysLoad.resetInitial();
+      this.allSaltKeys = [];
+      this.pagination.pageIndex = 0;
+      this.initialFilterApplied = false;
+    }
     this.masterId = masterId;
-    this.saltKeysLoad.run(masterId).catch(() => undefined);
+    return this.saltKeysLoad.run(masterId).catch(() => undefined);
   };
 
   @action refresh = () => {
-    this.pagination.pageIndex = 0;
     if (this.masterId) {
-      this.loadSaltKeys(this.masterId);
+      return this.loadSaltKeys(this.masterId);
     }
+  };
+
+  @action refreshAfterAction = (succeeded: boolean) => {
+    if (succeeded) {
+      this.selection = {};
+      this.pagination.pageIndex = 0;
+    }
+    return this.refresh();
   };
 
   @action handleLazyLoad = (pagination: PaginationState, sorting: SortingState) => {
@@ -139,55 +183,32 @@ export class SaltKeysStore {
     this.sorting = sorting;
   };
 
-  getAcceptConflicts = (
-    selectedKeys: Array<SaltKeyWithId>
-  ): { conflictMinions: SaltKeyMinion[]; nonConflictMinions: SaltKeyMinion[] } => {
+  getActionTargets(selectedKeys: SaltKeyWithId[]) {
     const acceptedSet = new Set(
-      this.allSaltKeys
-        .filter((key) => key.status === SaltKeyStatusType.Accepted)
-        .map((key) => `${key.minion_id}::${key.salt_master}`)
+      this.allSaltKeys.filter((key) => key.status === SaltKeyStatusType.Accepted).map(minionKey)
     );
 
-    const groups = new Map<string, { minion: SaltKeyMinion; hasNonAccepted: boolean }>();
+    const targets = new Map<string, SaltKeyMinion>();
+    const conflicts = new Set<string>();
     for (const key of selectedKeys) {
-      const ck = `${key.minion_id}::${key.salt_master}`;
-      const group = groups.get(ck);
-      const isNonAccepted = key.status !== SaltKeyStatusType.Accepted;
-      if (group) {
-        group.hasNonAccepted = group.hasNonAccepted || isNonAccepted;
-      } else {
-        groups.set(ck, {
-          minion: { minion_id: key.minion_id, salt_master: key.salt_master },
-          hasNonAccepted: isNonAccepted,
-        });
-      }
+      const id = minionKey(key);
+      targets.set(id, { minion_id: key.minion_id, salt_master: key.salt_master });
+      if (key.status !== SaltKeyStatusType.Accepted && acceptedSet.has(id)) conflicts.add(id);
     }
 
     const conflictMinions: SaltKeyMinion[] = [];
     const nonConflictMinions: SaltKeyMinion[] = [];
-    for (const [ck, { minion, hasNonAccepted }] of groups) {
-      if (acceptedSet.has(ck) && hasNonAccepted) {
-        conflictMinions.push(minion);
-      } else {
-        nonConflictMinions.push(minion);
-      }
+    for (const [id, minion] of targets) {
+      (conflicts.has(id) ? conflictMinions : nonConflictMinions).push(minion);
     }
 
-    return { conflictMinions, nonConflictMinions };
-  };
+    return { minions: Array.from(targets.values()), conflictMinions, nonConflictMinions };
+  }
 
   findSaltKey = (id: string | null, masterId: string, minionId: string): SaltKeyWithId | null =>
     this.allSaltKeys.find((key) => key._index === id) ??
     this.allSaltKeys.find((key) => key.salt_master === masterId && key.minion_id === minionId) ??
     null;
-
-  hasAcceptedKey = (minion: SaltKeyMinion): boolean =>
-    this.allSaltKeys.some(
-      (key) =>
-        key.status === SaltKeyStatusType.Accepted &&
-        key.salt_master === minion.salt_master &&
-        key.minion_id === minion.minion_id
-    );
 
   private getSortableValue = (saltKey: SaltKeyWithId, id: string): string => {
     if (id === "status") {

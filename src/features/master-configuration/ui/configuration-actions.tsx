@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { risk } from "../helpers/additional";
 import { formatValue, isPendingOperation, isSuccessfulOperation } from "../helpers/configuration";
 import {
+  RESET,
   changedFields,
   fieldKey,
   invalidValue,
@@ -21,10 +22,12 @@ import {
 
 import styles from "./configuration.module.css";
 
-type EditBase = Pick<MasterConfigurationView, "revision" | "edit_token">;
-export type Draft = EditBase & { values: Changes };
-export type ActionDialog = EditBase & { action: Action };
+export type Draft = { values: Changes };
+export type ActionDialog = { action: Action };
 type Props = {
+  begin: () => Promise<boolean>;
+  cancel: () => void;
+  lost: boolean;
   dialog?: ActionDialog;
   setDialog: (value?: ActionDialog) => void;
   data: MasterConfigurationView;
@@ -38,6 +41,9 @@ type Props = {
 
 export function ConfigurationActions({
   data,
+  begin,
+  cancel,
+  lost,
   rows,
   masterId,
   busy,
@@ -57,9 +63,7 @@ export function ConfigurationActions({
   };
 
   const values = draft?.values ?? {};
-  const conflict = [draft, dialog].some(
-    (base) => base && (base.revision !== data.revision || base.edit_token !== data.edit_token)
-  );
+  const conflict = lost;
   const changes = changedFields(rows, values);
   const invalid = rows.some(
     (row) => fieldKey(row) in values && invalidValue(row, values[fieldKey(row)])
@@ -75,20 +79,23 @@ export function ConfigurationActions({
       .filter(Boolean)
   );
   const restart = action === "apply" || action === "save_apply";
-  const handleOpen = (next: Action) =>
-    setDialog({ action: next, revision: data.revision, edit_token: data.edit_token });
+  const handleOpen = (next: Action) => setDialog({ action: next });
   const handleSubmit = async () => {
     if (!action || !dialog || disabled) return;
     const next = await submit({
       action,
-      revision: dialog.revision,
-      edit_token: dialog.edit_token,
       operation_id: crypto.randomUUID(),
       changes,
     });
     closeDialog();
-    const result = next?.operation?.result;
-    if (isSuccessfulOperation(result) || isPendingOperation(result)) setDraft();
+    const result = next?.result;
+    if (
+      isSuccessfulOperation(result) ||
+      isPendingOperation(result) ||
+      result === "unknown" ||
+      result === "failed"
+    )
+      setDraft();
   };
   if (!data.editable && !draft && !action) return null;
   return (
@@ -97,12 +104,18 @@ export function ConfigurationActions({
         <Flex align="center" gap="small" wrap>
           <Typography.Text type={conflict || invalid ? "danger" : "secondary"}>
             {conflict
-              ? t("conflict")
+              ? t("lockLost")
               : invalid
                 ? t("invalid")
                 : t("changed", { total: changes.length })}
           </Typography.Text>
-          <Button disabled={busy} onClick={() => setDraft()}>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              cancel();
+              setDraft();
+            }}
+          >
             {tCommon("actions.cancel")}
           </Button>
           <Button disabled={disabled} onClick={() => handleOpen("save")}>
@@ -119,9 +132,9 @@ export function ConfigurationActions({
               type="primary"
               disabled={busy}
               icon={<EditOutlined />}
-              onClick={() =>
-                setDraft({ revision: data.revision, edit_token: data.edit_token, values: {} })
-              }
+              onClick={async () => {
+                if (await begin()) setDraft({ values: {} });
+              }}
             >
               {tCommon("actions.edit")}
             </Button>
@@ -143,11 +156,8 @@ export function ConfigurationActions({
         width={580}
       >
         <Flex vertical gap="small">
-          {conflict || data.stale ? (
-            <Alert
-              type={conflict ? "error" : "warning"}
-              message={t(conflict ? "conflict" : "stale")}
-            />
+          {lost ? (
+            <Alert type="error" message={t("lockLost")} />
           ) : (
             <>
               <Typography.Text>{action && t("explain." + action)}</Typography.Text>
@@ -158,7 +168,7 @@ export function ConfigurationActions({
                       <code>{item.key}</code>
                       <code>
                         {formatValue(item.before)} →{" "}
-                        {customKeys.has(item.key) && item.after === null
+                        {item.after === RESET || (customKeys.has(item.key) && item.after === null)
                           ? t("removeOption")
                           : formatValue(item.after)}
                       </code>
