@@ -77,9 +77,9 @@
   "dependencies": {
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@saltbox/react-jsonschema-form-generator": "^0.1.16",
-    "@saltbox/saltbox-core-api-client": "0.4.0-2ca3a686c75e18aefed014fe4d516a96fb37bb92",
+    "@saltbox/saltbox-core-api-client": "0.4.0-a4af9a8b7949938aa39b0e7131eeb0e559e8e9f1",
     "@saltbox/saltbox-frontend-common": "^0.8.10",
-    "@saltbox/saltbox-gateway-api-client": "0.4.0-795d988355146e981c6359a5b8914b844a456046",
+    "@saltbox/saltbox-gateway-api-client": "0.4.0-86612056cf49b30b4edd88798dcfc3328c0edab9",
     "antd": "5.29.3",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.19",

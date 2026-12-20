@@ -76,6 +76,7 @@
       "condition-any": "After parent finishes with any result",
       "condition-only-success": "Only after parent succeeds",
       "condition-only-failed": "Only after parent fails",
+      "condition-unknown": "Unknown condition",
       "execution-order": "Execution order",
       "collections": "Collections",
       "filter-member-collections": "Show minion collections",
@@ -348,6 +349,7 @@
     "popover-user-info-title": "User Profile Info"
   },
   "policy-create": {
+    "disabled-tooltip": "Policies apply to the entire collection. Clear the filters and deselect all minions",
     "configure-policy-title": "Policy Configuration",
     "create-button": "Create Policy",
     "create-with-function": "Create policy with function \"{{name}}\"",
@@ -359,6 +361,7 @@
     "target-masters-not-accepted": "Some minions are connected to masters that are not accepted or not registered: the policy may not run on them"
   },
   "task-create": {
+    "invalid-target": "Could not verify the target minions. Close this window and select them again",
     "configure-task-title": "Task Configuration",
     "create-button": "Create Task",
     "create-with-function": "Create task with function \"{{name}}\"",
@@ -419,6 +422,36 @@
     "function-schema-hint": "Function reference"
   },
   "task": {
+    "policy-blocked": "Run and retry are blocked until the dependencies are confirmed",
+    "old-dependencies": "Previous dependencies",
+    "policy-filter-removed": "Migration removed the policy filter. The policy now applies to the whole collection",
+    "confirm-policy-scope": "Continue running policy #{{policyId}} for the \"{{collectionName}}\" collection?",
+    "conflict": {
+      "multiple_parents": "Multiple parents",
+      "self_reference": "The policy references itself",
+      "missing_parent": "Parent not found",
+      "other_collection": "The parent belongs to another collection",
+      "cycle": "Dependency cycle detected",
+      "invalid_condition": "Invalid condition",
+      "only_failed": "The failure-only condition is no longer supported",
+      "unknown": "Dependency conflict"
+    },
+    "dependency": {
+      "keep": "Confirm dependency",
+      "detach": "Remove dependency",
+      "confirm-none": "Confirm running without dependency",
+      "keep-title": "Dependency confirmation",
+      "keep-description": "The policy will run after policy #{{parentId}} with the condition \"{{condition}}\"",
+      "keep-question": "Confirm the dependency of policy #{{policyId}}?",
+      "detach-title": "Dependency removal",
+      "detach-description": "The policy will run without a parent in the order of its weight",
+      "run-manually": "The policy will not start automatically. Run it manually after confirming",
+      "run-after-stopping": "You can run the policy manually once it has stopped",
+      "detach-question": "Remove the dependency of policy #{{policyId}}?",
+      "resolve-error": "Failed to save the policy dependency"
+    },
+    "creation-uncertain": "The creation result is unknown. Close this form and check the list before trying again",
+    "action-uncertain": "The operation result is unknown. The data has been refreshed, check the status before trying again",
     "details": {
       "template-info": "General information",
       "template-title": "Title",
@@ -494,10 +527,10 @@
       "table-in-work": "In Work",
       "table-busy": "Busy",
       "table-blocked": "Blocked",
-      "table-unreachable": "Unreachable",
+      "table-unreachable": "Unmet condition",
       "table-busy-title": "The minion is busy with another task or policy",
       "table-blocked-title": "Waiting for previous policies to finish",
-      "table-unreachable-title": "Dependency condition was not met, the policy will not be started",
+      "table-unreachable-title": "The run condition cannot be met right now. It will be checked again when the parent status changes",
       "table-failed": "Failed",
       "table-success": "Success",
       "table-pending": "Pending",
@@ -1567,16 +1600,20 @@
     "stop-confirm-title_policy": "Stop policies",
     "stop-confirm-description_policy": "Stop selected policies ({{count}})?",
     "failed-tasks_policy": "Failed policies: {{ids}}",
-    "not-found-tasks_policy": "Policies not found: {{ids}}",
+    "unknown-result": "The stop result is unknown. Check the statuses before retrying",
     "select-tasks": "Select tasks",
     "stop-error": "Failed to stop selected tasks",
     "api-unavailable": "Tasks API is not available",
     "stop-confirm-title": "Stop tasks",
     "stop-confirm-description": "Are you sure you want to stop selected tasks: {{count}}?",
     "skipped-description": "Skipped (action unavailable): {{count}}",
-    "result": "Done: {{succeeded}}, failed: {{failed}}, skipped: {{skipped}}, not found: {{notFound}}",
+    "selection-changed": "The items available to stop have changed. Review your selection and confirm again",
+    "none-stoppable": "None of the selected items can be stopped anymore",
+    "result": "Done: {{succeeded}}, failed: {{failed}}, skipped: {{skipped}}, missing from response: {{missing}}",
     "failed-tasks": "Failed tasks: {{ids}}",
-    "not-found-tasks": "Tasks not found: {{ids}}"
+    "missing-statuses": "Current statuses for IDs missing from the stop response: {{ids}}",
+    "not-found": "not found",
+    "unknown-status": "could not verify"
   },
   "errors": {
     "form-validation": "Form validation error"
@@ -1620,12 +1657,10 @@
         "in_work": "Minions in work",
         "pending": "Pending minions",
         "success": "Successful minions",
-        "unreachable": "Unreachable minions"
+        "unreachable": "Minions with an unmet condition"
       },
-      "requirements": {
-        "result_type": "Task result type",
-        "task_id": "Task ID"
-      },
+      "parent_id": "Parent policy ID",
+      "condition": "Run condition",
       "status": {
         "created": "Status created",
         "data": "Status data",

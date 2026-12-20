@@ -3,6 +3,7 @@ import type {
   MinionPolicyGroupSchema,
 } from "@saltbox/saltbox-core-api-client";
 
+import { buildPolicyTableRows } from "./flatten-policy-groups";
 import { groupPoliciesByCollectionLevel } from "./group-policies-by-collection-level";
 
 function makeGroup(
@@ -20,7 +21,9 @@ function makeGroup(
       task: {
         id: taskId,
         description: "",
-        requirements: [],
+        created: "2026-01-01T00:00:00Z",
+        parent_id: null,
+        condition: null,
       },
       task_template: {
         id: `tpl-${taskId}`,
@@ -32,6 +35,38 @@ function makeGroup(
 }
 
 describe("groupPoliciesByCollectionLevel", () => {
+  it("keeps API positions and dependencies in both views across collections", () => {
+    const k = { id: "k", slug: "k", title: "K" };
+    const l = { id: "l", slug: "l", title: "L" };
+    const group = makeGroup(k, ["P", "Q", "R", "S"]);
+    const [, , r, s] = group.policies;
+    r.task.parent_id = "P";
+    r.task.condition = "only_success";
+    r.task.weight = 500;
+    s.task.parent_id = "Q";
+    s.task.condition = "any";
+    s.task.weight = 10;
+    const groups = [group, makeGroup(l, ["T"])];
+
+    const flat = buildPolicyTableRows(groups);
+    const levels = groupPoliciesByCollectionLevel(groups, [{ ...k, children: [l] }]);
+
+    expect(flat).toMatchObject([
+      {
+        id: "tm-P",
+        position: 1,
+        children: [{ id: "tm-R", position: 3, policy: { task: { condition: "only_success" } } }],
+      },
+      {
+        id: "tm-Q",
+        position: 2,
+        children: [{ id: "tm-S", position: 4, policy: { task: { condition: "any" } } }],
+      },
+      { id: "tm-T", position: 1 },
+    ]);
+    expect(levels.flatMap(({ blocks }) => blocks.flatMap(({ rows }) => rows))).toEqual(flat);
+  });
+
   it("groups blocks by tree depth and keeps API order within a level", () => {
     const tree: CollectionTreeNodeSchema[] = [
       {

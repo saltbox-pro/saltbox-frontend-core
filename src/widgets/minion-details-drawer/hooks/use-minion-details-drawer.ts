@@ -2,7 +2,7 @@ import type { MinionDetailSchema } from "@saltbox/saltbox-core-api-client";
 import { createLoader, type LoadSource } from "@saltbox/saltbox-frontend-common";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useOnMinionDataRefreshed } from "saltbox-core/features/minion-details/hooks/use-on-minion-data-refreshed";
+import { useOnMinionDataRefreshed } from "saltbox-core/features/minion-details";
 import { isAbortError } from "saltbox-core/shared/helpers/is-abort-error";
 import { isApiNotFoundError } from "saltbox-core/shared/helpers/is-api-not-found-error";
 import { apiCoreStore } from "saltbox-core/store";
@@ -122,7 +122,7 @@ export function useMinionDetailsDrawer({
     };
   }, [allowMissingMinion, isOpened, minionLoad, openedArg]);
 
-  useOnMinionDataRefreshed(isOpened ? openedArg?.minionId : null, () => {
+  const refreshMinion = () => {
     if (!openedArg || !apiCoreStore.minionsApi) {
       return;
     }
@@ -152,6 +152,24 @@ export function useMinionDetailsDrawer({
         }
       }
     })();
+  };
+
+  const active = isOpened ? openedArg : null;
+  const innerId = active && "innerId" in active ? active.innerId : undefined;
+  const masterId = active && "masterId" in active ? active.masterId : undefined;
+  const loaded =
+    minion &&
+    (innerId
+      ? minion.id === innerId
+      : minion.master === masterId && minion.minion_id === active?.minionId);
+  useOnMinionDataRefreshed(loaded || isMinionMissing ? active?.minionId : null, refreshMinion, {
+    watchGrainsTasks: !!active,
+    queueWhenUnset: !!active,
+    queueKey: active,
+    loadingMinionId: active?.minionId,
+    collectionSlug: active && "slug" in active ? active.slug : undefined,
+    minionInnerId: innerId ?? (loaded ? minion.id : undefined),
+    saltMaster: masterId ?? (loaded ? minion.master : undefined),
   });
 
   useEffect(() => {

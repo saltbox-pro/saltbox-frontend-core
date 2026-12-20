@@ -4,13 +4,16 @@ export type TaskBulkActionResult = {
   succeeded: number;
   skipped: number;
   failedTaskIds: string[];
-  notFoundTaskIds: string[];
+  missingTaskIds: string[];
 };
 
 type BulkStopStatus = {
   id: string;
   status: string;
 };
+
+export const isStoppingOrStopped = (status: string) =>
+  status === ExecutionStatus.Stopping || status === ExecutionStatus.Stopped;
 
 export const mapBulkStopResult = (
   taskIds: string[],
@@ -21,14 +24,14 @@ export const mapBulkStopResult = (
     succeeded: 0,
     skipped: 0,
     failedTaskIds: [],
-    notFoundTaskIds: [],
+    missingTaskIds: [],
   };
 
   for (const id of taskIds) {
     const status = statuses.get(id);
     if (status === undefined) {
-      result.notFoundTaskIds.push(id);
-    } else if (status === ExecutionStatus.Stopping || status === ExecutionStatus.Stopped) {
+      result.missingTaskIds.push(id);
+    } else if (isStoppingOrStopped(status)) {
       result.succeeded++;
     } else if (status === ExecutionStatus.Finished || status === ExecutionStatus.Created) {
       result.skipped++;

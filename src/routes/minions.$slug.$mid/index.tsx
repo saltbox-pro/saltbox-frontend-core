@@ -23,7 +23,13 @@ const MinionPage = observer(() => {
     () => {
       minionStore.refreshMinion();
     },
-    { queueWhenUnset: true }
+    {
+      queueWhenUnset: true,
+      minionInnerId: minionId,
+      saltMaster: minionStore.minion?.master,
+      watchGrainsTasks: Boolean(minionId),
+      collectionSlug: slug,
+    }
   );
 
   return (

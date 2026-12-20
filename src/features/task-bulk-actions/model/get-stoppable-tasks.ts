@@ -7,6 +7,5 @@ export const getStoppableTasks = (tasks: ExecutionListItem[]): ExecutionListItem
       getTaskPermissions({
         taskStatus: task.status?.type,
         failedCount: task.minions_count?.failed,
-        pendingCount: task.minions_count?.pending,
       }).canStop
   );

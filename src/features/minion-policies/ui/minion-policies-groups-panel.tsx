@@ -173,7 +173,8 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                   </span>
                 )}
                 <FastTableRowExpander row={row} reserveSpace />
-                <PolicyConditionTag condition={row.original.condition} />
+                <span title={t("minions.policies.execution-order")}>№{row.original.position}</span>
+                <PolicyConditionTag condition={row.original.policy.task.condition ?? null} />
                 <Link
                   to={buildExecutionPagePath(
                     ExecutionKind.Policy,

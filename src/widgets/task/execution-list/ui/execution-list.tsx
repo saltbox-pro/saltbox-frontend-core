@@ -3,7 +3,6 @@ import {
   SaltBoxJobValueEditor,
   SaltBoxQueryBuilderContainer,
   usePageSelection,
-  WebSocketService,
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
 import { observer } from "mobx-react-lite";
@@ -17,6 +16,7 @@ import {
 } from "saltbox-core/shared/components/task/table";
 import {
   buildExecutionPagePath,
+  connectExecutionSocket,
   ExecutionKind,
   type ExecutionListItem,
   latestExecution,
@@ -60,27 +60,19 @@ export const ExecutionList = observer(function ExecutionList({
   }, [store, filterStore]);
 
   useEffect(() => {
-    const socket = new WebSocketService<ExecutionListItem>();
-    socket.connect(
+    return connectExecutionSocket<ExecutionListItem>(
       `${apiCoreStore.env?.ws_server_url}/${list}`,
-      appStore.authStore?.user?.access_token,
-      {
-        onMessage: (messages) => {
-          const updates = messages
-            .filter(
-              ({ message_tag, payload }) =>
-                message_tag === executionKind &&
-                (!collectionSlug || payload.target_collection.slug === collectionSlug)
-            )
-            .map(({ payload }) => payload);
-          if (!updates.length) return;
-          store.updateTasks(updates);
-          syncSelected(updates);
-        },
-      }
+      () => appStore.authStore?.user?.access_token ?? null,
+      (messages) => {
+        const updates = messages
+          .filter(({ message_tag }) => message_tag === executionKind)
+          .map(({ payload }) => payload);
+        if (!updates.length) return;
+        syncSelected(store.updateTasks(updates));
+      },
+      store.loadTasks
     );
-    return () => socket.disconnect();
-  }, [collectionSlug, executionKind, list, store, syncSelected]);
+  }, [executionKind, list, store, syncSelected]);
 
   const applyFilters = () => {
     clearSelection();
@@ -101,9 +93,10 @@ export const ExecutionList = observer(function ExecutionList({
           <TaskBulkActionsDropdown
             isPolicy={isPolicy}
             selectedTasks={selectedItems}
-            onCompleted={() => {
+            onCompleted={async () => {
               clearSelection();
-              store.loadTasks();
+              await store.tasksLoad.run();
+              return store.tasksLoad.status === "success" ? store.tasks : [];
             }}
           />
           <FastTable.Toolbar />

@@ -1,4 +1,8 @@
-import { FastTable, AcceptedMastersActionButton } from "@saltbox/saltbox-frontend-common";
+import {
+  AcceptedMastersActionButton,
+  FastTable,
+  isMongoQueryEmpty,
+} from "@saltbox/saltbox-frontend-common";
 import { Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useLayoutEffect, useState } from "react";
@@ -12,6 +16,7 @@ import {
   TaskCreateModal,
   useTaskWorkflow,
 } from "saltbox-core/features/task-workflow";
+import { ActionButtonWithTooltip } from "saltbox-core/shared/components/action-button-with-tooltip";
 import { AddTaskIcon } from "saltbox-core/shared/components/icons";
 import { MinionsQueryBuilder } from "saltbox-core/shared/components/minions-query-builder";
 import { MinionsTableWithDetailsDrawer } from "saltbox-core/shared/components/minions-table-with-details-drawer";
@@ -81,6 +86,8 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
   }, [clearSelection, minionsStore, props.slug, props.filterStore]);
 
   const selectedMinionsCount = selectedMinions.length;
+  const isPolicyCreateDisabled =
+    selectedMinionsCount > 0 || !isMongoQueryEmpty(props.filterStore.searchMongoDBQuery);
 
   const {
     isTaskCreateOpen,
@@ -91,6 +98,11 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
     goToTaskPage,
     goToPolicyPage,
   } = useTaskWorkflow();
+
+  // Выборка может измениться, пока проверяются принятые контроллеры.
+  useLayoutEffect(() => {
+    if (isPolicyCreateOpen && isPolicyCreateDisabled) closeModal();
+  }, [isPolicyCreateOpen, isPolicyCreateDisabled, closeModal]);
 
   const reloadMinions = useCallback(() => {
     minionsStore.loadMinions(props.slug);
@@ -158,18 +170,23 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
                 {t("task-create.create-button")}
               </AcceptedMastersActionButton>
 
-              <AcceptedMastersActionButton
-                className={styles.createButton}
-                icon={<AddTaskIcon />}
-                messageApi={messageApi}
-                navigate={navigate}
-                checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-                warningActionText={t("task-create.warning-action.policy")}
-                onAction={openPolicyCreate}
-                disabled={!!selectedMinionsCount}
+              <ActionButtonWithTooltip
+                disabled={isPolicyCreateDisabled}
+                title={t("policy-create.disabled-tooltip")}
               >
-                {t("policy-create.create-button")}
-              </AcceptedMastersActionButton>
+                <AcceptedMastersActionButton
+                  className={styles.createButton}
+                  icon={<AddTaskIcon />}
+                  messageApi={messageApi}
+                  navigate={navigate}
+                  checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+                  warningActionText={t("task-create.warning-action.policy")}
+                  onAction={openPolicyCreate}
+                  disabled={isPolicyCreateDisabled}
+                >
+                  {t("policy-create.create-button")}
+                </AcceptedMastersActionButton>
+              </ActionButtonWithTooltip>
 
               {pageActionsButtonsPlugin}
 
@@ -198,7 +215,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
             isOpen={isTaskCreateOpen}
             slug={props.slug}
             collection={props.collectionStore.collection}
-            minionList={selectedMinions}
+            minionList={selectedMinionsCount ? selectedMinions : undefined}
             query={selectedMinionsCount > 0 ? undefined : props.filterStore.searchMongoDBQuery}
             queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
@@ -206,13 +223,11 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
           />
         )}
 
-        {isPolicyCreateOpen && (
+        {isPolicyCreateOpen && !isPolicyCreateDisabled && (
           <PolicyCreateModal
             isOpen={isPolicyCreateOpen}
             slug={props.slug}
             collection={props.collectionStore.collection}
-            query={props.filterStore?.searchMongoDBQuery ?? {}}
-            queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
             onTaskCreated={(policyId) => goToPolicyPage(policyId, props.slug)}
           />

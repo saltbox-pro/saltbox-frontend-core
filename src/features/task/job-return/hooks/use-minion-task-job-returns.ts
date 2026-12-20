@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect } from "react";
 
 import type { ExecutionMinionRow } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
@@ -31,32 +31,14 @@ export function useMinionTaskJobReturns({
     loadTaskJobReturns,
   } = taskStore;
 
-  const drawerKey = useMemo(
-    () => (isOpened && taskId && taskMinionMongoId ? taskMinionMongoId : null),
-    [isOpened, taskId, taskMinionMongoId]
-  );
-
-  const prevDrawerKeyRef = useRef<string | null>(null);
+  const drawerKey = isOpened && taskId ? taskMinionMongoId : null;
 
   useEffect(() => {
-    if (!drawerKey) {
-      prevDrawerKeyRef.current = null;
-      resetTaskJobReturns();
-      return;
-    }
+    if (drawerKey) return resetTaskJobReturns;
+  }, [drawerKey, resetTaskJobReturns]);
 
-    const prevKey = prevDrawerKeyRef.current;
-    const switchedMinion = prevKey !== null && prevKey !== drawerKey;
-    prevDrawerKeyRef.current = drawerKey;
-
-    if (switchedMinion) {
-      resetTaskJobReturns();
-    }
-
-    if (!taskId) {
-      setTaskJobReturnsLoadError("missing-context");
-      return;
-    }
+  useEffect(() => {
+    if (!drawerKey) return;
 
     if (selectedMinion?.id === drawerKey) {
       applyTaskJobReturnsDrawerMinionFromTableRow(selectedMinion, drawerKey);
@@ -68,15 +50,13 @@ export function useMinionTaskJobReturns({
       return;
     }
 
-    loadTaskJobReturns(taskId, drawerKey);
+    loadTaskJobReturns(drawerKey);
   }, [
     applyTaskJobReturnsDrawerMinionFromTableRow,
     drawerKey,
     loadTaskJobReturns,
-    resetTaskJobReturns,
     selectedMinion,
     setTaskJobReturnsLoadError,
-    taskId,
     taskStore.taskJobReturnsDrawerMinion,
     taskStore.taskJobReturnsDrawerMinion?.id,
   ]);

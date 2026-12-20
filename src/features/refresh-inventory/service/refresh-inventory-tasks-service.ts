@@ -28,7 +28,11 @@ export async function createRefreshInventoryTask(params: {
 
   return tasksApi.taskCreate({
     TaskCreateRequestSchema: {
-      collection_slug: params.collectionSlug,
+      targeting: {
+        collection_slug: params.collectionSlug,
+        minions: params.minions,
+        query: params.query,
+      },
       fun: REFRESH_INVENTORY_FUN,
       description: params.description,
       data: {
@@ -36,8 +40,6 @@ export async function createRefreshInventoryTask(params: {
           mods: REFRESH_INVENTORY_MODS,
         },
       },
-      minions: params.minions,
-      query: params.query,
       ttl_jobs: REFRESH_INVENTORY_JOB_TTL_SECONDS,
     },
   });

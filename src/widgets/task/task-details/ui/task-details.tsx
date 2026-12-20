@@ -149,12 +149,12 @@ export function TaskDetails({
 
   const targetInfo = useMemo<InfoDescriptionsProps["items"]>(() => {
     const getTargetMinionsInfo = () => {
-      if (target.minionIds && target.minionIds.length > 0) {
+      const { minions } = target;
+      if (minions?.length) {
         const renderMinionIds = () =>
-          target.minionIds!.map((minionId, i) => (
-            <span key={minionId} className={styles.minionId}>
-              {minionId}
-              {i < target.minionIds!.length - 1 ? <>,&nbsp;</> : null}
+          minions.map(({ minion_id, salt_master }, i) => (
+            <span key={JSON.stringify([minion_id, salt_master])} className={styles.minionId}>
+              {minion_id} ({salt_master}){i < minions.length - 1 ? <>,&nbsp;</> : null}
             </span>
           ));
 

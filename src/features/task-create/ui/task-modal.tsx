@@ -12,12 +12,13 @@ import {
   subscribe,
   unsubscribe,
 } from "@saltbox/saltbox-frontend-common";
-import { Flex, Spin, Tabs, Typography } from "antd";
+import { Alert, Flex, Spin, Tabs, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ExecutionKind } from "saltbox-core/shared/execution";
+import { isMutationOutcomeUnknown } from "saltbox-core/shared/helpers/is-mutation-outcome-unknown";
 import { taskTemplateService } from "saltbox-core/shared/services/task-template.service";
 import { buildDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { parseTtlValue } from "saltbox-core/shared/utils/job-modal-utils";
@@ -73,6 +74,7 @@ export const TaskModal = observer(function TaskModal({
 
   const [isModalOpen, setIsModalOpen] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [unknownResult, setUnknownResult] = useState(false);
   const [createError, setCreateError] = useState<AppError | null>(null);
   const [template, setTemplate] = useState<TaskTemplateModel | undefined>();
   const [activeTabKey, setActiveTabKey] = useState<string>(TabKey.Configuration);
@@ -162,7 +164,7 @@ export const TaskModal = observer(function TaskModal({
     }
 
     templateLoad.run(sourceId, templateId).catch(() => undefined);
-  }, [selection]);
+  }, [selection, context.executionKind, initialDraft?.configuration, templateLoad]);
 
   const closeModal = (reason?: TaskModalCloseReason) => {
     if (isCreating) {
@@ -244,9 +246,7 @@ export const TaskModal = observer(function TaskModal({
     setActiveTabKey(TabKey.Configuration);
   };
 
-  const confirmTaskTargetScope = (
-    targetMode: "filtered" | "whole-collection"
-  ): Promise<boolean> => {
+  const confirmTaskTargetScope = (targetMode: "filtered" | "whole-collection") => {
     const entityType = t(isPolicy ? "task.type-policy-accusative" : "task.type-classic-accusative");
 
     const descriptionKey =
@@ -254,45 +254,38 @@ export const TaskModal = observer(function TaskModal({
         ? "task-create.confirm-apply-to-filtered-collection-description"
         : "task-create.confirm-apply-to-whole-collection-description";
 
-    return new Promise((resolve) => {
-      modalApi.confirm({
-        title: tCommon("confirm.launch-title"),
-        content: (
-          <>
-            <Paragraph>
-              {t(descriptionKey, {
-                entityType,
-                collectionName,
-              })}
-            </Paragraph>
-            <Text>{tCommon("confirm.continue-question")}</Text>
-          </>
-        ),
-        icon: null,
-        okText: tCommon("actions.yes"),
-        cancelText: tCommon("actions.no"),
-        maskClosable: false,
-        onOk: () => resolve(true),
-        onCancel: () => resolve(false),
-      });
+    return modalApi.confirm({
+      title: tCommon("confirm.launch-title"),
+      content: (
+        <>
+          <Paragraph>{t(descriptionKey, { entityType, collectionName })}</Paragraph>
+          <Text>{tCommon("confirm.continue-question")}</Text>
+        </>
+      ),
+      icon: null,
+      okText: tCommon("actions.yes"),
+      cancelText: tCommon("actions.no"),
+      maskClosable: false,
     });
   };
 
   const handleCreateTask = async () => {
+    if (isCreating || unknownResult) return;
     if (!template || !isCompleteTaskConfiguration(configuration)) {
       notify.error(t("task-create.invalid-configuration"));
       return;
     }
 
+    setIsCreating(true);
     const targetMode = getTaskTargetMode(context);
     if (targetMode === "filtered" || targetMode === "whole-collection") {
       const confirmed = await confirmTaskTargetScope(targetMode);
       if (!confirmed) {
+        setIsCreating(false);
         return;
       }
     }
 
-    setIsCreating(true);
     setCreateError(null);
 
     const result = await runMutation({
@@ -310,7 +303,10 @@ export const TaskModal = observer(function TaskModal({
     });
 
     setIsCreating(false);
-    if (!result.ok) return;
+    if (result.ok === false) {
+      setUnknownResult(isMutationOutcomeUnknown(result.error));
+      return;
+    }
 
     onTaskCreated(result.data);
   };
@@ -328,10 +324,11 @@ export const TaskModal = observer(function TaskModal({
   }, [configuration, context, template]);
 
   const pluginData = useMemo<PluginRenderData | undefined>(() => {
-    if (!template || schemaError || !isCompleteTaskConfiguration(configuration)) {
+    if (!overviewData?.context.renderPluginButtons || schemaError) {
       return undefined;
     }
 
+    const { configuration, context, template } = overviewData;
     return {
       taskCreateRequest: taskCreationService.buildCreateRequest(configuration, context, template),
       templateDescription:
@@ -341,7 +338,7 @@ export const TaskModal = observer(function TaskModal({
         "",
       collectionName,
     };
-  }, [collectionName, configuration, context, i18n.language, schemaError, template]);
+  }, [collectionName, i18n.language, overviewData, schemaError]);
 
   const handleSchedulerHandoff = () => {
     closeModal("scheduler-handoff");
@@ -394,7 +391,6 @@ export const TaskModal = observer(function TaskModal({
         disabled: activeTabKey !== TabKey.Overview,
         children: overviewData && (
           <TaskOverviewTab
-            type={context.executionKind}
             isLoading={isCreating}
             overviewData={overviewData}
             pluginButtons={pluginButtons}
@@ -408,7 +404,6 @@ export const TaskModal = observer(function TaskModal({
     activeTabKey,
     configuration,
     configurationTopContent,
-    context.executionKind,
     handleBackToConfiguration,
     handleConfigurationSubmit,
     handleCreateTask,
@@ -476,7 +471,7 @@ export const TaskModal = observer(function TaskModal({
       >
         <Flex ref={contentRef} vertical>
           <MutationErrorAlert
-            error={createError}
+            error={unknownResult ? null : createError}
             fallback={t(
               isPolicy ? "policy-create.error-creating-policy" : "task-create.error-creating-task"
             )}
@@ -484,7 +479,11 @@ export const TaskModal = observer(function TaskModal({
           />
 
           <ErrorZone level="block" loaders={[templateLoad]}>
-            {modalContent}
+            {unknownResult ? (
+              <Alert type="warning" showIcon message={t("task.creation-uncertain")} />
+            ) : (
+              modalContent
+            )}
           </ErrorZone>
         </Flex>
       </Modal>

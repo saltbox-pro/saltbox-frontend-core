@@ -64,7 +64,7 @@ export type TaskTemplateDraft = {
 };
 
 export type TaskCreationContext = {
-  executionKind?: ExecutionKind;
+  executionKind: ExecutionKind;
   collection?: CollectionModel;
   minionList?: Array<TaskTargetMinion>;
   query?: object;
