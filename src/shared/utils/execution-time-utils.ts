@@ -85,18 +85,6 @@ const getExecutionTimeSeconds = (jobReturn: JobReturnModel | null): number | nul
   return durationMs / 1000;
 };
 
-export const getMaxExecutionTime = (jobReturns: JobReturnModel[]): number | null => {
-  if (!jobReturns?.length) {
-    return null;
-  }
-
-  const executionTimes = jobReturns
-    .map(getExecutionTimeSeconds)
-    .filter((time): time is number => time !== null);
-
-  return executionTimes.length > 0 ? Math.max(...executionTimes) : null;
-};
-
 const isPendingExecutionTime = (
   jobReturn: JobReturnModel | null,
   stamp: string | null
