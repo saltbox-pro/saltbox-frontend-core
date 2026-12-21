@@ -1,19 +1,24 @@
 import {
   JobReturnModel,
+  ResponseError,
   TaskCreateRequestSchema,
   TaskModel,
 } from "@saltbox/saltbox-core-api-client";
 import { createLoader, toBackendSorting } from "@saltbox/saltbox-frontend-common";
 import { PaginationState, SortingState } from "@tanstack/react-table";
-import { action, computed, makeObservable, observable, runInAction } from "mobx";
+import { action, comparer, computed, makeObservable, observable, runInAction } from "mobx";
 
 import {
   TaskJobReturnsStore,
   type TaskJobReturnsContext,
   type TaskJobReturnsErrorKey,
 } from "saltbox-core/features/task/job-return";
+import { getTaskPermissions } from "saltbox-core/features/task-permissions";
 import {
   ExecutionKind,
+  latestExecution,
+  getPolicyMigration,
+  isPolicyExecution,
   ExecutionMinionStatus,
   type ExecutionMinionRow,
   type ExecutionModel,
@@ -25,49 +30,122 @@ const DEFAULT_SORTING: SortingState = [{ id: "start_last_dt", desc: true }];
 
 export class TaskStore {
   @observable task: ExecutionModel | null;
-  @observable kind: ExecutionKind;
   @observable minions: Array<ExecutionMinionRow>;
   @observable totalMinions: number;
   @observable isRunTaskLoading: boolean;
   @observable isStopTaskLoading: boolean;
   @observable isRestartFailedLoading: boolean;
+  @observable isResolveDependenciesLoading: boolean;
   @observable minionsPagination: PaginationState;
   @observable minionsSorting: SortingState;
   @observable minionCategoryFilter: ExecutionMinionStatus | null;
-  @observable loadingCounter: number;
+  private pendingExecution: ExecutionModel | null = null;
+  private readonly pendingMinions = new Map<string, ExecutionMinionRow>();
+  private minionRefreshQueued = false;
   taskJobReturnsStore: TaskJobReturnsStore;
 
-  readonly taskLoad = createLoader({
-    run: (taskId: string) => this.retrieveExecution(taskId),
-    onSuccess: (task, taskId) => {
-      this.task = task;
-      this.minionCategoryFilter = null;
-      this.minionsPagination.pageIndex = 0;
-      this.loadMinions(taskId);
+  private readonly executionLoad = createLoader({
+    run: async () => {
+      const previous = this.task;
+      const drawer = this.taskJobReturnsContext;
+      this.pendingExecution = null;
+      const task = await this.retrieveExecution();
+      return { task: previous ? latestExecution(previous, task) : task, drawer };
+    },
+    onSuccess: ({ task, drawer }) => {
+      // При равном modified ответ заменяет старую карточку, затем применяем события за время GET.
+      this.task = this.pendingExecution ? latestExecution(task, this.pendingExecution) : task;
+      this.pendingExecution = null;
+      this.loadMinions();
+      if (drawer && drawer === this.taskJobReturnsContext) {
+        this.taskJobReturnsStore.reloadTaskJobReturns();
+      }
     },
   });
+
+  readonly taskLoad = this.createTaskLoadSource();
+
+  private createTaskLoadSource() {
+    const loader = this.executionLoad;
+    const hasCard = () => this.task != null;
+    return {
+      get status() {
+        return loader.status;
+      },
+      get error() {
+        return loader.error;
+      },
+      get isLoading() {
+        return loader.isLoading;
+      },
+      get isInitialLoad() {
+        return loader.isInitialLoad || !hasCard();
+      },
+      bind: loader.bind,
+      unbind: loader.unbind,
+      retry: () => this.reload(),
+      run: async () => {
+        await loader.run();
+        // Loader уже отсеял устаревшие ответы. Сохраняем ошибку для ErrorZone и повтора.
+        if (loader.error?.status === 404) this.clearMissingExecution();
+      },
+    };
+  }
 
   readonly taskMinionsLoad = createLoader({
-    run: (taskId: string) => this.listExecutionMinions(taskId),
-    onSuccess: (response) => {
-      this.minions = response.data;
-      this.totalMinions = response.total;
+    run: (_reconcile: boolean) => {
+      const previous = new Map<string, ExecutionMinionRow>();
+      // События видимых клиентов уже учтены в снимке, в том числе при повторе запроса.
+      for (const row of this.minions) {
+        previous.set(row.id, row);
+        this.pendingMinions.delete(row.id);
+      }
+      return this.listExecutionMinions()?.then((response) => ({ response, previous }));
+    },
+    onSuccess: ({ response, previous }, reconcile) => {
+      const rows: ExecutionMinionRow[] = [];
+      const excluded: ExecutionMinionRow[] = [];
+      for (const row of response.data) {
+        // При равном modified сначала обновляем строку из списка, затем применяем ожидающие события.
+        const before = previous.get(row.id);
+        const listed = before ? latestExecution(before, row) : row;
+        const event = this.pendingMinions.get(row.id);
+        const latest = event ? latestExecution(listed, event) : listed;
+        if (this.minionCategoryFilter && latest.status !== this.minionCategoryFilter) {
+          excluded.push(latest);
+        } else {
+          rows.push(latest);
+        }
+      }
+      this.minions = rows;
+      this.totalMinions = Math.max(0, response.total - excluded.length);
+      // Клиент за пределами страницы может впервые попасть в следующий ответ.
+      if (!this.minionRefreshQueued) this.pendingMinions.clear();
+      for (const row of excluded) this.pendingMinions.set(row.id, row);
+      // Дозаполняем страницу один раз, даже если REST всё ещё отстаёт от событий.
+      if (this.minionRefreshQueued || (reconcile && excluded.length)) {
+        this.loadMinions(false);
+      }
     },
   });
 
-  constructor(kind: ExecutionKind) {
+  constructor(
+    readonly kind: ExecutionKind,
+    private readonly executionId: string,
+    private readonly confirmScope: () => Promise<boolean>
+  ) {
     this.task = null;
-    this.kind = kind;
     this.minions = [];
     this.totalMinions = 0;
     this.isRunTaskLoading = false;
     this.isStopTaskLoading = false;
     this.isRestartFailedLoading = false;
+    this.isResolveDependenciesLoading = false;
 
     this.minionsPagination = { pageIndex: 0, pageSize: PAGE_SIZE };
     this.minionsSorting = [...DEFAULT_SORTING];
     this.minionCategoryFilter = null;
-    this.loadingCounter = 0;
+
     this.taskJobReturnsStore = new TaskJobReturnsStore(
       () => this.task?.id ?? null,
       () => this.kind
@@ -118,7 +196,13 @@ export class TaskStore {
 
   @computed
   get isTaskLoading() {
-    return this.loadingCounter > 0 || this.taskLoad.isLoading;
+    return (
+      this.isRunTaskLoading ||
+      this.isRestartFailedLoading ||
+      this.isStopTaskLoading ||
+      this.isResolveDependenciesLoading ||
+      this.taskLoad.isLoading
+    );
   }
 
   @computed
@@ -126,33 +210,66 @@ export class TaskStore {
     return this.kind === ExecutionKind.Policy;
   }
 
-  @action
-  private startLoading = () => {
-    this.loadingCounter += 1;
-  };
+  @computed
+  get migration() {
+    return this.isPolicy ? getPolicyMigration(this.task?.status?.data) : null;
+  }
 
-  @action
-  private finishLoading = () => {
-    this.loadingCounter = Math.max(0, this.loadingCounter - 1);
-  };
+  @computed
+  private get permissions() {
+    const permissions = getTaskPermissions({
+      taskStatus: this.task?.status?.type,
+      failedCount: this.task?.minions_count?.failed,
+    });
+    return this.migration?.blocked
+      ? { ...permissions, canRun: false, canRestartFailed: false }
+      : permissions;
+  }
 
-  private async retrieveExecution(taskId: string): Promise<ExecutionModel> {
-    if (this.kind === ExecutionKind.Policy) {
-      const policy = await apiCoreStore.policiesApi?.policyRetrieve({ pid: taskId });
+  @computed
+  get canRun() {
+    return !this.isTaskLoading && this.permissions.canRun;
+  }
+
+  @computed
+  get canStop() {
+    return !this.isTaskLoading && this.permissions.canStop;
+  }
+
+  @computed
+  get canRestartFailed() {
+    return !this.isTaskLoading && this.permissions.canRestartFailed;
+  }
+
+  @computed
+  get canResolveDependencies() {
+    return !this.isTaskLoading && !!this.migration?.blocked;
+  }
+
+  @computed
+  get migratedDependency() {
+    const task = this.task;
+    if (!isPolicyExecution(task) || !task.parent_id || !task.condition) return null;
+    return { parentId: task.parent_id, condition: task.condition };
+  }
+
+  private async retrieveExecution(): Promise<ExecutionModel> {
+    if (this.isPolicy) {
+      const policy = await apiCoreStore.policiesApi?.policyRetrieve({ pid: this.executionId });
       if (!policy) {
         throw new Error("Policies API is not available");
       }
       return policy;
     }
 
-    const task = await apiCoreStore.tasksApi?.taskRetrieve({ tid: taskId });
+    const task = await apiCoreStore.tasksApi?.taskRetrieve({ tid: this.executionId });
     if (!task) {
       throw new Error("Tasks API is not available");
     }
     return task;
   }
 
-  private listExecutionMinions(taskId: string) {
+  private listExecutionMinions() {
     const body = {
       TaskMinionListBody: {
         limit: this.minionsPagination.pageSize,
@@ -163,30 +280,33 @@ export class TaskStore {
       },
     };
 
-    if (this.kind === ExecutionKind.Policy) {
+    if (this.isPolicy) {
       return apiCoreStore.policiesApi?.policiesMinions({
-        pid: taskId,
+        pid: this.executionId,
         ...body,
       });
     }
 
     return apiCoreStore.tasksApi?.tasksMinions({
-      tid: taskId,
+      tid: this.executionId,
       ...body,
     });
   }
 
-  @action
-  reload = (taskId: string) => {
-    this.loadTask(taskId);
+  reload = () => {
+    this.taskLoad.run().catch(() => undefined);
   };
 
-  loadTask = (taskId: string) => {
-    this.taskLoad.run(taskId).catch(() => undefined);
-  };
-
-  loadMinions = (taskId: string) => {
-    this.taskMinionsLoad.run(taskId).catch(() => undefined);
+  loadMinions = (reconcile = true) => {
+    this.minionRefreshQueued = false;
+    this.taskMinionsLoad
+      .run(reconcile)
+      .then(() => {
+        if (this.minionRefreshQueued && this.taskMinionsLoad.status === "error") {
+          this.loadMinions(false);
+        }
+      })
+      .catch(() => undefined);
   };
 
   @action
@@ -195,7 +315,7 @@ export class TaskStore {
     this.minionsPagination.pageSize = pagination.pageSize;
     this.minionsSorting = sorting;
     if (this.task?.id) {
-      this.loadMinions(this.task.id);
+      this.loadMinions();
     }
   };
 
@@ -204,37 +324,53 @@ export class TaskStore {
     this.minionCategoryFilter = status;
     this.minionsPagination.pageIndex = 0;
     if (this.task?.id) {
-      this.loadMinions(this.task.id);
+      this.loadMinions();
     }
   };
 
   @action
-  handleRunTask = async () => {
-    if (!this.task) {
-      return Promise.reject(new Error("Task is not loaded"));
-    }
-    this.isRunTaskLoading = true;
-    this.startLoading();
+  private clearMissingExecution() {
+    this.taskMinionsLoad.resetInitial();
+    this.pendingExecution = null;
+    this.minionRefreshQueued = false;
+    this.task = null;
+    this.minions = [];
+    this.totalMinions = 0;
+    this.pendingMinions.clear();
+    this.resetTaskJobReturns();
+  }
 
-    const promise =
-      this.kind === ExecutionKind.Policy
-        ? apiCoreStore.policiesApi?.policyRun({ pid: this.task.id })
-        : apiCoreStore.tasksApi?.taskRun({ tid: this.task.id });
-
-    if (!promise) {
-      this.finishLoading();
-      this.isRunTaskLoading = false;
-      return Promise.reject(new Error("Execution API is not available"));
-    }
-
+  private async applyMutation(request: Promise<ExecutionModel> | undefined) {
+    if (!request) throw new Error("Execution API is not available");
     try {
-      const task = await promise;
-      runInAction(() => {
-        this.task = task;
-      });
+      this.updateTasks([await request]);
+    } catch (error) {
+      const status = error instanceof ResponseError ? error.response.status : undefined;
+      if (status === 404) {
+        this.executionLoad.resetInitial();
+        this.clearMissingExecution();
+      }
+      if (status === undefined || status === 404 || status === 409 || status >= 500) {
+        this.reload();
+      }
+      throw error;
+    }
+  }
+
+  @action
+  handleRunTask = async () => {
+    if (!this.canRun) return;
+    this.isRunTaskLoading = true;
+    try {
+      if (this.migration?.filterRemoved && !(await this.confirmScope())) return;
+      if (!this.permissions.canRun) return;
+      await this.applyMutation(
+        this.isPolicy
+          ? apiCoreStore.policiesApi?.policyRun({ pid: this.executionId })
+          : apiCoreStore.tasksApi?.taskRun({ tid: this.executionId })
+      );
     } finally {
       runInAction(() => {
-        this.finishLoading();
         this.isRunTaskLoading = false;
       });
     }
@@ -242,142 +378,91 @@ export class TaskStore {
 
   @action
   handleStopTask = async () => {
-    if (!this.task) {
-      return Promise.reject(new Error("Task is not loaded"));
-    }
+    if (!this.canStop) return;
     this.isStopTaskLoading = true;
-    this.startLoading();
-
-    const promise =
-      this.kind === ExecutionKind.Policy
-        ? apiCoreStore.policiesApi?.policyStop({ pid: this.task.id })
-        : apiCoreStore.tasksApi?.taskStop({ tid: this.task.id });
-
-    if (!promise) {
-      this.finishLoading();
-      this.isStopTaskLoading = false;
-      return Promise.reject(new Error("Execution API is not available"));
-    }
-
     try {
-      const task = await promise;
-      runInAction(() => {
-        this.task = task;
-      });
+      await this.applyMutation(
+        this.isPolicy
+          ? apiCoreStore.policiesApi?.policyStop({ pid: this.executionId })
+          : apiCoreStore.tasksApi?.taskStop({ tid: this.executionId })
+      );
     } finally {
       runInAction(() => {
-        this.finishLoading();
         this.isStopTaskLoading = false;
       });
     }
   };
 
   updateTaskTtl = async (ttlTask: number | null) => {
-    if (!this.task) {
-      return Promise.reject(new Error("Task is not loaded"));
-    }
-
-    const promise =
-      this.kind === ExecutionKind.Policy
+    if (!this.task) throw new Error("Task is not loaded");
+    await this.applyMutation(
+      this.isPolicy
         ? apiCoreStore.policiesApi?.policyUpdate({
-            pid: this.task.id,
+            pid: this.executionId,
             PolicySafeUpdateSchema: { ttl_task: ttlTask },
           })
         : apiCoreStore.tasksApi?.taskUpdate({
-            tid: this.task.id,
+            tid: this.executionId,
             TaskSafeUpdateSchema: { ttl_task: ttlTask },
-          });
-
-    if (!promise) {
-      return Promise.reject(new Error("Execution API is not available"));
-    }
-
-    const task = await promise;
-    runInAction(() => {
-      this.task = task;
-    });
-  };
-
-  @action
-  handleRestartFailed = async () => {
-    if (!this.task) {
-      return Promise.reject(new Error("Task is not loaded"));
-    }
-    this.isRestartFailedLoading = true;
-    this.startLoading();
-
-    const promise =
-      this.kind === ExecutionKind.Policy
-        ? apiCoreStore.policiesApi?.policyRestartFailed({
-            pid: this.task.id,
-            RestartFailedBody: {},
           })
-        : apiCoreStore.tasksApi?.restartFailed({
-            tid: this.task.id,
-            RestartFailedBody: {},
-          });
-
-    if (!promise) {
-      this.finishLoading();
-      this.isRestartFailedLoading = false;
-      return Promise.reject(new Error("Execution API is not available"));
-    }
-
-    try {
-      const task = await promise;
-      runInAction(() => {
-        this.task = task;
-      });
-    } finally {
-      runInAction(() => {
-        this.isRestartFailedLoading = false;
-        this.finishLoading();
-      });
-    }
+    );
   };
 
-  @action
+  handleRestartFailed = () => this.restartFailed({});
+
   handleRestartFailedMinion = async (minionInnerId: string) => {
-    if (!this.task) {
-      return Promise.reject(new Error("Task is not loaded"));
-    }
+    if (!minionInnerId?.trim()) throw new Error("Missing minion ID");
+    await this.restartFailed({ minions_by_ids: [minionInnerId] });
+  };
+
+  @action
+  private restartFailed = async (body: { minions_by_ids?: string[] }) => {
+    if (!this.canRestartFailed) return;
     this.isRestartFailedLoading = true;
-    this.startLoading();
-
-    const promise =
-      this.kind === ExecutionKind.Policy
-        ? apiCoreStore.policiesApi?.policyRestartFailed({
-            pid: this.task.id,
-            RestartFailedBody: { minions_by_ids: [minionInnerId] },
-          })
-        : apiCoreStore.tasksApi?.restartFailed({
-            tid: this.task.id,
-            RestartFailedBody: { minions_by_ids: [minionInnerId] },
-          });
-
-    if (!promise) {
-      this.finishLoading();
-      this.isRestartFailedLoading = false;
-      return Promise.reject(new Error("Execution API is not available"));
-    }
-
     try {
-      const task = await promise;
-      runInAction(() => {
-        this.task = task;
-        this.minions = this.minions.map((item) =>
-          item.minion_inner_id === minionInnerId
-            ? {
-                ...item,
-                status: ExecutionMinionStatus.Pending,
-              }
-            : item
-        );
-      });
+      if (this.migration?.filterRemoved && !(await this.confirmScope())) return;
+      if (!this.permissions.canRestartFailed) return;
+      await this.applyMutation(
+        this.isPolicy
+          ? apiCoreStore.policiesApi?.policyRestartFailed({
+              pid: this.executionId,
+              RestartFailedBody: body,
+            })
+          : apiCoreStore.tasksApi?.restartFailed({ tid: this.executionId, RestartFailedBody: body })
+      );
+      this.loadMinions();
     } finally {
       runInAction(() => {
         this.isRestartFailedLoading = false;
-        this.finishLoading();
+      });
+    }
+  };
+
+  @action
+  resolveDependencies = async (keepParent: boolean) => {
+    if (!this.canResolveDependencies) return;
+    const dependency = this.migratedDependency;
+    if (keepParent && !dependency) throw new Error("Missing migrated dependency");
+    // Сервер снимает блокировку только при явной паре, даже если она совпадает с перенесённой.
+    const body =
+      keepParent && dependency
+        ? { parent_id: dependency.parentId, condition: dependency.condition }
+        : { parent_id: null, condition: null };
+    this.isResolveDependenciesLoading = true;
+    try {
+      await this.applyMutation(
+        apiCoreStore.policiesApi?.policyUpdate({
+          pid: this.executionId,
+          PolicySafeUpdateSchema: body,
+        })
+      );
+    } catch (error) {
+      // Родитель мог исчезнуть или попасть в потомки, пока карточка была открыта.
+      if (error instanceof ResponseError && error.response.status === 422) this.reload();
+      throw error;
+    } finally {
+      runInAction(() => {
+        this.isResolveDependenciesLoading = false;
       });
     }
   };
@@ -392,63 +477,56 @@ export class TaskStore {
 
   @action
   updateTasks = (tasks: ExecutionModel[]) => {
-    if (!tasks?.length) {
-      return;
-    }
-
-    const taskId = this.task?.id;
-    const relevant = taskId ? tasks.filter((task) => task.id === taskId) : tasks;
-    if (!relevant.length) {
-      return;
-    }
-
-    let bestIndex = 0;
-    for (let index = 1; index < relevant.length; index++) {
-      const bestModified = new Date(relevant[bestIndex].modified).getTime();
-      const taskModified = new Date(relevant[index].modified).getTime();
-      if (taskModified >= bestModified) {
-        bestIndex = index;
+    if (this.taskLoad.error?.status === 404) return;
+    for (const task of tasks) {
+      if (task.id !== this.executionId) continue;
+      if (this.taskLoad.isLoading) {
+        this.pendingExecution = this.pendingExecution
+          ? latestExecution(this.pendingExecution, task)
+          : task;
+        if (!this.task) continue;
       }
+      this.task = this.task ? latestExecution(this.task, task) : task;
     }
-    const nextTask = relevant[bestIndex];
-
-    const currentModified = this.task ? new Date(this.task.modified).getTime() : Number.NaN;
-    const nextModified = new Date(nextTask.modified).getTime();
-
-    if (this.task && !Number.isNaN(currentModified) && nextModified < currentModified) {
-      return;
-    }
-
-    this.task = nextTask;
   };
 
   @action
   updateMinions = (minions: ExecutionMinionRow[]) => {
-    const sortedMinions = minions.sort(
-      (a, b) => new Date(a.modified).getTime() - new Date(b.modified).getTime()
-    );
-    const hasNewMinion = sortedMinions.some((minion) => {
-      const minionIdentity = minion.minion_inner_id ?? minion.id ?? minion.minion_id;
-      if (!minionIdentity) {
-        return false;
+    if (!minions.length || this.taskLoad.error?.status === 404) return;
+    const rows = new Map(this.minions.map((row) => [row.id, row]));
+    let refresh = false;
+    let rowsChanged = false;
+    for (const minion of minions) {
+      const visible = rows.get(minion.id);
+      const pending = this.pendingMinions.get(minion.id);
+      const current = visible ?? pending;
+      const latest = current ? latestExecution(current, minion) : minion;
+      if (latest === current) continue;
+      this.taskJobReturnsStore.syncDrawerMinionFromTaskMinion(latest);
+      if (!visible) {
+        this.pendingMinions.set(minion.id, latest);
+        refresh = true;
+        continue;
       }
-      return !this.minions.some((item) => {
-        const itemIdentity = item.minion_inner_id ?? item.id ?? item.minion_id;
-        return itemIdentity === minionIdentity;
-      });
-    });
-    sortedMinions.map((minion) => this.updateMinion(minion));
-    if (hasNewMinion && this.task?.id) {
-      this.loadMinions(this.task.id);
+      const excluded = this.minionCategoryFilter && latest.status !== this.minionCategoryFilter;
+      if (excluded || this.taskMinionsLoad.isLoading) {
+        // Сохраняем только поля событий, чтобы не перекрыть свежие данные списка старой строкой.
+        this.pendingMinions.set(minion.id, pending ? latestExecution(pending, minion) : minion);
+      }
+      if (visible.modified === latest.modified && comparer.shallow(visible, latest)) continue;
+      rowsChanged = true;
+      if (excluded) {
+        rows.delete(latest.id);
+        this.totalMinions = Math.max(0, this.totalMinions - 1);
+        refresh = true;
+      } else {
+        rows.set(latest.id, latest);
+      }
     }
-  };
-
-  @action
-  updateMinion = (minion: ExecutionMinionRow) => {
-    this.minions = this.minions.map((item) =>
-      item.minion_inner_id === minion.minion_inner_id ? minion : item
-    );
-    this.taskJobReturnsStore.syncDrawerMinionFromTaskMinion(minion);
+    if (rowsChanged) this.minions = Array.from(rows.values());
+    if (!refresh || !this.task || this.taskLoad.isLoading) return;
+    if (this.taskMinionsLoad.isLoading) this.minionRefreshQueued = true;
+    else this.loadMinions();
   };
 
   resetTaskJobReturns = () => this.taskJobReturnsStore.reset();
@@ -466,13 +544,13 @@ export class TaskStore {
     this.taskJobReturnsStore.applyDrawerMinionFromTableRow(row, openedMongoId);
   };
 
-  loadTaskJobReturns = async (taskId: string, taskMinionMongoId: string) => {
+  loadTaskJobReturns = async (taskMinionMongoId: string) => {
     const minion = this.taskJobReturnsDrawerMinion;
     if (!minion?.id || minion.id !== taskMinionMongoId) {
       this.setTaskJobReturnsLoadError("missing-context");
       return;
     }
-    return await this.taskJobReturnsStore.load(taskId, taskMinionMongoId, minion);
+    return await this.taskJobReturnsStore.load(this.executionId, taskMinionMongoId, minion);
   };
 
   mergeTaskJobReturnsFromSocket = (jobReturns: JobReturnModel[]) => {

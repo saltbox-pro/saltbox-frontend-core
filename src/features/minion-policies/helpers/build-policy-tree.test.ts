@@ -1,14 +1,15 @@
-import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
+import type {
+  PolicyCondition,
+  PolicyMinionForPolicySchema,
+} from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTree } from "./build-policy-tree";
 import { getPolicyMinionId } from "./get-policy-minion-id";
 
 function makePolicy(
   policyId: string,
-  requirements: Array<{
-    task_id: string;
-    result_type?: "any" | "only_success" | "only_failed";
-  }> = []
+  parentId: string | null = null,
+  condition: PolicyCondition | null = null
 ): PolicyMinionForPolicySchema {
   return {
     id: `tm-${policyId}`,
@@ -19,7 +20,9 @@ function makePolicy(
     task: {
       id: policyId,
       description: "",
-      requirements,
+      created: "2026-01-01T00:00:00Z",
+      parent_id: parentId,
+      condition,
     },
     task_template: {
       id: `tpl-${policyId}`,
@@ -30,10 +33,10 @@ function makePolicy(
 }
 
 describe("buildPolicyTree", () => {
-  it("builds a tree by the first in-collection requirement", () => {
+  it("builds a tree by parent_id", () => {
     const policies = [
       makePolicy("root"),
-      makePolicy("child", [{ task_id: "root", result_type: "only_success" }]),
+      makePolicy("child", "root", "only_success"),
       makePolicy("other-root"),
     ];
 
@@ -42,32 +45,41 @@ describe("buildPolicyTree", () => {
     expect(tree.map((node) => getPolicyMinionId(node.policy))).toEqual(["root", "other-root"]);
     expect(tree[0].children).toHaveLength(1);
     expect(getPolicyMinionId(tree[0].children[0].policy)).toBe("child");
-    expect(tree[0].children[0].condition).toBe("only_success");
+    expect(tree[0].children[0].policy.task.condition).toBe("only_success");
   });
 
-  it("uses only the first in-collection requirement when several are present", () => {
-    const policies = [
-      makePolicy("a"),
-      makePolicy("b"),
-      makePolicy("child", [
-        { task_id: "a", result_type: "any" },
-        { task_id: "b", result_type: "only_failed" },
-      ]),
-    ];
+  it("preserves API positions and keeps a missing parent's child visible", () => {
+    const tree = buildPolicyTree([
+      makePolicy("child", "later", "any"),
+      makePolicy("orphan", "missing", "only_success"),
+      makePolicy("later"),
+    ]);
+    expect(tree).toMatchObject([
+      {
+        position: 2,
+        policy: { obj_id: "orphan", task: { parent_id: "missing", condition: "only_success" } },
+      },
+      {
+        position: 3,
+        policy: { task: { condition: null } },
+        children: [{ position: 1, policy: { task: { condition: "any" } } }],
+      },
+    ]);
+  });
 
-    const tree = buildPolicyTree(policies);
+  it("keeps the API order of siblings with equal weights", () => {
+    const first = makePolicy("z", "root", "any");
+    const second = makePolicy("a", "root", "only_success");
+    first.task.weight = 100;
+    second.task.weight = 100;
 
-    expect(tree.map((node) => getPolicyMinionId(node.policy))).toEqual(["a", "b"]);
-    expect(tree[0].children.map((node) => getPolicyMinionId(node.policy))).toEqual(["child"]);
-    expect(tree[0].children[0].condition).toBe("any");
-    expect(tree[1].children).toEqual([]);
+    const [root] = buildPolicyTree([makePolicy("root"), first, second]);
+
+    expect(root.children.map(({ policy }) => policy.task.id)).toEqual(["z", "a"]);
   });
 
   it("breaks cycles so every policy stays visible as a root or descendant", () => {
-    const policies = [
-      makePolicy("a", [{ task_id: "b", result_type: "any" }]),
-      makePolicy("b", [{ task_id: "a", result_type: "any" }]),
-    ];
+    const policies = [makePolicy("a", "b", "any"), makePolicy("b", "a", "any")];
 
     const tree = buildPolicyTree(policies);
     const flatIds = tree.flatMap((node) => [

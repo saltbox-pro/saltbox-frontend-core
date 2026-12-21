@@ -1,15 +1,15 @@
-import { CheckCircleOutlined, CloseCircleOutlined, MinusCircleOutlined } from "@ant-design/icons";
-import { PolicyRequirementResultType } from "@saltbox/saltbox-core-api-client";
+import { CheckCircleOutlined, MinusCircleOutlined, WarningOutlined } from "@ant-design/icons";
+import { instanceOfPolicyCondition, PolicyCondition } from "@saltbox/saltbox-core-api-client";
 import { Tag } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { POLICY_CONDITION_LABEL_KEY } from "../helpers/policy-condition-label";
+import { getPolicyConditionLabelKey } from "saltbox-core/shared/execution";
 
 import styles from "./minion-policies-tab.module.css";
 
 type PolicyConditionTagProps = {
-  condition: PolicyRequirementResultType | null;
+  condition: PolicyCondition | null;
 };
 
 type ConditionTagView = {
@@ -17,19 +17,10 @@ type ConditionTagView = {
   icon: ReactNode;
 };
 
-const CONDITION_TAG_VIEW: Record<PolicyRequirementResultType, ConditionTagView> = {
-  [PolicyRequirementResultType.Any]: {
-    color: "default",
-    icon: <MinusCircleOutlined />,
-  },
-  [PolicyRequirementResultType.OnlySuccess]: {
-    color: "success",
-    icon: <CheckCircleOutlined />,
-  },
-  [PolicyRequirementResultType.OnlyFailed]: {
-    color: "error",
-    icon: <CloseCircleOutlined />,
-  },
+const CONDITION_TAG_VIEW: Record<PolicyCondition | "unknown", ConditionTagView> = {
+  [PolicyCondition.Any]: { color: "default", icon: <MinusCircleOutlined /> },
+  [PolicyCondition.OnlySuccess]: { color: "success", icon: <CheckCircleOutlined /> },
+  unknown: { color: "warning", icon: <WarningOutlined /> },
 };
 
 export function PolicyConditionTag({ condition }: PolicyConditionTagProps) {
@@ -39,8 +30,11 @@ export function PolicyConditionTag({ condition }: PolicyConditionTagProps) {
     return null;
   }
 
-  const view = CONDITION_TAG_VIEW[condition];
-  const label = t(POLICY_CONDITION_LABEL_KEY[condition]);
+  const known = instanceOfPolicyCondition(condition);
+  const view = CONDITION_TAG_VIEW[known ? condition : "unknown"];
+  const label = t(
+    (known && getPolicyConditionLabelKey(condition)) || "minions.policies.condition-unknown"
+  );
 
   return (
     <Tag

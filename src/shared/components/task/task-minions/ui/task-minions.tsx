@@ -48,14 +48,13 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
     return taskStore.minions?.find((m) => m.id === taskDrawer.openedId) ?? null;
   }, [taskDrawer.openedId, taskStore.minions]);
 
-  const slug = taskStore.task?.target_collection?.slug ?? null;
-  const collectionSlug = taskStore.task?.target_collection?.slug ?? "";
+  const collectionSlug = taskStore.task?.target_collection?.slug;
   const taskId = taskStore.task?.id;
 
-  const handleRestartFailedMinionClick = useRestartFailedMinionHandler(
-    taskStore.handleRestartFailedMinion,
-    t
-  );
+  const restartMinion = taskStore.canRestartFailed
+    ? taskStore.handleRestartFailedMinion
+    : undefined;
+  const handleRestartFailedMinionClick = useRestartFailedMinionHandler(restartMinion, t);
 
   const handleExportToCsv = useCallback(async () => {
     if (!taskId) {
@@ -92,7 +91,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
             {
               icon: <ExportOutlined />,
               getHref: (_, row) =>
-                buildMinionDetailsPagePath(collectionSlug, row.minion_inner_id ?? ""),
+                buildMinionDetailsPagePath(collectionSlug ?? "", row.minion_inner_id ?? ""),
               title: t("minions.open-minion-details-page"),
               visible: (_, row) => !!(collectionSlug && row.minion_inner_id),
             },
@@ -101,7 +100,8 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
               title: t("task.restart-failed-minion"),
               visible: (_, row) =>
                 row.status === ExecutionMinionStatus.Failed &&
-                !!taskStore.handleRestartFailedMinion,
+                !!row.minion_inner_id &&
+                !!restartMinion,
               onClick: async (_, row) => {
                 await handleRestartFailedMinionClick(row.minion_inner_id, row.minion_id);
               },
@@ -146,13 +146,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
         meta: { width: "17%", minWidth: 240 },
       }),
     ],
-    [
-      collectionSlug,
-      handleRestartFailedMinionClick,
-      t,
-      tCommon,
-      taskStore.handleRestartFailedMinion,
-    ]
+    [collectionSlug, handleRestartFailedMinionClick, t, tCommon, restartMinion]
   );
 
   return (
@@ -180,7 +174,7 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
           data={taskStore.minions}
           total={taskStore.totalMinions}
           isLoading={taskStore.isMinionsLoading}
-          onRefresh={taskId ? () => taskStore.loadMinions(taskId) : undefined}
+          onRefresh={taskId ? () => taskStore.loadMinions() : undefined}
           loader={taskStore.taskMinionsLoad}
           pagination={taskStore.minionsPagination}
           sorting={taskStore.minionsSorting}
@@ -198,13 +192,13 @@ export const TaskMinions = observer(function TaskMinions({ taskStore }: TaskMini
 
       <MinionTaskResultsDrawer
         taskStore={taskStore}
-        taskId={taskStore.task?.id}
+        taskId={taskId}
         isOpened={taskDrawer.isOpened}
         openedId={taskDrawer.openedId}
         selectedMinion={selectedMinion}
-        slug={slug}
+        slug={collectionSlug}
         onClose={taskDrawer.close}
-        onRestartFailedMinion={taskStore.handleRestartFailedMinion}
+        onRestartFailedMinion={restartMinion}
       />
     </>
   );

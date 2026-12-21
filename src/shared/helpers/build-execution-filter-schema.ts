@@ -7,7 +7,11 @@ import {
   getEntitySourceTypeSelectOptions,
   TASK_SOURCE_TYPE_FILTER_VALUES,
 } from "saltbox-core/shared/entity-source";
-import { ExecutionKind, ExecutionStatus } from "saltbox-core/shared/execution";
+import {
+  ExecutionKind,
+  ExecutionStatus,
+  getExecutionStatusLabelKey,
+} from "saltbox-core/shared/execution";
 
 export type ExecutionFilterSchemaOptions = {
   includeTargetCollection?: boolean;
@@ -30,19 +34,14 @@ const REUSED_FILTER_FIELD_LABELS: Record<string, { key: string; ns?: "common" }>
 };
 
 export const getExecutionStatusSelectOptions = (t: TFunction, executionKind?: ExecutionKind) => {
-  const options: Array<{ label: string; value: ExecutionStatus }> = [
-    { label: t("task.created"), value: ExecutionStatus.Created },
-    { label: t("task.running"), value: ExecutionStatus.Running },
-    { label: t("task.stopping"), value: ExecutionStatus.Stopping },
-    { label: t("task.stopped"), value: ExecutionStatus.Stopped },
-    { label: t("task.finished"), value: ExecutionStatus.Finished },
+  const statuses = [
+    ExecutionStatus.Created,
+    ExecutionStatus.Running,
+    ExecutionStatus.Stopping,
+    ExecutionStatus.Stopped,
+    executionKind === ExecutionKind.Policy ? ExecutionStatus.WaitMinions : ExecutionStatus.Finished,
   ];
-
-  if (executionKind === ExecutionKind.Policy) {
-    options.push({ label: t("task.wait-minions"), value: ExecutionStatus.WaitMinions });
-  }
-
-  return options;
+  return statuses.map((value) => ({ label: t(getExecutionStatusLabelKey(value)), value }));
 };
 
 function getExecutionFilterFieldLabel(name: string, fallback: string, t: TFunction): string {

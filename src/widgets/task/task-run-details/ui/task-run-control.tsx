@@ -1,59 +1,45 @@
 import { CaretRightOutlined, IssuesCloseOutlined, StopOutlined } from "@ant-design/icons";
-import { runMutation } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex } from "antd";
+import { observer } from "mobx-react-lite";
 import { useTranslation } from "react-i18next";
 
-import { type TaskRunControlInput, useTaskPermissions } from "../hooks/useTaskPermissions";
+import type { TaskStore } from "saltbox-core/store";
 
-export interface TaskRunControlProps extends TaskRunControlInput {
-  isPolicy: boolean;
-  onRunTask: () => Promise<void>;
-  onStopTask: () => Promise<void>;
-  onRestartFailed: () => Promise<void>;
-  isRunTaskLoading: boolean;
-  isStopTaskLoading: boolean;
-  isRestartFailedLoading: boolean;
+import { runExecutionAction } from "../helpers/run-execution-action";
+
+interface TaskRunControlProps {
+  taskStore: TaskStore;
 }
 
-export function TaskRunControl({
-  isPolicy,
-  taskStatus,
-  failedCount,
-  pendingCount,
-  onRunTask,
-  onStopTask,
-  onRestartFailed,
-  isRunTaskLoading,
-  isStopTaskLoading,
-  isRestartFailedLoading,
-}: TaskRunControlProps) {
+export const TaskRunControl = observer(function TaskRunControl({ taskStore }: TaskRunControlProps) {
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
-  const errorContext = isPolicy ? "policy" : undefined;
+  const errorContext = taskStore.isPolicy ? "policy" : undefined;
+  const uncertainMessage = t("task.action-uncertain");
 
   const handleRunClick = () => {
-    runMutation({
-      run: onRunTask,
-      errorMessage: t("task.run-error", { context: errorContext }),
-    });
+    runExecutionAction(
+      taskStore.handleRunTask,
+      t("task.run-error", { context: errorContext }),
+      uncertainMessage
+    );
   };
 
   const handleStopClick = () => {
-    runMutation({
-      run: onStopTask,
-      errorMessage: t("task.stop-error", { context: errorContext }),
-    });
+    runExecutionAction(
+      taskStore.handleStopTask,
+      t("task.stop-error", { context: errorContext }),
+      uncertainMessage
+    );
   };
 
   const handleRestartFailedClick = () => {
-    runMutation({ run: onRestartFailed, errorMessage: t("task.restart-failed-error") });
+    runExecutionAction(
+      taskStore.handleRestartFailed,
+      t("task.restart-failed-error"),
+      uncertainMessage
+    );
   };
-
-  const { canRun, canStop, canRestartFailed } = useTaskPermissions({
-    taskStatus,
-    failedCount,
-    pendingCount,
-  });
 
   return (
     <Flex gap={7}>
@@ -62,8 +48,8 @@ export function TaskRunControl({
         color="primary"
         variant="solid"
         icon={<CaretRightOutlined />}
-        disabled={!canRun}
-        loading={isRunTaskLoading}
+        disabled={!taskStore.canRun}
+        loading={taskStore.isRunTaskLoading}
         title={t("task.run")}
       />
 
@@ -72,8 +58,8 @@ export function TaskRunControl({
         color="danger"
         variant="solid"
         icon={<StopOutlined />}
-        disabled={!canStop}
-        loading={isStopTaskLoading}
+        disabled={!taskStore.canStop}
+        loading={taskStore.isStopTaskLoading}
         title={tCommon("actions.stop")}
       />
 
@@ -82,10 +68,10 @@ export function TaskRunControl({
         color="orange"
         variant="solid"
         icon={<IssuesCloseOutlined />}
-        disabled={!canRestartFailed}
-        loading={isRestartFailedLoading}
+        disabled={!taskStore.canRestartFailed}
+        loading={taskStore.isRestartFailedLoading}
         title={t("task.restart-failed")}
       />
     </Flex>
   );
-}
+});

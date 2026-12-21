@@ -63,11 +63,15 @@ export const MinionDetailsTabsView = observer(function MinionDetailsTabsView({
 
   const isNeverActive = isMinionNeverActive(minion);
 
-  useOnMinionDataRefreshed(minion?.minion_id, () => {
-    if (tabKey === "policies" && minion?.id) {
-      policiesStore.reloadIfLoaded(minion.id);
-    }
-  });
+  useOnMinionDataRefreshed(
+    minion?.minion_id,
+    () => {
+      if (tabKey === "policies" && minion?.id) {
+        policiesStore.reloadIfLoaded(minion.id);
+      }
+    },
+    { minionInnerId: minion?.id, saltMaster: minion?.master }
+  );
 
   const handleTabChange = useCallback(
     (key: string) => {

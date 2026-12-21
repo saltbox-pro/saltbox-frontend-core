@@ -1,11 +1,10 @@
 import { InfoCircleOutlined } from "@ant-design/icons";
-import { Modal, getLocalizedText } from "@saltbox/saltbox-frontend-common";
+import { Modal, getLocalizedText, isMongoQueryEmpty } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ExecutionKind } from "saltbox-core/shared/execution";
 import type { TaskStore } from "saltbox-core/store";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
@@ -21,7 +20,7 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
   const { t, i18n } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { task } = taskStore;
+  const { task, kind, isPolicy } = taskStore;
 
   const openModal = useCallback(() => setIsModalOpen(true), []);
   const closeModal = useCallback(() => setIsModalOpen(false), []);
@@ -32,6 +31,7 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
     }
 
     const parameters = {};
+    const query = !isPolicy && "target_query" in task ? task.target_query : undefined;
 
     if (task?.kwarg) {
       parameters["kwarg"] = task.kwarg;
@@ -51,7 +51,7 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
       },
       parameters,
       system: {
-        executionKind: taskStore.isPolicy ? ExecutionKind.Policy : ExecutionKind.Task,
+        executionKind: kind,
         batchSize: task?.batch_size,
         maxParallelJobs: task?.max_jobs_count_at_same_time,
         maxRetries: task?.max_retries,
@@ -61,14 +61,12 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
       },
       target: {
         collection: task.target_collection?.title ?? task.target_collection?.slug,
-        minionIds: taskStore.minions?.map((minion) => minion.minion_id),
-        isQueryBased: Boolean(task?.target_query && Object.keys(task.target_query).length > 0),
+        isQueryBased: !isMongoQueryEmpty(query),
+        userQuery: query,
       },
       pillars: task?.pillars,
     };
-  }, [task, taskStore.minions, i18n.language]);
-
-  const isPolicy = taskStore.isPolicy;
+  }, [task, kind, isPolicy, i18n.language]);
 
   return (
     <>
@@ -85,7 +83,12 @@ export const TaskDetailsModal = observer(function TaskDetailsModal({
         style={{ top: 50 }}
       >
         <Flex className={styles.taskDetailsModal} vertical>
-          {detailsData && <TaskDetails data={detailsData} showTargetMinions={false} />}
+          {detailsData && (
+            <TaskDetails
+              data={detailsData}
+              showTargetMinions={isPolicy || detailsData.target.isQueryBased}
+            />
+          )}
         </Flex>
       </Modal>
     </>

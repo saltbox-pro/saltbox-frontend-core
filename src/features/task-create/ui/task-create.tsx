@@ -1,8 +1,13 @@
-import { type FC, useCallback } from "react";
+import { Modal } from "@saltbox/saltbox-frontend-common";
+import cloneDeep from "lodash-es/cloneDeep";
+import isEqual from "lodash-es/isEqual";
+import { type FC, useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { TemplatePickerModal, type PickedTemplate } from "saltbox-core/features/template-picker";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 
+import { getTaskTargeting } from "../helpers/get-task-target-mode";
 import { getTemplateCacheKey } from "../helpers/get-template-cache-key";
 import { useTaskCreateFlow } from "../hooks/use-task-create-flow";
 import type { TaskCreationContext } from "../type/types";
@@ -17,6 +22,9 @@ export type TaskCreateProps = {
 };
 
 export const TaskCreate: FC<TaskCreateProps> = ({ isOpen, context, onClose, onTaskCreated }) => {
+  const { t } = useTranslation();
+  const targeting = getTaskTargeting(context);
+  const [initialScope] = useState(() => cloneDeep(targeting));
   const {
     isPickerMounted,
     isPickerModalOpen,
@@ -50,6 +58,14 @@ export const TaskCreate: FC<TaskCreateProps> = ({ isOpen, context, onClose, onTa
     },
     [handleSelectTemplate]
   );
+
+  if (!targeting || !isEqual(initialScope, targeting)) {
+    return (
+      <Modal open={isOpen} onCancel={onClose} footer={null}>
+        {t("task-create.invalid-target")}
+      </Modal>
+    );
+  }
 
   return (
     <>

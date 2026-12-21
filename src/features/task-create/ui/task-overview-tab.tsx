@@ -20,7 +20,6 @@ import { TaskCreateFooter } from "./task-create-footer";
 import { TaskTargetMasters } from "./task-target-masters";
 
 export type TaskOverviewTabProps = {
-  type: ExecutionKind;
   isLoading?: boolean;
   overviewData: TaskOverviewData;
   pluginButtons?: ReactNode;
@@ -29,7 +28,6 @@ export type TaskOverviewTabProps = {
 };
 
 export const TaskOverviewTab = observer(function TaskOverviewTab({
-  type,
   isLoading = false,
   overviewData,
   pluginButtons = [],
@@ -59,7 +57,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
 
   const targeting = useTaskTargetingMasters(targetingMastersBody, context.executionKind);
   const { neverActiveMinions } = targeting.summary;
-  const isPolicy = type === ExecutionKind.Policy;
+  const isPolicy = context.executionKind === ExecutionKind.Policy;
 
   const detailsData = useMemo<TaskDetailsData>(
     () => ({
@@ -73,7 +71,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         template?.ui_schema
       ),
       system: {
-        executionKind: context.executionKind!,
+        executionKind: context.executionKind,
         batchSize: configuration.batch_size,
         maxParallelJobs: configuration.max_jobs_count_at_same_time,
         maxRetries: configuration.max_retries,
@@ -82,8 +80,8 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         ttlTask: configuration.ttl_task,
       },
       target: {
-        collection: context.collection?.title ?? context.collection?.slug,
-        minionIds: context.minionList?.map((minion) => minion.minion_id),
+        collection: context.collection?.title ?? context.slug,
+        minions: context.minionList,
         isQueryBased: !isMongoQueryEmpty(context.query),
         userQuery: context.query,
         userQueryFilterSchema: context.queryFilterSchema,
@@ -108,11 +106,18 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
       </Flex>
 
       <TaskCreateFooter>
-        <Button onClick={onBack}>{t("task-create.back-to-config")}</Button>
+        <Button disabled={isLoading} onClick={onBack}>
+          {t("task-create.back-to-config")}
+        </Button>
 
-        {pluginButtons}
+        {!isLoading && pluginButtons}
 
-        <Button type="primary" onClick={onConfirm} loading={isLoading}>
+        <Button
+          type="primary"
+          onClick={onConfirm}
+          disabled={!targeting.isLoaded}
+          loading={isLoading}
+        >
           {t(isPolicy ? "policy-create.create-button" : "task-create.create-button")}
         </Button>
       </TaskCreateFooter>

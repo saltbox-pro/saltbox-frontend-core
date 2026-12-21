@@ -1,10 +1,12 @@
 import {
   createLoader,
   isMongoQueryEmpty,
+  parseApiDatetime,
   toBackendSorting,
 } from "@saltbox/saltbox-frontend-common";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { action, makeObservable, observable } from "mobx";
+import orderBy from "lodash-es/orderBy";
+import { action, comparer, makeObservable, observable } from "mobx";
 
 import {
   ExecutionKind,
@@ -13,16 +15,23 @@ import {
 } from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
+type ExecutionUpdate = Pick<ExecutionListItem, "id" | "modified"> & Partial<ExecutionListItem>;
+
+function getCreatedTime({ created }: ExecutionUpdate) {
+  return created ? parseApiDatetime(created).valueOf() : NaN;
+}
+
 export class TasksStore {
   @observable.ref tasks: ExecutionListItem[] = [];
   @observable mongoDBQuery: object | undefined;
   @observable total = 0;
   @observable pagination: PaginationState = { pageIndex: 0, pageSize: 50 };
   @observable sorting: SortingState = [{ id: "created", desc: true }];
-  private readonly pendingUpdates = new Map<string, ExecutionListItem>();
+  private readonly pendingUpdates = new Map<string, ExecutionUpdate>();
 
-  readonly tasksLoad = createLoader({
+  readonly tasksLoad = createLoader<[], { total?: number; data?: ExecutionListItem[] }>({
     run: () => {
+      const previous = this.tasks;
       this.pendingUpdates.clear();
       const body = {
         query: {
@@ -34,14 +43,20 @@ export class TasksStore {
         sort: toBackendSorting(this.sorting),
       };
 
-      if (this.executionKind === ExecutionKind.Policy) {
-        return apiCoreStore.policiesApi?.policiesList({
-          TaskListBody: body,
-        });
-      }
-
-      return apiCoreStore.tasksApi?.tasksList({
-        TaskListBody: body,
+      const request =
+        this.executionKind === ExecutionKind.Policy
+          ? apiCoreStore.policiesApi?.policiesList({ TaskListBody: body })
+          : apiCoreStore.tasksApi?.tasksList({ TaskListBody: body });
+      return request?.then(({ total, data }) => {
+        // Видимая строка уже могла получить часть полей по WebSocket за время запроса.
+        const before = new Map(previous.map((row) => [row.id, row]));
+        return {
+          total,
+          data: data?.map((row) => {
+            const current = before.get(row.id);
+            return current ? latestExecution(current, row) : row;
+          }),
+        };
       });
     },
     onSuccess: (tasks) => {
@@ -74,27 +89,37 @@ export class TasksStore {
     this.loadTasks();
   };
 
-  @action updateTasks = (updates: ExecutionListItem[]) => {
-    for (const task of updates) {
+  @action updateTasks = <T extends ExecutionUpdate>(updates: T[]) => {
+    // Событие без slug можно применить по известному ID, но нельзя вставить как новую строку.
+    const matching = this.collectionSlug
+      ? updates.filter(
+          ({ target_collection }) =>
+            !target_collection?.slug || target_collection.slug === this.collectionSlug
+        )
+      : updates;
+    for (const task of matching) {
       const current = this.pendingUpdates.get(task.id);
       this.pendingUpdates.set(task.id, current ? latestExecution(current, task) : task);
     }
-    this.applyUpdates();
+    if (matching.length) this.applyUpdates();
+    return matching;
   };
 
   private applyUpdates() {
     const remaining = this.pendingUpdates;
     if (!remaining.size) return;
     const loading = this.tasksLoad.isLoading;
-    let changed = false;
-    let rows = this.tasks.map((task) => {
+    let rows = this.tasks;
+    this.tasks.forEach((task, index) => {
       const updated = remaining.get(task.id);
-      if (!updated) return task;
+      if (!updated) return;
       // Обновляем видимую строку сразу, а до прихода HTTP-ответа сохраняем событие и для него.
       if (!loading) remaining.delete(task.id);
       const next = latestExecution(task, updated);
-      if (next !== task) changed = true;
-      return next;
+      if (next === task || (next.modified === task.modified && comparer.structural(task, next)))
+        return;
+      if (rows === this.tasks) rows = this.tasks.slice();
+      rows[index] = next;
     });
 
     // У создания и обновления один тег. Не переносим старые записи с других страниц.
@@ -108,21 +133,24 @@ export class TasksStore {
       sort.desc
     ) {
       const last = rows.at(-1);
-      const lastCreated = last && this.total > rows.length ? Date.parse(last.created) : 0;
+      const lastCreated = last && this.total > rows.length ? getCreatedTime(last) : 0;
       const added = Array.from(remaining.values()).filter(
-        (task) => Date.parse(task.created) > lastCreated
+        (task): task is ExecutionListItem =>
+          !!task.target_collection?.slug &&
+          (!this.collectionSlug || task.target_collection.slug === this.collectionSlug) &&
+          getCreatedTime(task) > lastCreated
       );
       if (added.length) {
         this.total += added.length;
-        rows = added
-          .reverse()
-          .concat(rows)
-          .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
-          .slice(0, this.pagination.pageSize);
-        changed = true;
+        const sorted = orderBy<ExecutionListItem>(
+          added.reverse().concat(rows),
+          getCreatedTime,
+          "desc"
+        );
+        rows = sorted.slice(0, this.pagination.pageSize);
       }
     }
     if (!loading) remaining.clear();
-    if (changed) this.tasks = rows;
+    if (rows !== this.tasks) this.tasks = rows;
   }
 }

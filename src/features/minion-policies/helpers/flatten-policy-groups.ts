@@ -1,7 +1,6 @@
 import type {
   MinionPolicyGroupSchema,
   PolicyMinionForPolicySchema,
-  PolicyRequirementResultType,
 } from "@saltbox/saltbox-core-api-client";
 
 import { buildPolicyTree, type PolicyTreeNode } from "./build-policy-tree";
@@ -12,7 +11,7 @@ export type MinionPolicyTableRow = {
   collectionSlug: string;
   collectionTitle: string;
   policy: PolicyMinionForPolicySchema;
-  condition: PolicyRequirementResultType | null;
+  position: number;
   children?: MinionPolicyTableRow[];
 };
 
@@ -32,7 +31,7 @@ function mapTreeNode(
     collectionSlug: collection.slug,
     collectionTitle: collection.title,
     policy: node.policy,
-    condition: node.condition,
+    position: node.position,
     children: children.length > 0 ? children : undefined,
   };
 }

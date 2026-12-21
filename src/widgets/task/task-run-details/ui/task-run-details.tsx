@@ -61,18 +61,7 @@ export const TaskRunDetails = observer(function TaskRunDetails({ taskStore }: Ta
         <Skeleton.Input size="small" />
       )}
 
-      <TaskRunControl
-        isPolicy={taskStore.isPolicy}
-        isRunTaskLoading={taskStore.isRunTaskLoading}
-        isStopTaskLoading={taskStore.isStopTaskLoading}
-        isRestartFailedLoading={taskStore.isRestartFailedLoading}
-        taskStatus={taskStore.task?.status?.type}
-        failedCount={taskStore.task?.minions_count?.failed}
-        pendingCount={taskStore.task?.minions_count?.pending}
-        onRunTask={taskStore.handleRunTask}
-        onStopTask={taskStore.handleStopTask}
-        onRestartFailed={taskStore.handleRestartFailed}
-      />
+      <TaskRunControl taskStore={taskStore} />
       <TaskDetailsModal taskStore={taskStore} />
 
       {!!taskId && (
