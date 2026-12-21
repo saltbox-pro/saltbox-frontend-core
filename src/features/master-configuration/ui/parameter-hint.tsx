@@ -19,6 +19,7 @@ export function ParameterHint({ field, description, warning }: Props) {
     <Popover
       placement="right"
       trigger={["hover", "focus"]}
+      mouseEnterDelay={open ? 0 : undefined}
       open={open}
       onOpenChange={setOpen}
       content={

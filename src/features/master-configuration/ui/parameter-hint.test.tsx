@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ParameterHint } from "./parameter-hint";
@@ -38,3 +38,23 @@ it.each([undefined, "Minions may disconnect"])(
     }
   }
 );
+
+it("stays closed after Escape when the pointer entered an already focused hint", async () => {
+  jest.useFakeTimers();
+  try {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    render(<ParameterHint field="Transport" description="Test description" />);
+    const button = screen.getByRole("button", { name: "help" });
+    await user.tab();
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    jest.useRealTimers();
+  }
+});
