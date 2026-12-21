@@ -1607,8 +1607,6 @@
     "stop-confirm-title": "Stop tasks",
     "stop-confirm-description": "Are you sure you want to stop selected tasks: {{count}}?",
     "skipped-description": "Skipped (action unavailable): {{count}}",
-    "selection-changed": "The items available to stop have changed. Review your selection and confirm again",
-    "none-stoppable": "None of the selected items can be stopped anymore",
     "result": "Done: {{succeeded}}, failed: {{failed}}, skipped: {{skipped}}, missing from response: {{missing}}",
     "failed-tasks": "Failed tasks: {{ids}}",
     "missing-statuses": "Current statuses for IDs missing from the stop response: {{ids}}",
