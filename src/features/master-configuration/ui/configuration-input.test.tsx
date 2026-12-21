@@ -1,5 +1,6 @@
 import type { ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
 import type { Value } from "../helpers/editor";
@@ -29,24 +30,29 @@ function IntervalEditor() {
   return <ConfigurationInput row={interval} value={value} onChange={setValue} />;
 }
 
-it("invalidates the previous draft when a smaller out-of-range value is entered", () => {
+it("invalidates the previous draft when a smaller out-of-range value is entered", async () => {
+  const user = userEvent.setup();
   render(<IntervalEditor />);
   const input = screen.getByLabelText("salt.loop_interval");
-  const enter = (value: string) => fireEvent.input(input, { target: { value } });
+  const enter = async (value: string) => {
+    await user.clear(input);
+    if (value) await user.type(input, value);
+    expect(input).toHaveValue(value);
+  };
 
-  enter("120");
+  await enter("120");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   for (const value of ["125x", "", "1e", "1.00000000000000001", "0.5", "0", "2.5", "2147483648"]) {
-    enter(value);
+    await enter(value);
     expect(screen.getByRole("alert")).toHaveTextContent("invalidInterval");
   }
-  enter("2147483647");
+  await enter("2147483647");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  enter("1");
+  await enter("1");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
-it("keeps an empty Redis field editable until unset is explicitly checked", () => {
+it("keeps an empty Redis field editable until unset is explicitly checked", async () => {
   const expiry: ConfigurationParameter = {
     ...interval,
     section: "bridge",
@@ -58,14 +64,15 @@ it("keeps an empty Redis field editable until unset is explicitly checked", () =
     const [value, setValue] = useState<Value>(75);
     return <ConfigurationInput row={expiry} value={value} onChange={setValue} />;
   }
+  const user = userEvent.setup();
   render(<Editor />);
   const input = screen.getByLabelText("bridge.expire");
   const checkbox = screen.getByRole("checkbox");
-  fireEvent.input(input, { target: { value: "" } });
+  await user.clear(input);
   expect(input).toBeEnabled();
   expect(checkbox).not.toBeChecked();
   expect(input).toHaveAttribute("aria-invalid", "true");
-  fireEvent.click(checkbox);
+  await user.click(checkbox);
   expect(input).toBeDisabled();
   expect(checkbox).toBeChecked();
 });

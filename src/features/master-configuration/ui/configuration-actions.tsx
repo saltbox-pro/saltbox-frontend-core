@@ -57,7 +57,7 @@ export function ConfigurationActions({
   const { t: tCommon } = useTranslation("common");
   const [closingAction, setClosingAction] = useState<Action>();
   const action = dialog?.action ?? closingAction;
-  const closeDialog = () => {
+  const handleCloseDialog = () => {
     setClosingAction(dialog?.action);
     setDialog(undefined);
   };
@@ -87,7 +87,7 @@ export function ConfigurationActions({
       operation_id: crypto.randomUUID(),
       changes,
     });
-    closeDialog();
+    handleCloseDialog();
     const result = next?.result;
     if (
       isSuccessfulOperation(result) ||
@@ -146,13 +146,13 @@ export function ConfigurationActions({
         afterClose={() => setClosingAction(undefined)}
         title={action ? t(restart ? "applyTitle" : "saveTitle") + " · " + masterId : ""}
         onCancel={(event) => {
-          if (!event || !busy) closeDialog();
+          if (!event || !busy) handleCloseDialog();
         }}
         onOk={handleSubmit}
         confirmLoading={busy}
         cancelText={tCommon("actions.cancel")}
         okText={tCommon("actions.confirm")}
-        okButtonProps={{ disabled }}
+        okButtonProps={{ disabled, danger: restart }}
         width={580}
       >
         <Flex vertical gap="small">
@@ -180,6 +180,7 @@ export function ConfigurationActions({
                 <Alert key={warning} type="warning" showIcon message={t("risks." + warning)} />
               ))}
               {restart && <Alert type="warning" showIcon message={t("restartWarning")} />}
+              {restart && <Typography.Text>{t("applyQuestion", { masterId })}</Typography.Text>}
             </>
           )}
         </Flex>

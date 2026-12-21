@@ -1,7 +1,7 @@
 import { MastersApi, type ConfigurationParameter } from "@saltbox/saltbox-core-api-client";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { observable, runInAction } from "mobx";
-import { act, type ReactElement } from "react";
-import { createRoot } from "react-dom/client";
 
 import { draftRows } from "../helpers/editor";
 import { initial } from "../test/configuration-fixtures";
@@ -26,23 +26,6 @@ jest.mock("saltbox-core/store", () => ({
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock("./parameter-group", () => ({
-  ParameterGroup: ({
-    entries,
-    change,
-    draft,
-  }: {
-    entries: ConfigurationParameter[];
-    change: (key: string, value: number) => void;
-    draft?: Record<string, number>;
-  }) =>
-    entries.map(({ name }) => (
-      <button key={name} onClick={() => change("salt." + name, (draft?.["salt." + name] ?? 0) + 1)}>
-        {name}={draft?.["salt." + name]}
-      </button>
-    )),
-}));
-
 const snapshot = {
   ...initial,
   confirmed_at: new Date().toISOString(),
@@ -63,107 +46,103 @@ const snapshot = {
   ],
 };
 
-function action(container: HTMLElement, name: string) {
-  const button = Array.from(container.querySelectorAll("button")).find(
-    (item) => item.textContent === "actions." + name
-  );
-  if (!button) throw new Error("Missing " + name + " button");
-  return button;
-}
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
-async function render(element: ReactElement, check: (container: HTMLElement) => Promise<void>) {
-  const container = document.createElement("div");
-  document.body.appendChild(container);
-  const root = createRoot(container);
-  try {
-    // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
-    await act(async () => root.render(element));
-    await check(container);
-  } finally {
-    act(() => root.unmount());
-    container.remove();
-    jest.restoreAllMocks();
-  }
-}
-
-function renderTab(
-  check: (container: HTMLElement) => Promise<void>,
-  result: typeof initial = snapshot
-) {
+function setupTab(result: typeof initial = snapshot) {
+  const user = userEvent.setup();
   jest
     .spyOn(mockApi, "masterConfigurationEdit")
     .mockResolvedValue({ session_id: "id", _configuration: snapshot });
   jest.spyOn(mockApi, "masterConfigurationRelease").mockResolvedValue(undefined);
   jest.spyOn(mockApi, "masterConfigurationGet").mockResolvedValue(result);
-  return render(<MasterConfigurationTab masterId="lab" active />, check);
+  render(<MasterConfigurationTab masterId="lab" active />);
+  return user;
 }
 
-function edit(check: (container: HTMLElement) => Promise<void>) {
-  return renderTab(async (container) => {
-    await act(async () => action(container, "edit").click());
-    await check(container);
-  });
+async function edit() {
+  const user = setupTab();
+  await user.click(await screen.findByRole("button", { name: /actions\.edit/ }));
+  return user;
 }
 
-async function search(container: HTMLElement, value: string) {
-  const input = container.querySelector<HTMLInputElement>('input[placeholder="search"]');
-  if (!input) throw new Error("Missing search");
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+async function enter(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+  const input = screen.getByRole(label === "search" ? "textbox" : "spinbutton", { name: label });
+  await user.clear(input);
+  await user.type(input, value);
 }
 
-it("offers only parameters in controller settings", () =>
-  renderTab(async (container) => {
-    const modes = Array.from(container.querySelectorAll(".ant-segmented-item-label"));
-    expect(modes.map((mode) => mode.textContent)).toEqual([]);
-  }));
+const interval = "salt.loop_interval";
 
-it("closes the previous user's editor and discards the draft on account change", () =>
-  edit(async (container) => {
-    await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    expect(container).toHaveTextContent("loop_interval=1");
-    await act(async () => {
-      runInAction(() => {
-        mockProfile.sub = "second";
-      });
+it("offers only parameters in controller settings", async () => {
+  setupTab();
+  expect(await screen.findByText("parameters")).toBeVisible();
+  expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+});
+
+it("closes the previous user's editor and discards the draft on account change", async () => {
+  const user = await edit();
+  await enter(user, interval, "1");
+  expect(screen.getByLabelText(interval)).toHaveValue("1");
+  act(() => {
+    runInAction(() => {
+      mockProfile.sub = "second";
     });
-    expect(mockApi.masterConfigurationRelease).toHaveBeenCalledTimes(1);
-    expect(container).not.toHaveTextContent("loop_interval=1");
-    expect(action(container, "edit")).toBeEnabled();
-  }));
+  });
+  expect(await screen.findByRole("button", { name: /actions\.edit/ })).toBeEnabled();
+  expect(mockApi.masterConfigurationRelease).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText(interval)).not.toBeInTheDocument();
+});
 
-it("keeps the edited row when searching by the saved value or a previous draft", () =>
-  edit(async (container) => {
-    await search(container, "60");
-    await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    expect(container).toHaveTextContent("loop_interval=1");
-    await search(container, "1");
-    await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    expect(container).toHaveTextContent("loop_interval=2");
-    await act(async () => action(container, "cancel").click());
-    await act(async () => action(container, "edit").click());
-    expect(container).not.toHaveTextContent("loop_interval");
-    await search(container, "999");
-    expect(container).not.toHaveTextContent("loop_interval");
-  }));
+it("keeps the edited row when searching by the saved value or a previous draft", async () => {
+  const user = await edit();
+  await enter(user, "search", "60");
+  await enter(user, interval, "1");
+  expect(screen.getByLabelText(interval)).toHaveValue("1");
+  await enter(user, "search", "1");
+  await enter(user, interval, "2");
+  expect(screen.getByLabelText(interval)).toHaveValue("2");
+  await user.click(screen.getByRole("button", { name: "actions.cancel" }));
+  await user.click(screen.getByRole("button", { name: /actions\.edit/ }));
+  expect(screen.queryByLabelText(interval)).not.toBeInTheDocument();
+  await enter(user, "search", "999");
+  expect(screen.queryByLabelText(interval)).not.toBeInTheDocument();
+});
 
-it("refreshes after a read failure without losing the draft", () =>
-  edit(async (container) => {
-    await act(async () => container.querySelector<HTMLButtonElement>(".scroll button")?.click());
-    jest
-      .spyOn(mockApi, "masterConfigurationRefresh")
-      .mockResolvedValueOnce({ ...snapshot, error: "unavailable" })
-      .mockResolvedValue(snapshot);
-    const refresh = container.querySelector<HTMLButtonElement>('[aria-label="actions.refresh"]');
-    if (!refresh) throw new Error("Missing refresh button");
-    await act(async () => refresh.click());
-    expect(container).toHaveTextContent("unavailable");
-    await act(async () => refresh.click());
-    expect(container).not.toHaveTextContent("unavailable");
-    expect(container).toHaveTextContent("loop_interval=1");
-  }));
+it("refreshes after a read failure without losing the draft", async () => {
+  const user = await edit();
+  await enter(user, interval, "1");
+  jest
+    .spyOn(mockApi, "masterConfigurationRefresh")
+    .mockResolvedValueOnce({ ...snapshot, error: "unavailable" })
+    .mockResolvedValue(snapshot);
+  const refresh = screen.getByRole("button", { name: "actions.refresh" });
+  await user.click(refresh);
+  expect(await screen.findByText("unavailable")).toBeVisible();
+  await user.click(refresh);
+  expect(screen.queryByText("unavailable")).not.toBeInTheDocument();
+  expect(screen.getByLabelText(interval)).toHaveValue("1");
+});
+
+it("sends a single update on double confirmation of pending changes", async () => {
+  const getStyle = window.getComputedStyle.bind(window);
+  jest.spyOn(window, "getComputedStyle").mockImplementation((element) => getStyle(element));
+  const update = jest.spyOn(mockApi, "masterConfigurationUpdate").mockResolvedValue(snapshot);
+  const user = setupTab({
+    ...snapshot,
+    parameters: [{ ...snapshot.parameters[0], pending: true, values: { saved: 60, running: 30 } }],
+  });
+  await user.click(await screen.findByRole("button", { name: "actions.apply" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(update).not.toHaveBeenCalled();
+  await user.dblClick(dialog.getByRole("button", { name: "actions.confirm" }));
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(update).toHaveBeenCalledWith({
+    master_id: "lab",
+    ConfigurationUpdate: expect.objectContaining({ action: "apply", changes: [] }),
+  });
+});
 
 it("finds removed overrides without matching newly added options", async () => {
   const draft = { "salt.existing_option": null, "salt.new_option": '"example"' };
@@ -174,20 +153,19 @@ it("finds removed overrides without matching newly added options", async () => {
     values: { saved: "true" },
   };
   const data = { ...snapshot, parameters: [existing] };
-  await render(
+  const user = userEvent.setup();
+  render(
     <ConfigurationValues
       data={data}
       rows={draftRows(data.parameters, draft)}
       draft={draft}
       change={jest.fn()}
-    />,
-    async (container) => {
-      expect(container).toHaveTextContent("new_option");
-      await search(container, "removed");
-      expect(container).toHaveTextContent("existing_option");
-      expect(container).not.toHaveTextContent("new_option");
-      await search(container, "example");
-      expect(container).toHaveTextContent("new_option");
-    }
+    />
   );
+  expect(screen.getByText("new_option")).toBeVisible();
+  await enter(user, "search", "removed");
+  expect(screen.getByText("existing_option")).toBeVisible();
+  expect(screen.queryByText("new_option")).not.toBeInTheDocument();
+  await enter(user, "search", "example");
+  expect(screen.getByText("new_option")).toBeVisible();
 });

@@ -1,6 +1,7 @@
 import type { OptionHint } from "@saltbox/saltbox-core-api-client";
 import { Modal } from "@saltbox/saltbox-frontend-common";
 import { AutoComplete, Flex, Input, Select, Typography } from "antd";
+import clsx from "clsx";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -102,7 +103,7 @@ export function AdditionalOption({ catalog, used, initial, open, close, clear, s
             </Typography.Text>
           )}
         </Flex>
-        <div className={structured ? undefined : styles.optionFields}>
+        <div className={clsx(!structured && styles.optionFields)}>
           <Flex vertical gap={4}>
             <span>
               <label htmlFor="option-kind">{t("kind")}</label>

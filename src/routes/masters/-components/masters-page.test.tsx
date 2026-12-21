@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { mastersStore } from "saltbox-core/store";
 
@@ -26,9 +27,10 @@ jest.mock("react-i18next", () => ({
 jest.mock("./master-card", () => ({}));
 jest.mock("./rename-master-modal", () => ({}));
 
-it("polls the list until unmount and only pings on request", () => {
+it("polls the list until unmount and only pings on request", async () => {
   jest.useFakeTimers();
   try {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { unmount } = render(<MastersPage />);
     expect(mastersStore.loadMasters).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(29_999);
@@ -36,7 +38,7 @@ it("polls the list until unmount and only pings on request", () => {
     jest.advanceTimersByTime(1);
     expect(mastersStore.loadMasters).toHaveBeenCalledTimes(2);
     expect(mastersStore.pingMasters).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /masters.check-availability/ }));
+    await user.click(screen.getByRole("button", { name: /masters.check-availability/ }));
     expect(mastersStore.pingMasters).toHaveBeenCalledTimes(1);
     unmount();
     jest.advanceTimersByTime(60_000);

@@ -27,14 +27,14 @@ export function ConfigurationValues({ data, rows: allRows, draft, change }: Prop
   const [dialog, setDialog] = useState<{ name: string; encoded: string } | null>();
   const [open, setOpen] = useState(false);
   const [editedKey, setEditedKey] = useState<string>();
-  const changeValue = useCallback(
+  const handleChangeValue = useCallback(
     (key: string, value: Value | undefined) => {
       setEditedKey(key);
       change(key, value);
     },
     [change]
   );
-  const editOption = useCallback((name: string, encoded: string) => {
+  const handleEditOption = useCallback((name: string, encoded: string) => {
     setDialog({ name, encoded });
     setOpen(true);
   }, []);
@@ -109,13 +109,13 @@ export function ConfigurationValues({ data, rows: allRows, draft, change }: Prop
               <ParameterGroup
                 key={group}
                 group={group}
-                edit={editOption}
+                edit={handleEditOption}
                 section={section}
                 entries={entries}
                 searchQuery={searchQuery}
                 version={section === "salt" ? data.salt_version : data.bridge_version}
                 draft={draft}
-                change={changeValue}
+                change={handleChangeValue}
               />
             )
           );
