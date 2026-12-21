@@ -2383,10 +2383,10 @@
   resolved "https://dev.saltbox.pro/api/v4/projects/2/packages/npm/@saltbox/saltbox-core-api-client/-/@saltbox/saltbox-core-api-client-0.4.0-a4af9a8b7949938aa39b0e7131eeb0e559e8e9f1.tgz#45bc487cdb923f127823a81ed0f07fe6fa0925e9"
   integrity sha1-RbxIfNuSPxJ4I6ge0PB/5voJJek=
 
-"@saltbox/saltbox-frontend-common@^0.8.10":
-  version "0.8.10"
-  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.10.tgz#fef2965e264b4b89f93dc2d40fe5ab039e8a08d2"
-  integrity sha1-/vKWXiZLS4n5PcLUD+WrA56KCNI=
+"@saltbox/saltbox-frontend-common@^0.8.11":
+  version "0.8.11"
+  resolved "https://dev.saltbox.pro/api/v4/projects/70/packages/npm/@saltbox/saltbox-frontend-common/-/@saltbox/saltbox-frontend-common-0.8.11.tgz#f1ca0c7b2e932a36ae8d3d78287323dccde2cd4a"
+  integrity sha1-8coMey6TKjaujT14KHMj3M3izUo=
   dependencies:
     "@material-symbols-svg/metadata" "^0.14.0"
     "@material-symbols/font-300" "^0.47.6"
@@ -6095,13 +6095,6 @@ husky@^9.1.7:
   version "9.1.7"
   resolved "https://registry.yarnpkg.com/husky/-/husky-9.1.7.tgz#d46a38035d101b46a70456a850ff4201344c0b2d"
   integrity sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==
-
-i18next-browser-languagedetector@^8.2.0:
-  version "8.2.0"
-  resolved "https://registry.yarnpkg.com/i18next-browser-languagedetector/-/i18next-browser-languagedetector-8.2.0.tgz#c3ca311e249d2f7d8bb9b3b13ac9af380a3b15b0"
-  integrity sha512-P+3zEKLnOF0qmiesW383vsLdtQVyKtCNA9cjSoKCppTKPQVfKd2W8hbVo5ZhNJKDqeM7BOcvNoKJOjpHh4Js9g==
-  dependencies:
-    "@babel/runtime" "^7.23.2"
 
 i18next@^25.2.1:
   version "25.7.2"
