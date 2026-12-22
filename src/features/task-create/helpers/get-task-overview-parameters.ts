@@ -1,10 +1,5 @@
 import type { TaskData, TaskTemplateModel } from "@saltbox/saltbox-core-api-client";
-import {
-  createAjvValidator,
-  isValidDataWithAjv,
-  maskPasswordFields,
-} from "@saltbox/saltbox-frontend-common";
-import cloneDeep from "lodash-es/cloneDeep";
+import { isJsonSchemaRecord, maskPasswordFields } from "@saltbox/saltbox-frontend-common";
 
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 
@@ -14,21 +9,36 @@ function applyTemplateDefaults(data: TaskData, template: TaskTemplateModel): Tas
     return data;
   }
 
-  // Core skips empty arguments before applying the template defaults. Ajv mutates its input.
-  const parameters = cloneDeep(data);
-  if (!parameters.args?.length) {
-    delete parameters.args;
-  }
-  if (parameters.kwargs && !Object.keys(parameters.kwargs).length) {
-    delete parameters.kwargs;
+  // Core skips empty arguments and applies defaults to missing objects as a whole.
+  const parameters: TaskData = {};
+  const args = data.args?.length ? data.args : schema.properties?.args?.default;
+  if (Array.isArray(args)) {
+    parameters.args = args;
   }
 
-  try {
-    const ajv = createAjvValidator({ useDefaults: true, strict: false });
-    return isValidDataWithAjv({ data: parameters, schema, ajv }) ? parameters : data;
-  } catch {
-    return data;
+  const kwargsSchema = schema.properties?.kwargs;
+  if (!data.kwargs || !Object.keys(data.kwargs).length) {
+    if (isJsonSchemaRecord(kwargsSchema?.default)) {
+      parameters.kwargs = kwargsSchema.default;
+    }
+    return parameters;
   }
+
+  // Only apply direct argument defaults. Nested pillar defaults can be user preferences.
+  const kwargs = { ...data.kwargs };
+  const properties: unknown = kwargsSchema?.properties;
+  if (isJsonSchemaRecord(properties)) {
+    for (const [key, property] of Object.entries(properties)) {
+      if (key === "pillar" || key in kwargs || !isJsonSchemaRecord(property)) {
+        continue;
+      }
+      if ("default" in property) {
+        kwargs[key] = property.default;
+      }
+    }
+  }
+
+  return { ...parameters, kwargs };
 }
 
 export function getTaskOverviewParameters(data: TaskData, template: TaskTemplateModel): TaskData {
