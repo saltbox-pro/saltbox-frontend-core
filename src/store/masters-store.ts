@@ -8,23 +8,13 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 
-import {
-  mapMasterPingResults,
-  type MasterAvailabilityById,
-} from "saltbox-core/features/masters/helpers/map-master-ping-result";
-
 import { apiCoreStore } from "./api-core-store";
-
-type PingMastersParams = {
-  manual?: boolean;
-};
 
 export class MastersStore {
   @observable masters: Array<MasterViewSchema>;
-  @observable availabilityByMasterId: MasterAvailabilityById;
-  @observable isPinging: boolean;
-  @observable isManualPinging: boolean;
+  @observable.ref private pendingPing: Promise<unknown> | undefined = undefined;
   readonly changingMasterIds = observable.set<string>();
+  private readonly manualPingTimeouts = observable.map<string, string | null>();
 
   readonly mastersLoad = createLoader({
     run: () =>
@@ -35,6 +25,18 @@ export class MastersStore {
       }),
     onSuccess: (response) => {
       this.masters = response.data;
+      if (this.manualPingTimeouts.size) {
+        this.manualPingTimeouts.replace(
+          this.masters
+            .filter(
+              (master) =>
+                master.status === "accepted" &&
+                this.manualPingTimeouts.get(master.master_id) ===
+                  (master.availability_checked_at ?? null)
+            )
+            .map((master) => [master.master_id, master.availability_checked_at ?? null])
+        );
+      }
     },
   });
 
@@ -56,9 +58,6 @@ export class MastersStore {
 
   constructor() {
     this.masters = [];
-    this.availabilityByMasterId = {};
-    this.isPinging = false;
-    this.isManualPinging = false;
     subscribeAcceptedMastersChanged(() => {
       for (const checker of this.masterAcceptedCheckers.values()) {
         checker.invalidate();
@@ -91,55 +90,55 @@ export class MastersStore {
     return this.mastersLoad.isLoading;
   }
 
+  @computed
+  get isPinging(): boolean {
+    return this.pendingPing !== undefined;
+  }
+
   isMasterChanging = (id: string): boolean => this.changingMasterIds.has(id);
+
+  hasManualPingTimeout = (masterId: string): boolean => this.manualPingTimeouts.has(masterId);
 
   @action
   reset = (): void => {
     this.mastersLoad.resetInitial();
     this.masters = [];
-    this.availabilityByMasterId = {};
     this.masterAcceptedCheckers.clear();
     this.changingMasterIds.clear();
-    this.isPinging = false;
-    this.isManualPinging = false;
+    this.manualPingTimeouts.clear();
+    this.pendingPing = undefined;
   };
 
   @action
-  clearMasterAvailability = (masterId: string): void => {
-    const { [masterId]: _removedAvailability, ...nextAvailability } = this.availabilityByMasterId;
-    this.availabilityByMasterId = nextAvailability;
-    this.masterAcceptedCheckers.delete(masterId);
-  };
+  pingMasters = async (): Promise<void> => {
+    if (this.isPinging) return;
+    const systemApi = apiCoreStore.systemApi;
+    if (!systemApi) throw new Error("System API is not available");
 
-  @action
-  pingMasters = async (params?: PingMastersParams): Promise<void> => {
-    if (this.isPinging) {
-      return;
-    }
-
-    const manual = params?.manual ?? false;
-
-    this.isPinging = true;
-    this.isManualPinging = manual;
-
-    const request = apiCoreStore.systemApi?.pingMasterSystemPingMastersPost();
-    if (!request) {
-      runInAction(() => {
-        this.isPinging = false;
-        this.isManualPinging = false;
-      });
-      return Promise.reject(new Error("System API is not available"));
-    }
-
+    const pendingPing = systemApi.pingMasterSystemPingMastersPost();
+    this.pendingPing = pendingPing;
     try {
-      const response = await request;
+      const results = await pendingPing;
+      if (this.pendingPing !== pendingPing) return;
+
+      await this.mastersLoad.run();
+      if (this.pendingPing !== pendingPing) return;
+
       runInAction(() => {
-        this.availabilityByMasterId = mapMasterPingResults(response);
+        for (const master of this.masters) {
+          const result = results[master.master_id];
+          if (master.status === "accepted" && result === "timeout") {
+            this.manualPingTimeouts.set(master.master_id, master.availability_checked_at ?? null);
+          } else if (result !== "pending") {
+            this.manualPingTimeouts.delete(master.master_id);
+          }
+        }
       });
+    } catch (error) {
+      if (this.pendingPing === pendingPing) throw error;
     } finally {
       runInAction(() => {
-        this.isPinging = false;
-        this.isManualPinging = false;
+        if (this.pendingPing === pendingPing) this.pendingPing = undefined;
       });
     }
   };
@@ -159,7 +158,8 @@ export class MastersStore {
     try {
       const master = await request;
       runInAction(() => {
-        this.clearMasterAvailability(master.master_id);
+        this.masterAcceptedCheckers.delete(master.master_id);
+        this.manualPingTimeouts.delete(master.master_id);
       });
       publishAcceptedMastersChanged();
       this.updateMaster(master);
@@ -184,6 +184,7 @@ export class MastersStore {
   @action
   updateMaster = (master: MasterViewSchema) => {
     this.masters = this.masters.map((item) => (item.id === master.id ? master : item));
+    if (this.mastersLoad.isLoading) this.loadMasters();
   };
 
   hasAcceptedMasters = async (params?: {
