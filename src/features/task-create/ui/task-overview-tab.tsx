@@ -1,8 +1,4 @@
-import {
-  isMongoQueryEmpty,
-  maskPasswordFields,
-  getLocalizedText,
-} from "@saltbox/saltbox-frontend-common";
+import { isMongoQueryEmpty, getLocalizedText } from "@saltbox/saltbox-frontend-common";
 import { Button, Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useMemo } from "react";
@@ -12,6 +8,7 @@ import { ExecutionKind } from "saltbox-core/shared/execution";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
+import { getTaskOverviewParameters } from "../helpers/get-task-overview-parameters";
 import { useTaskTargetingMasters } from "../hooks/use-task-targeting-masters";
 import { taskCreationService } from "../service";
 import type { TaskOverviewData } from "../type/types";
@@ -59,17 +56,18 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
   const { neverActiveMinions } = targeting.summary;
   const isPolicy = context.executionKind === ExecutionKind.Policy;
 
+  const parameters = useMemo(
+    () => getTaskOverviewParameters(configuration.data, template),
+    [configuration.data, template]
+  );
+
   const detailsData = useMemo<TaskDetailsData>(
     () => ({
       template: {
         title: getLocalizedText(template.title, i18n.language) || template.name,
         saltFunction: template.fun,
       },
-      parameters: maskPasswordFields(
-        configuration.data,
-        template?.json_schema,
-        template?.ui_schema
-      ),
+      parameters,
       system: {
         executionKind: context.executionKind,
         batchSize: configuration.batch_size,
@@ -88,7 +86,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         neverActiveMinionsCount: neverActiveMinions,
       },
     }),
-    [template, configuration, context, i18n.language, neverActiveMinions]
+    [template, configuration, context, i18n.language, neverActiveMinions, parameters]
   );
 
   return (
