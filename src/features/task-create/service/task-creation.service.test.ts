@@ -117,3 +117,15 @@ it.each([
   expect(() => service.buildTargetingMastersBody(context)).toThrow("Invalid task targeting");
   expect(() => service.buildCreateRequest(form, context)).toThrow("Invalid task targeting");
 });
+
+it("sends placement and description only when creating a policy", () => {
+  const context = { slug: "K", executionKind: ExecutionKind.Policy };
+  const policy = { description: "setup", weight: "0", parent_id: "P", condition: "any" as const };
+  const request = service.buildCreateRequest({ ...form, policy }, context);
+  expect(wire(PolicyCreateRequestSchemaToJSON(request))).toMatchObject({ ...policy, weight: 0 });
+  expect(service.buildTargetingMastersBody(context)).toEqual({ targeting: collection });
+  const task = { ...context, executionKind: ExecutionKind.Task };
+  expect(service.buildCreateRequest({ ...form, policy }, task)).toStrictEqual(
+    service.buildCreateRequest(form, task)
+  );
+});

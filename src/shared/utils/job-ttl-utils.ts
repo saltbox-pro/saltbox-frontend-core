@@ -10,7 +10,10 @@ import {
   parseTtlValue,
 } from "@saltbox/saltbox-frontend-common";
 
-import { DEFAULT_JOB_TIMEOUT_SECONDS } from "saltbox-core/shared/constants/job-timeout";
+import {
+  DEFAULT_JOB_TIMEOUT_SECONDS,
+  MAX_JOB_TTL_SECONDS,
+} from "saltbox-core/shared/constants/job-timeout";
 
 import { formatDurationDisplay, type DurationDisplay } from "./duration-display";
 
@@ -20,7 +23,7 @@ type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 export const TTL_PRESETS = [
   { seconds: 3600, labelKey: "jobs.ttl-preset-hour" },
   { seconds: 86400, labelKey: "jobs.ttl-preset-day" },
-  { seconds: 604800, labelKey: "jobs.ttl-preset-week" },
+  { seconds: MAX_JOB_TTL_SECONDS, labelKey: "jobs.ttl-preset-week" },
 ] as const;
 
 export const TTL_INHERIT_OPTION_VALUE = "inherit";

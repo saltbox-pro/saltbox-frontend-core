@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { getPolicyConditionLabelKey } from "saltbox-core/shared/execution";
 
-import styles from "./minion-policies-tab.module.css";
+import styles from "./policy-condition-tag.module.css";
 
 type PolicyConditionTagProps = {
   condition: PolicyCondition | null;

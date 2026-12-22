@@ -128,44 +128,13 @@
 }
 
 .policyRowTitle {
-  --policy-tree-expander-size: 24px;
-  --policy-tree-row-gap: 6px;
-  --policy-tree-branch-size: 12px;
-  --policy-tree-root-offset: calc(var(--policy-tree-expander-size) + var(--policy-tree-row-gap));
-  --policy-tree-level-step: calc(
-    var(--policy-tree-branch-size) + var(--policy-tree-row-gap) + var(--policy-tree-expander-size) +
-      var(--policy-tree-row-gap)
-  );
-
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--policy-tree-row-gap);
-  box-sizing: border-box;
+  gap: 6px;
 }
 
-.policyTreeBranch {
-  color: var(--ant-color-text-quaternary, #bfbfbf);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1;
-  width: var(--policy-tree-branch-size);
+.policyPosition {
   flex-shrink: 0;
-  user-select: none;
-}
-
-.policyConditionTag {
-  margin-inline-end: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  line-height: 22px;
-  flex-shrink: 0;
-}
-
-.policyConditionTag :global(.anticon) {
-  margin-inline-end: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

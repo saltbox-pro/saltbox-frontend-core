@@ -10,6 +10,7 @@ import type {
 } from "@saltbox/saltbox-core-api-client";
 import { isValidDataWithAjv } from "@saltbox/saltbox-frontend-common";
 
+import { buildPlacementRequest } from "saltbox-core/features/policy-placement";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
@@ -40,6 +41,11 @@ export class TaskCreationService {
     return {
       task_template_id: isCustomFunction ? undefined : formData.task_template_id,
       fun: isCustomFunction ? taskTemplate?.fun : undefined,
+      ...(context.executionKind === ExecutionKind.Policy &&
+        formData.policy && {
+          description: formData.policy.description,
+          ...buildPlacementRequest(formData.policy),
+        }),
       targeting: this.buildTargeting(context),
       batch_size: formData.batch_size,
       max_retries: formData.max_retries,
