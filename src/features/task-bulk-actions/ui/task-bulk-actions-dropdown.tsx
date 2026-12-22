@@ -8,7 +8,7 @@ import {
   notifyAppError,
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
@@ -35,36 +35,15 @@ export const TaskBulkActionsDropdown = ({
   const { t } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
-  const pendingStop = useRef<{
-    kind: ExecutionKind;
-    ids: Set<string>;
-    dialog: ReturnType<typeof modalApi.confirm>;
-  } | null>(null);
 
   const kind = isPolicy ? ExecutionKind.Policy : ExecutionKind.Task;
   const context = isPolicy ? "policy" : undefined;
   const stoppableTasks = useMemo(() => getStoppableTasks(selectedTasks), [selectedTasks]);
   const skippedCount = selectedTasks.length - stoppableTasks.length;
 
-  useLayoutEffect(() => {
-    const pending = pendingStop.current;
-    if (!pending) return;
-    const sameSelection =
-      pending.kind === kind &&
-      pending.ids.size === stoppableTasks.length &&
-      stoppableTasks.every(({ id }) => pending.ids.has(id));
-    if (sameSelection) return;
-
-    pendingStop.current = null;
-    pending.dialog.destroy();
-    notify.warning(
-      t(stoppableTasks.length ? "tasks-bulk.selection-changed" : "tasks-bulk.none-stoppable")
-    );
-  }, [kind, stoppableTasks, t]);
-
   const handleStopClick = () => {
     if (!stoppableTasks.length) return;
-    const dialog = modalApi.confirm({
+    modalApi.confirm({
       title: t("tasks-bulk.stop-confirm-title", { context }),
       content: (
         <Flex vertical gap={8}>
@@ -80,13 +59,7 @@ export const TaskBulkActionsDropdown = ({
       okText: tCommon("actions.stop"),
       okButtonProps: { danger: true },
       cancelText: tCommon("actions.cancel"),
-      onCancel: () => {
-        if (pendingStop.current?.dialog === dialog) pendingStop.current = null;
-      },
       onOk: async () => {
-        // Пока окно закрывается после смены выборки, старый обработчик ещё доступен.
-        if (pendingStop.current?.dialog !== dialog) return;
-        pendingStop.current = null;
         let result: TaskBulkActionResult;
         try {
           result = await stopTasks(stoppableTasks, kind);
@@ -110,7 +83,6 @@ export const TaskBulkActionsDropdown = ({
         notifyBulkActionResult(t, { ...result, skipped: skipped + skippedCount }, checks, context);
       },
     });
-    pendingStop.current = { kind, ids: new Set(stoppableTasks.map(({ id }) => id)), dialog };
   };
 
   const items: ActionDropdownItem[] = [

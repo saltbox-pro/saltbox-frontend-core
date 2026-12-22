@@ -1,9 +1,11 @@
 import { DurationInput, DURATION_FIELD_UNITS } from "@saltbox/saltbox-frontend-common";
+import type { AriaAttributes } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type DurationFieldUnit } from "saltbox-core/shared/utils/job-modal-utils";
 
-export type DurationFieldProps = {
+export type DurationFieldProps = AriaAttributes & {
+  id?: string;
   value: number | null;
   unit: DurationFieldUnit;
   onValueChange: (value: number | null) => void;
@@ -25,6 +27,7 @@ export function DurationField({
   placeholder,
   disabled,
   className,
+  ...inputProps
 }: DurationFieldProps) {
   const { t } = useTranslation("common");
 
@@ -34,6 +37,7 @@ export function DurationField({
 
   return (
     <DurationInput<DurationFieldUnit>
+      {...inputProps}
       value={value}
       unit={unit}
       units={DURATION_FIELD_UNITS}

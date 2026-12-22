@@ -1,7 +1,7 @@
 import type { TaskData } from "@saltbox/saltbox-core-api-client";
 import { deepOmitUndefined } from "@saltbox/saltbox-frontend-common";
 
-import type { TaskConfigurationFormData } from "../type/types";
+import type { PolicySettings, TaskConfigurationFormData } from "../type/types";
 
 type ConfigurationDefaults = Pick<
   TaskConfigurationFormData,
@@ -10,7 +10,8 @@ type ConfigurationDefaults = Pick<
 
 type BuildTaskConfigurationFormDataParams = {
   templateId: string;
-  settings: Partial<Omit<TaskConfigurationFormData, "data" | "task_template_id">>;
+  settings: Partial<Omit<TaskConfigurationFormData, "data" | "task_template_id" | "policy">>;
+  policy?: PolicySettings;
   data?: TaskData;
   defaults: ConfigurationDefaults;
 };
@@ -18,10 +19,12 @@ type BuildTaskConfigurationFormDataParams = {
 export function buildTaskConfigurationFormData({
   templateId,
   settings,
+  policy,
   data = {},
   defaults,
 }: BuildTaskConfigurationFormDataParams): TaskConfigurationFormData {
   return {
+    ...(policy && { policy }),
     task_template_id: templateId,
     batch_size: settings.batch_size ?? defaults.batch_size,
     max_retries: settings.max_retries ?? defaults.max_retries,
