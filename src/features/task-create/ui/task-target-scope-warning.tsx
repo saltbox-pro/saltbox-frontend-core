@@ -9,7 +9,7 @@ import type { TaskCreationContext } from "../type/types";
 
 export type TaskTargetScopeWarningProps = {
   mode: Exclude<TaskTargetMode, "selected">;
-  executionKind?: ExecutionKind;
+  executionKind: ExecutionKind;
   collectionName: string;
   userQuery?: object;
   userQueryFilterSchema?: TaskCreationContext["queryFilterSchema"];

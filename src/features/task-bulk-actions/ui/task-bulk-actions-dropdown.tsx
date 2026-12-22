@@ -4,23 +4,27 @@ import {
   type ActionDropdownItem,
   Modal,
   notify,
-  notifyApiError,
+  normalizeApiError,
+  notifyAppError,
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
+import { isMutationOutcomeUnknown } from "saltbox-core/shared/helpers/is-mutation-outcome-unknown";
 
-import { stopTasks } from "../api/stop-tasks";
+import { checkMissingStops, stopTasks } from "../api/stop-tasks";
 import { TasksApiUnavailableError } from "../api/tasks-api-unavailable-error";
 import { getStoppableTasks } from "../model/get-stoppable-tasks";
+import type { TaskBulkActionResult } from "../model/map-bulk-stop-result";
 
 import { notifyBulkActionResult } from "./notify-bulk-action-result";
 
 type TaskBulkActionsDropdownProps = {
   isPolicy?: boolean;
   selectedTasks: ExecutionListItem[];
-  onCompleted: () => void;
+  onCompleted: () => Promise<ExecutionListItem[]>;
 };
 
 export const TaskBulkActionsDropdown = ({
@@ -32,11 +36,13 @@ export const TaskBulkActionsDropdown = ({
   const { t: tCommon } = useTranslation("common");
   const [modalApi, modalContextHolder] = Modal.useModal();
 
+  const kind = isPolicy ? ExecutionKind.Policy : ExecutionKind.Task;
   const context = isPolicy ? "policy" : undefined;
-  const stoppableTasks = getStoppableTasks(selectedTasks);
+  const stoppableTasks = useMemo(() => getStoppableTasks(selectedTasks), [selectedTasks]);
   const skippedCount = selectedTasks.length - stoppableTasks.length;
 
   const handleStopClick = () => {
+    if (!stoppableTasks.length) return;
     modalApi.confirm({
       title: t("tasks-bulk.stop-confirm-title", { context }),
       content: (
@@ -54,22 +60,27 @@ export const TaskBulkActionsDropdown = ({
       okButtonProps: { danger: true },
       cancelText: tCommon("actions.cancel"),
       onOk: async () => {
+        let result: TaskBulkActionResult;
         try {
-          const result = await stopTasks(
-            stoppableTasks,
-            isPolicy ? ExecutionKind.Policy : ExecutionKind.Task
-          );
-          notifyBulkActionResult(t, { ...result, skipped: result.skipped + skippedCount }, context);
-          if (result.succeeded > 0 || result.skipped > 0) {
-            onCompleted();
-          }
+          result = await stopTasks(stoppableTasks, kind);
         } catch (error) {
           if (error instanceof TasksApiUnavailableError) {
             notify.error(t("tasks-bulk.api-unavailable"));
             return;
           }
-          await notifyApiError(error, t("tasks-bulk.stop-error", { context }));
+          const failure = await normalizeApiError(error);
+          const unknown = isMutationOutcomeUnknown(failure);
+          notifyAppError(
+            failure,
+            t(unknown ? "tasks-bulk.unknown-result" : "tasks-bulk.stop-error", { context })
+          );
+          if (unknown) await onCompleted();
+          return;
         }
+        const { succeeded, skipped, missingTaskIds } = result;
+        const page = succeeded || skipped || missingTaskIds.length ? await onCompleted() : [];
+        const checks = await checkMissingStops(missingTaskIds, page, kind);
+        notifyBulkActionResult(t, { ...result, skipped: skipped + skippedCount }, checks, context);
       },
     });
   };

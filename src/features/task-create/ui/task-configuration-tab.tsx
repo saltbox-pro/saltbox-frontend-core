@@ -1,12 +1,13 @@
 import { QuestionCircleOutlined } from "@ant-design/icons";
 import type { TaskTemplateModel } from "@saltbox/saltbox-core-api-client";
-import { notify } from "@saltbox/saltbox-frontend-common";
+import { type AppError, applyValidationErrors, notify } from "@saltbox/saltbox-frontend-common";
 import {
   Button,
   Col,
   Divider,
   Flex,
   Form,
+  Input,
   InputNumber,
   Row,
   Switch,
@@ -17,7 +18,13 @@ import {
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DurationField } from "saltbox-core/shared/components/duration-field";
+import {
+  PolicyPlacementFields,
+  defaultPlacement,
+  type PolicyPlacementStore,
+} from "saltbox-core/features/policy-placement";
+import { MAX_JOB_TTL_SECONDS } from "saltbox-core/shared/constants/job-timeout";
+import { asFormFieldsSetter } from "saltbox-core/shared/helpers/as-form-fields-setter";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import {
   getJobParamsSchemaLayout,
@@ -29,7 +36,8 @@ import { createObjectMemoizer } from "saltbox-core/shared/utils/memoize-object";
 import { getTemplateParamsSchema } from "saltbox-core/shared/utils/template-params-schema";
 
 import { buildTaskConfigurationFormData } from "../helpers/build-task-configuration-form-data";
-import { useDurationParts } from "../hooks/use-duration-parts";
+import { durationPartsToSeconds } from "../helpers/duration-parts";
+import { getPolicyTemplateTitle } from "../helpers/get-policy-template-title";
 import { taskCreationService } from "../service";
 import type {
   TaskConfigurationFormData,
@@ -40,12 +48,17 @@ import type {
 import styles from "./task-configuration-tab.module.css";
 import { TaskCreateFooter } from "./task-create-footer";
 import { TaskDataForm, type TaskDataFormHandle, type TaskDataFormProps } from "./task-data-form";
+import { TaskDurationField } from "./task-duration-field";
 
 export type TaskConfigurationTabProps = {
   template?: TaskTemplateModel;
   initialData?: Partial<TaskConfigurationFormData>;
   initialShowAdvanced?: boolean;
   isPolicy?: boolean;
+  placement?: PolicyPlacementStore;
+  collectionName?: string;
+  review?: { error?: AppError };
+  canContinue?: boolean;
   topContent?: ReactNode;
   onSubmit: (data: TaskConfigurationFormData) => void;
   onReturnToTemplatePicker: (draft: TaskTemplateDraft) => void;
@@ -58,6 +71,10 @@ export function TaskConfigurationTab({
   initialData,
   initialShowAdvanced,
   isPolicy = false,
+  placement,
+  collectionName,
+  review,
+  canContinue = true,
   topContent,
   onSubmit,
   onReturnToTemplatePicker,
@@ -67,18 +84,14 @@ export function TaskConfigurationTab({
   const [settingsForm] = Form.useForm<TaskSettingsFormValues>();
 
   const [showAdvanced, setShowAdvanced] = useState<boolean>(initialShowAdvanced ?? false);
-  const [retryDelayError, setRetryDelayError] = useState<string>();
-  const retryDelay = useDurationParts();
-  const ttlJobs = useDurationParts();
-  const ttlTask = useDurationParts();
-  const { syncFrom: syncRetryDelay } = retryDelay;
-  const { syncFrom: syncTtlJobs } = ttlJobs;
-  const { syncFrom: syncTtlTask } = ttlTask;
 
-  const defaultSettingsFormValues = useMemo(() => {
-    const { retry_delay: _retryDelay, ...settings } = taskCreationService.getDefaultConfiguration();
-    return settings;
-  }, []);
+  // Form читает начальные значения только при монтировании.
+  const [defaultSettingsFormValues] = useState(() => {
+    const settings = taskCreationService.getDefaultConfiguration();
+    return isPolicy
+      ? { ...settings, description: "", ...defaultPlacement, ...initialData?.policy }
+      : settings;
+  });
 
   const taskDataFormRef = useRef<TaskDataFormHandle>(null);
 
@@ -109,31 +122,31 @@ export function TaskConfigurationTab({
     }
 
     const defaultConfig = taskCreationService.getDefaultConfiguration();
-    const { retry_delay: defaultRetryDelay, ...defaultSettings } = defaultConfig;
 
     settingsForm.setFieldsValue({
-      ...defaultSettings,
+      retry_delay: initialData.retry_delay ?? defaultConfig.retry_delay,
+      ttl_jobs: initialData.ttl_jobs,
+      ttl_task: initialData.ttl_task,
       batch_size: initialData.batch_size ?? defaultConfig.batch_size,
       max_retries: initialData.max_retries ?? defaultConfig.max_retries,
       max_jobs_count_at_same_time:
         initialData.max_jobs_count_at_same_time ?? defaultConfig.max_jobs_count_at_same_time,
       save_pillars_as_default: initialData.save_pillars_as_default ?? true,
     });
+  }, [settingsForm, initialData, template]);
 
-    syncRetryDelay(initialData.retry_delay ?? defaultRetryDelay);
-    syncTtlJobs(initialData.ttl_jobs);
-    syncTtlTask(initialData.ttl_task);
-    setRetryDelayError(undefined);
-  }, [settingsForm, initialData, syncRetryDelay, syncTtlJobs, syncTtlTask, template]);
-
-  const validateRetryDelay = () => {
-    if (retryDelay.value == null) {
-      setRetryDelayError(t("task-create.retry-delay-error-required"));
-      return false;
-    }
-    setRetryDelayError(undefined);
-    return true;
-  };
+  useEffect(() => {
+    if (!review) return;
+    setShowAdvanced(true);
+    if (review.error) applyValidationErrors(asFormFieldsSetter(settingsForm), review.error);
+    const field = settingsForm.getFieldsError().find((item) => item.errors.length)?.name ?? [
+      "parent_id",
+    ];
+    const frame = requestAnimationFrame(() =>
+      settingsForm.scrollToField(field, { focus: true, block: "center", scrollMode: "always" })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [review, settingsForm]);
 
   const buildConfigurationFromSettings = (
     settings: Partial<TaskSettingsFormValues>,
@@ -147,10 +160,17 @@ export function TaskConfigurationTab({
       templateId: template.id,
       settings: {
         ...settings,
-        retry_delay: retryDelay.parts,
-        ttl_jobs: ttlJobs.parts.value == null ? undefined : ttlJobs.parts,
-        ttl_task: ttlTask.parts.value == null ? undefined : ttlTask.parts,
+        ttl_jobs: settings.ttl_jobs?.value == null ? undefined : settings.ttl_jobs,
+        ttl_task: settings.ttl_task?.value == null ? undefined : settings.ttl_task,
       },
+      policy: isPolicy
+        ? {
+            description: settings.description ?? "",
+            parent_id: settings.parent_id ?? "",
+            condition: settings.condition,
+            weight: settings.weight ?? "",
+          }
+        : undefined,
       data,
       defaults: taskCreationService.getDefaultConfiguration(),
     });
@@ -174,7 +194,6 @@ export function TaskConfigurationTab({
   const handleFormFinishFailed: FormProps<TaskSettingsFormValues>["onFinishFailed"] = (
     errorInfo
   ) => {
-    validateRetryDelay();
     showValidationError();
     setShowAdvanced(true);
 
@@ -193,6 +212,7 @@ export function TaskConfigurationTab({
     settings: Partial<TaskSettingsFormValues>,
     data: TaskConfigurationFormData["data"]
   ) => {
+    if (!canContinue) return;
     const configData = buildConfigurationFromSettings(settings, data);
     if (!configData) {
       return;
@@ -201,12 +221,6 @@ export function TaskConfigurationTab({
   };
 
   const handleFormFinish: FormProps<TaskSettingsFormValues>["onFinish"] = (formValue) => {
-    if (!validateRetryDelay()) {
-      showValidationError();
-      setShowAdvanced(true);
-      return;
-    }
-
     if (!taskDataFormRef.current?.validate()) {
       return;
     }
@@ -221,12 +235,6 @@ export function TaskConfigurationTab({
 
     try {
       const settingsFormValue = await settingsForm.validateFields();
-      if (!validateRetryDelay()) {
-        showValidationError();
-        setShowAdvanced(true);
-        return;
-      }
-
       handleSubmit(settingsFormValue, jsonDataFromForm);
     } catch (errorInfo) {
       handleFormFinishFailed(errorInfo);
@@ -271,7 +279,11 @@ export function TaskConfigurationTab({
 
               <Flex align="center" justify="flex-end" gap="small">
                 <span>{t("task-create.advanced-settings")}</span>
-                <Switch checked={showAdvanced} onChange={(checked) => setShowAdvanced(checked)} />
+                <Switch
+                  aria-label={t("task-create.advanced-settings")}
+                  checked={showAdvanced}
+                  onChange={(checked) => setShowAdvanced(checked)}
+                />
               </Flex>
             </Flex>
             <Flex
@@ -280,6 +292,20 @@ export function TaskConfigurationTab({
               style={{ display: showAdvanced ? "flex" : "none" }}
               aria-hidden={!showAdvanced}
             >
+              {placement && (
+                <>
+                  <Form.Item name="description" label={t("execution.filter-fields.description")}>
+                    <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} />
+                  </Form.Item>
+                  <PolicyPlacementFields
+                    templateTitle={getPolicyTemplateTitle(template, i18n.language)}
+                    showPreview={showAdvanced}
+                    store={placement}
+                    collectionName={collectionName ?? placement.slug}
+                  />
+                  <Divider className={styles.divider} />
+                </>
+              )}
               <Row gutter={16}>
                 <Col span={12}>
                   <Form.Item
@@ -324,54 +350,55 @@ export function TaskConfigurationTab({
                 </Col>
                 <Col span={12}>
                   <Form.Item
+                    name="retry_delay"
                     label={t("task-create.retry-delay")}
                     tooltip={t("task-create.retry-delay-tooltip")}
-                    required
-                    validateStatus={retryDelayError ? "error" : undefined}
-                    help={retryDelayError}
+                    rules={[
+                      {
+                        required: true,
+                        type: "number",
+                        transform: durationPartsToSeconds,
+                        message: t("task-create.retry-delay-error-required"),
+                      },
+                    ]}
                   >
-                    <DurationField
-                      value={retryDelay.value}
-                      unit={retryDelay.unit}
-                      onValueChange={(value) => {
-                        retryDelay.setValue(value);
-                        if (value != null) {
-                          setRetryDelayError(undefined);
-                        }
-                      }}
-                      onUnitChange={retryDelay.setUnit}
-                      className={styles.formItem}
-                    />
+                    <TaskDurationField className={styles.formItem} />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={16}>
                 <Col span={12}>
-                  <Form.Item label={t("task-create.ttl")} tooltip={t("task-create.ttl-tooltip")}>
-                    <DurationField
-                      value={ttlJobs.value}
-                      unit={ttlJobs.unit}
+                  <Form.Item
+                    name="ttl_jobs"
+                    label={t("task-create.ttl")}
+                    tooltip={t("task-create.ttl-tooltip")}
+                    rules={[
+                      {
+                        type: "number",
+                        transform: durationPartsToSeconds,
+                        max: MAX_JOB_TTL_SECONDS,
+                        message: t("task-create.ttl-error-max", { max: MAX_JOB_TTL_SECONDS }),
+                      },
+                    ]}
+                  >
+                    <TaskDurationField
                       defaultSeconds={resolveTemplateDefaultTtlSeconds(template)}
-                      onValueChange={ttlJobs.setValue}
-                      onUnitChange={ttlJobs.setUnit}
                       className={styles.formItem}
                     />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Form.Item
+                    name="ttl_task"
+                    rules={[{ type: "integer", min: 1, transform: durationPartsToSeconds }]}
                     label={t(isPolicy ? "policy-create.ttl-task" : "task-create.ttl-task")}
                     tooltip={t(
                       isPolicy ? "policy-create.ttl-task-tooltip" : "task-create.ttl-task-tooltip"
                     )}
                   >
-                    <DurationField
-                      value={ttlTask.value}
-                      unit={ttlTask.unit}
+                    <TaskDurationField
                       min={1}
                       placeholder={t("task-create.ttl-task-placeholder")}
-                      onValueChange={ttlTask.setValue}
-                      onUnitChange={ttlTask.setUnit}
                       className={styles.formItem}
                     />
                   </Form.Item>
@@ -402,7 +429,13 @@ export function TaskConfigurationTab({
           <Button onClick={handleReturnToTemplatePicker}>
             {t("task-create.return-to-template-picker")}
           </Button>
-          <Button type="primary" form="task-settings-form" key="submit" htmlType="submit">
+          <Button
+            type="primary"
+            form="task-settings-form"
+            disabled={!canContinue}
+            key="submit"
+            htmlType="submit"
+          >
             {t("task-create.next-to-overview")}
           </Button>
         </TaskCreateFooter>

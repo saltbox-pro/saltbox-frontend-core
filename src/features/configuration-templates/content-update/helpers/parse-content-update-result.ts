@@ -4,6 +4,8 @@ import {
   TaskTemplatePublicSchemaFromJSON,
 } from "@saltbox/saltbox-core-api-client";
 
+import { hasPolicyFields } from "saltbox-core/shared/execution";
+
 import type {
   ContentUpdateApplyResult,
   ContentUpdateCheckResult,
@@ -21,7 +23,7 @@ const isContentUpdateFile = (value: unknown): value is ContentUpdateFile =>
   isRecord(value) && typeof value.path === "string" && typeof value.change_type === "string";
 
 const parseDependantExecution = (value: unknown) => {
-  if (isRecord(value) && "requirements" in value) {
+  if (isRecord(value) && hasPolicyFields(value)) {
     return PolicyListResponseSchemaFromJSON(value);
   }
 

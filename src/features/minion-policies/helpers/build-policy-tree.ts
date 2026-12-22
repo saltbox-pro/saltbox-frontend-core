@@ -1,34 +1,20 @@
-import type {
-  PolicyMinionForPolicySchema,
-  PolicyRequirementResultType,
-} from "@saltbox/saltbox-core-api-client";
+import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
 
 import { getPolicyMinionId } from "./get-policy-minion-id";
 
 export type PolicyTreeNode = {
   policy: PolicyMinionForPolicySchema;
-  condition: PolicyRequirementResultType | null;
+  position: number;
   children: PolicyTreeNode[];
 };
 
-function resolveParentPolicyId(
-  policy: PolicyMinionForPolicySchema,
-  byPolicyId: Map<string, PolicyMinionForPolicySchema>
-): string | null {
-  const requirements = policy.task.requirements ?? [];
-  const inCollectionRequirement = requirements.find((requirement) =>
-    byPolicyId.has(requirement.task_id)
-  );
-
-  return inCollectionRequirement?.task_id ?? null;
-}
-
 function breakParentCycles(parentByPolicyId: Map<string, string | null>): void {
+  const visited = new Set<string>();
   for (const policyId of parentByPolicyId.keys()) {
     const seen = new Set<string>();
     let current: string | null = policyId;
 
-    while (current != null) {
+    while (current != null && !visited.has(current)) {
       if (seen.has(current)) {
         parentByPolicyId.set(current, null);
         break;
@@ -37,45 +23,29 @@ function breakParentCycles(parentByPolicyId: Map<string, string | null>): void {
       seen.add(current);
       current = parentByPolicyId.get(current) ?? null;
     }
+    for (const id of seen) visited.add(id);
   }
 }
 
 export function buildPolicyTree(policies: PolicyMinionForPolicySchema[]): PolicyTreeNode[] {
-  const byPolicyId = new Map(policies.map((policy) => [getPolicyMinionId(policy), policy]));
-  const parentByPolicyId = new Map<string, string | null>();
+  const nodes = policies.map<PolicyTreeNode>((policy, index) => ({
+    policy,
+    position: index + 1,
+    children: [],
+  }));
+  const byId = new Map(nodes.map((node) => [getPolicyMinionId(node.policy), node]));
+  const parents = new Map(
+    policies.map((policy) => [getPolicyMinionId(policy), policy.task.parent_id ?? null])
+  );
+  breakParentCycles(parents);
 
-  for (const policy of policies) {
-    parentByPolicyId.set(getPolicyMinionId(policy), resolveParentPolicyId(policy, byPolicyId));
+  const roots: PolicyTreeNode[] = [];
+  for (const node of nodes) {
+    const parentId = parents.get(getPolicyMinionId(node.policy));
+    const parent = parentId ? byId.get(parentId) : undefined;
+    // В выдаче конкретного клиента может не оказаться строки родителя.
+    if (parent) parent.children.push(node);
+    else roots.push(node);
   }
-
-  breakParentCycles(parentByPolicyId);
-
-  const childrenByParent = new Map<string | null, PolicyMinionForPolicySchema[]>();
-
-  for (const policy of policies) {
-    const parentPolicyId = parentByPolicyId.get(getPolicyMinionId(policy)) ?? null;
-    const siblings = childrenByParent.get(parentPolicyId) ?? [];
-    siblings.push(policy);
-    childrenByParent.set(parentPolicyId, siblings);
-  }
-
-  const walk = (parentPolicyId: string | null): PolicyTreeNode[] => {
-    const siblings = childrenByParent.get(parentPolicyId) ?? [];
-
-    return siblings.map((policy) => {
-      const requirements = policy.task.requirements ?? [];
-      const parentRequirement =
-        parentPolicyId == null
-          ? undefined
-          : requirements.find((requirement) => requirement.task_id === parentPolicyId);
-
-      return {
-        policy,
-        condition: parentRequirement?.result_type ?? null,
-        children: walk(getPolicyMinionId(policy)),
-      };
-    });
-  };
-
-  return walk(null);
+  return roots;
 }

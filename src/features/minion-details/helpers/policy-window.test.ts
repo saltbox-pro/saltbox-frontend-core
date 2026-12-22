@@ -18,7 +18,7 @@ function policy(
     created: "2026-03-01T10:00:00Z",
     modified: "2026-03-01T10:00:00Z",
     finished_dt: finished,
-    task: { id },
+    task: { id, created: "2026-03-01T10:00:00Z" },
   };
 }
 

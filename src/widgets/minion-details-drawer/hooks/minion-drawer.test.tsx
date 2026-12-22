@@ -1,5 +1,5 @@
-import { act, useLayoutEffect } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { act, render, type RenderResult } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { BrowserRouter } from "react-router";
 
 import { useMinionDetailsDrawerTab } from "saltbox-core/features/minion-details/hooks/use-minion-details-drawer-tab";
@@ -16,7 +16,7 @@ jest.mock("saltbox-core/store", () => ({
 }));
 
 const onWidth = jest.fn();
-let root: Root;
+let view: RenderResult | undefined;
 let size: ReturnType<typeof useMinionDrawerSize>;
 let tab: ReturnType<typeof useMinionDetailsDrawerTab>;
 const initialWidth = window.innerWidth;
@@ -30,14 +30,14 @@ function Probe({ open, linked, never }: { open: boolean; linked: boolean; never:
   tab = useMinionDetailsDrawerTab(open, { is_never_active: never, is_not_active: never }, linked);
   return null;
 }
-function render(open: boolean, linked = false, never = false) {
-  act(() =>
-    root.render(
-      <BrowserRouter>
-        <Probe open={open} linked={linked} never={never} />
-      </BrowserRouter>
-    )
+function showDrawer(open: boolean, linked = false, never = false) {
+  const component = (
+    <BrowserRouter>
+      <Probe open={open} linked={linked} never={never} />
+    </BrowserRouter>
   );
+  if (view) view.rerender(component);
+  else view = render(component);
 }
 function resize(width: number) {
   Object.assign(window, { innerWidth: width });
@@ -46,20 +46,19 @@ function resize(width: number) {
   });
 }
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  root = createRoot(document.createElement("div"));
   onWidth.mockClear();
   resize(1600);
 });
 afterEach(() => {
-  act(() => root.unmount());
+  view?.unmount();
+  view = undefined;
   window.history.replaceState(null, "", initialUrl);
   resize(initialWidth);
 });
 
 it("preserves the current section and collection URL across resizes and resets on close", () => {
   window.history.replaceState(null, "", "/core/minions/root?tab=list");
-  render(true);
+  showDrawer(true);
   act(() => tab.onTabChange("job-returns"));
   act(() => size.toggle());
   expect(size.minWidth).toBe(1600);
@@ -74,8 +73,8 @@ it("preserves the current section and collection URL across resizes and resets o
   expect(tab.tabKey).toBe("job-returns");
   expect(window.location.search).toBe("?tab=list");
   act(() => size.toggle());
-  render(false);
-  render(true);
+  showDrawer(false);
+  showDrawer(true);
   expect(size.expanded).toBe(false);
   expect(tab.tabKey).toBe("dashboard");
 });
@@ -86,7 +85,7 @@ it("opens a linked plugin at full width and keeps the selected section in the UR
     "",
     "/core/minions/root/abc?tab=file-manager&path=/tmp&file=demo"
   );
-  render(true, true);
+  showDrawer(true, true);
   expect(tab.tabKey).toBe("file-manager");
   expect(size.expanded).toBe(true);
   act(() => size.toggle());
@@ -105,20 +104,20 @@ it("opens a linked plugin at full width and keeps the selected section in the UR
 
 it("falls back to the dashboard for unavailable linked sections", () => {
   window.history.replaceState(null, "", "/core/minions/root/abc?tab=job-returns");
-  render(true, true, true);
+  showDrawer(true, true, true);
   expect(tab.tabKey).toBe("dashboard");
   expect(window.location.search).toBe("?tab=dashboard");
 });
 
 it("uses the current viewport on the first frame after resizing a closed drawer", () => {
-  render(false);
+  showDrawer(false);
   resize(1280);
-  render(true);
+  showDrawer(true);
   expect(onWidth).toHaveBeenNthCalledWith(1, 1184);
   expect(size.animateWidth).toBe(false);
   act(() => size.toggle());
   expect(size.animateWidth).toBe(true);
-  render(false);
-  render(true);
+  showDrawer(false);
+  showDrawer(true);
   expect(size.animateWidth).toBe(false);
 });

@@ -1,4 +1,6 @@
 import {
+  type HostMenuItem,
+  type SaltboxModule,
   SaltboxLocaleProvider,
   bindWebSocketAccessTokenSync,
   createSingleSpaErrorBoundary,
@@ -8,7 +10,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { autorun, runInAction } from "mobx";
 import { observer } from "mobx-react";
-import React, { Suspense } from "react";
+import React, { type ReactNode, Suspense } from "react";
 import ReactDOMClient from "react-dom/client";
 import "@ant-design/v5-patch-for-react-19";
 import { BrowserRouter } from "react-router";
@@ -44,6 +46,8 @@ import {
 } from "./features/refresh-inventory";
 import { coreResources } from "./i18n-resources";
 import Root from "./root.component";
+
+type CoreMenuIcon = string | (() => ReactNode);
 
 let disposeWebSocketAccessTokenSync: (() => void) | undefined;
 let disposeLanguageSettingsSync: (() => void) | undefined;
@@ -279,4 +283,4 @@ export const saltboxModule = {
     disposeRefreshInventory();
     ensureRefreshInventoryToastOverlayMounted();
   },
-};
+} satisfies SaltboxModule<unknown, HostMenuItem<CoreMenuIcon>>;

@@ -151,12 +151,22 @@ export function useMinionDetailsDrawer({
     })();
   }, [isOpened, openedArg]);
 
-  // Keep the initial request in ErrorZone until the card can accept background updates.
-  useOnMinionDataRefreshed(isOpened && minion ? resolvedDisplayId : null, refreshMinion, {
-    queueKey:
-      isOpened && openedArg && !isMinionMissing && minionLoad.status !== "error"
-        ? openedArg
-        : undefined,
+  const active = isOpened ? openedArg : null;
+  const innerId = active && "innerId" in active ? active.innerId : undefined;
+  const masterId = active && "masterId" in active ? active.masterId : undefined;
+  const loaded =
+    minion &&
+    (innerId
+      ? minion.id === innerId
+      : minion.master === masterId && minion.minion_id === active?.minionId);
+  useOnMinionDataRefreshed(loaded || isMinionMissing ? resolvedDisplayId : null, refreshMinion, {
+    watchGrainsTasks: !!active,
+    queueWhenUnset: !!active && !isMinionMissing && minionLoad.status !== "error",
+    queueKey: active,
+    loadingMinionId: active?.minionId,
+    collectionSlug: active && "slug" in active ? active.slug : undefined,
+    minionInnerId: innerId ?? (loaded ? minion.id : undefined),
+    saltMaster: masterId ?? (loaded ? minion.master : undefined),
   });
 
   return {

@@ -14,7 +14,7 @@ import {
   type CellAction,
   type FilterFieldOptions,
 } from "@saltbox/saltbox-frontend-common";
-import { createColumnHelper, type RowSelectionState } from "@tanstack/react-table";
+import { createColumnHelper, type OnChangeFn, type RowSelectionState } from "@tanstack/react-table";
 import { message } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
@@ -54,7 +54,7 @@ export type MinionsTableWithDetailsDrawerProps = {
   linkedMinionId?: string;
   minionsStore: MinionsStore;
   rowSelection?: RowSelectionState;
-  onRowSelectionChange?: (updater: RowSelectionState) => void;
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>;
 
   filterStore: MinionFilterStore;
   canFilterByValue?: boolean;
@@ -175,7 +175,7 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
 
   const columns = useMemo(
     () => [
-      ...(enableRowSelection ? [createSelectColumn<MinionShortSchema>()] : []),
+      ...(enableRowSelection ? [createSelectColumn<MinionShortSchema>("page")] : []),
       minionsColumnHelper.accessor("minion_id", {
         header: tCommon("fields.minion-id"),
         cell: (data) => data.row.original.minion_id ?? data.getValue(),
@@ -321,9 +321,9 @@ export const MinionsTableWithDetailsDrawer = observer(function MinionsTableWithD
           loader={minionsStore.minionsLoad}
           pagination={minionsStore.pagination}
           sorting={minionsStore.sorting}
+          scrollResetKey={minionsStore.mongoDBQuery}
           onRowSelectionChange={onRowSelectionChange}
           rowSelection={rowSelection}
-          enableRowSelectionShortcuts
           onLazyLoad={(pagination, sorting) => minionsStore.handleLazyLoad(pagination, sorting)}
           activeRowId={drawer.activeRowId}
           bodyRef={drawer.mainContentRef}

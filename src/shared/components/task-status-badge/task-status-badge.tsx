@@ -14,7 +14,7 @@ import { Skeleton, Spin } from "antd";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ExecutionStatus } from "saltbox-core/shared/execution";
+import { ExecutionStatus, getExecutionStatusLabelKey } from "saltbox-core/shared/execution";
 
 export interface TaskStatusBadgeProps {
   status?: ExecutionStatus;
@@ -25,7 +25,6 @@ export interface TaskStatusBadgeProps {
 type StatusView = {
   tone: StatusTone;
   icon: ReactNode;
-  translationKey: string;
 };
 
 const spinningIcon = <Spin indicator={<LoadingOutlined spin />} size="small" />;
@@ -35,36 +34,30 @@ const TASK_STATUS_VIEW: Record<ExecutionStatus, StatusView> = {
   [ExecutionStatus.Created]: {
     tone: "pending",
     icon: <ClockCircleOutlined />,
-    translationKey: "task.created",
   },
   [ExecutionStatus.Finished]: {
     tone: "success",
     icon: <CheckCircleOutlined />,
-    translationKey: "task.finished",
   },
   [ExecutionStatus.Running]: {
     tone: "active",
     icon: spinningIcon,
-    translationKey: "task.running",
   },
   [ExecutionStatus.Stopping]: {
     tone: "active",
     icon: spinningIcon,
-    translationKey: "task.stopping",
   },
   [ExecutionStatus.Stopped]: {
     tone: "warning",
     icon: <StopOutlined />,
-    translationKey: "task.stopped",
   },
   [ExecutionStatus.WaitMinions]: {
     tone: "active",
     icon: spinningIcon,
-    translationKey: "task.wait-minions",
   },
 };
 
-const TTL_STOP_VIEW: Partial<Record<ExecutionStatus, Pick<StatusView, "icon" | "translationKey">>> =
+const TTL_STOP_VIEW: Partial<Record<ExecutionStatus, { icon: ReactNode; translationKey: string }>> =
   {
     [ExecutionStatus.Stopping]: {
       icon: spinningIcon,
@@ -93,7 +86,7 @@ export function TaskStatusBadge({ status, reason, size }: TaskStatusBadgeProps) 
 
   return (
     <StatusBadge tone={view.tone} size={size} icon={ttlView?.icon ?? view.icon}>
-      {t(ttlView?.translationKey ?? view.translationKey)}
+      {t(ttlView?.translationKey ?? getExecutionStatusLabelKey(status))}
     </StatusBadge>
   );
 }

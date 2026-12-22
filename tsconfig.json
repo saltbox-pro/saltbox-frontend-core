@@ -15,5 +15,5 @@
       "saltbox-core/*": ["src/*"]
     }
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "jest.setup.ts"]
 }

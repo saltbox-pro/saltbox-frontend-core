@@ -1,6 +1,5 @@
 import { SaltKeyMinion } from "@saltbox/saltbox-core-api-client";
 import { notify, runMutation } from "@saltbox/saltbox-frontend-common";
-import { RowSelectionState } from "@tanstack/react-table";
 import { Modal } from "antd";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +12,6 @@ type ModalApi = ReturnType<typeof Modal.useModal>[0];
 type UseAcceptSelectedFlowParams = {
   saltKeysStore: SaltKeysStore;
   modalApi: ModalApi;
-  setSelection: (selection: RowSelectionState) => void;
   isSendingAction: boolean;
   setIsSendingAction: (isSending: boolean) => void;
 };
@@ -21,7 +19,6 @@ type UseAcceptSelectedFlowParams = {
 export function useAcceptSelectedFlow({
   saltKeysStore,
   modalApi,
-  setSelection,
   isSendingAction,
   setIsSendingAction,
 }: UseAcceptSelectedFlowParams) {
@@ -52,30 +49,31 @@ export function useAcceptSelectedFlow({
       }
 
       setIsSendingAction(false);
-      setSelection({});
-      saltKeysStore.refresh();
+      saltKeysStore.refreshAfterAction(result.ok);
       closeModals();
     },
-    [closeModals, saltKeysStore, setIsSendingAction, setSelection, t]
+    [closeModals, saltKeysStore, setIsSendingAction, t]
   );
 
   const handleAcceptKeys = useCallback(
     (keys: SaltKeyWithId[]) => {
       if (keys.length === 0) return;
+      const {
+        minions,
+        conflictMinions: conflicts,
+        nonConflictMinions: nonConflicts,
+      } = saltKeysStore.getActionTargets(keys);
 
       modalApi.confirm({
         title: t("master.accept-selected-confirm-title"),
         content: t("master.accept-selected-confirm-description", {
-          count: keys.length,
+          count: minions.length,
         }),
         icon: null,
         okText: tCommon("actions.yes"),
         cancelText: tCommon("actions.no"),
         okButtonProps: { loading: isSendingAction },
         onOk: async () => {
-          const { conflictMinions: conflicts, nonConflictMinions: nonConflicts } =
-            saltKeysStore.getAcceptConflicts(keys);
-
           if (conflicts.length === 0) {
             await runAccept(nonConflicts, (acceptedCount) => {
               notify.success(t("master.accept-selected-success", { count: acceptedCount }));
@@ -109,9 +107,9 @@ export function useAcceptSelectedFlow({
 
   const handleCancelAccept = useCallback(() => {
     closeModals();
-    setSelection({});
+    saltKeysStore.setSelection({});
     notify.info(t("master.accept-cancelled"));
-  }, [closeModals, setSelection, t]);
+  }, [closeModals, saltKeysStore, t]);
 
   const handleAskEach = useCallback(() => {
     setConflictModalOpen(false);
@@ -135,14 +133,14 @@ export function useAcceptSelectedFlow({
 
       if (minions.length === 0) {
         closeModals();
-        setSelection({});
+        saltKeysStore.setSelection({});
         notifyResult();
         return;
       }
 
       runAccept(minions, notifyResult);
     },
-    [closeModals, conflictMinions.length, nonConflictMinions, runAccept, setSelection, t]
+    [closeModals, conflictMinions.length, nonConflictMinions, runAccept, saltKeysStore, t]
   );
 
   return {

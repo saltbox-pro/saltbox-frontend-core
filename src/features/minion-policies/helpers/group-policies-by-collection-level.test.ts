@@ -3,6 +3,7 @@ import type {
   MinionPolicyGroupSchema,
 } from "@saltbox/saltbox-core-api-client";
 
+import { buildPolicyTableRows } from "./flatten-policy-groups";
 import { groupPoliciesByCollectionLevel } from "./group-policies-by-collection-level";
 
 function makeGroup(
@@ -20,7 +21,9 @@ function makeGroup(
       task: {
         id: taskId,
         description: "",
-        requirements: [],
+        created: "2026-01-01T00:00:00Z",
+        parent_id: null,
+        condition: null,
       },
       task_template: {
         id: `tpl-${taskId}`,
@@ -32,6 +35,43 @@ function makeGroup(
 }
 
 describe("groupPoliciesByCollectionLevel", () => {
+  it("numbers the flat list across collections and restarts each layer block in API order", () => {
+    const k = { id: "k", slug: "k", title: "K" };
+    const l = { id: "l", slug: "l", title: "L" };
+    const group = makeGroup(k, ["P", "Q", "R", "S"]);
+    const [, , r, s] = group.policies;
+    r.task.parent_id = "P";
+    r.task.condition = "only_success";
+    r.task.weight = 500;
+    s.task.parent_id = "Q";
+    s.task.condition = "any";
+    s.task.weight = 10;
+    const second = makeGroup(l, ["T", "U"]);
+    second.policies[1].task.parent_id = "T";
+    const groups = [group, second];
+
+    const flat = buildPolicyTableRows(groups);
+    const levels = groupPoliciesByCollectionLevel(groups, [{ ...k, children: [l] }]);
+
+    expect(flat).toMatchObject([
+      {
+        id: "tm-P",
+        position: 1,
+        children: [{ id: "tm-R", position: 3, policy: { task: { condition: "only_success" } } }],
+      },
+      {
+        id: "tm-Q",
+        position: 2,
+        children: [{ id: "tm-S", position: 4, policy: { task: { condition: "any" } } }],
+      },
+      { id: "tm-T", position: 5, children: [{ id: "tm-U", position: 6 }] },
+    ]);
+    expect(levels[0].blocks[0].rows).toEqual(flat.slice(0, 2));
+    expect(levels[1].blocks[0].rows).toMatchObject([
+      { id: "tm-T", position: 1, children: [{ id: "tm-U", position: 2 }] },
+    ]);
+  });
+
   it("groups blocks by tree depth and keeps API order within a level", () => {
     const tree: CollectionTreeNodeSchema[] = [
       {

@@ -1,10 +1,5 @@
 import { ReloadOutlined } from "@ant-design/icons";
-import {
-  EMPTY_VALUE,
-  FastTable,
-  FastTableRowExpander,
-  FastTableTotalBar,
-} from "@saltbox/saltbox-frontend-common";
+import { EMPTY_VALUE, FastTable, FastTableTotalBar } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
   Button,
@@ -26,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
+import { PolicyConditionTag } from "saltbox-core/shared/components/task/policy-condition-tag";
 import { INSTANT_COLLAPSE_MOTION } from "saltbox-core/shared/constants/collapse-motion";
 
 import { buildPolicyTableRows, type MinionPolicyTableRow } from "../helpers/flatten-policy-groups";
@@ -36,9 +32,15 @@ import type { MinionPoliciesStore } from "../store/minion-policies-store";
 
 import styles from "./minion-policies-tab.module.css";
 import { MinionPolicyLink } from "./minion-policy-link";
-import { PolicyConditionTag } from "./policy-condition-tag";
 
 const columnHelper = createColumnHelper<MinionPolicyTableRow>();
+
+const policyTreeOptions = {
+  getRowId: (row: MinionPolicyTableRow) => row.id,
+  getSubRows: (row: MinionPolicyTableRow) => row.children,
+  forceExpandAll: true,
+  showTreeLines: true,
+};
 
 type ViewMode = "layers" | "flat";
 
@@ -156,21 +158,18 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                   styles.policyRowTitle,
                   isCollectionAnchor && styles.collectionBlockActive
                 )}
-                style={
-                  row.depth > 0
-                    ? {
-                        paddingLeft: `calc(var(--policy-tree-root-offset) + ${row.depth - 1} * var(--policy-tree-level-step))`,
-                      }
-                    : undefined
-                }
               >
-                {row.depth > 0 && (
-                  <span className={styles.policyTreeBranch} aria-hidden>
-                    └
-                  </span>
-                )}
-                <FastTableRowExpander row={row} reserveSpace />
-                <PolicyConditionTag condition={row.original.condition} />
+                <span
+                  className={styles.policyPosition}
+                  title={
+                    mode === "flat"
+                      ? t("minions.policies.minion-position")
+                      : t("policy-placement.collection-position")
+                  }
+                >
+                  №{row.original.position}
+                </span>
+                <PolicyConditionTag condition={row.original.policy.task.condition ?? null} />
                 <MinionPolicyLink assignmentId={row.original.policy.id} onOpen={store.openPolicy}>
                   {getValue()}
                 </MinionPolicyLink>
@@ -180,7 +179,7 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
           meta: { width: "55%", minWidth: 520 },
         }
       ),
-    [flatCollectionAnchorId, i18n.language, store, t]
+    [flatCollectionAnchorId, i18n.language, mode, store, t]
   );
 
   const statusColumn = useMemo(
@@ -280,12 +279,8 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                         tableId={`core-minion-policies-layer-${block.collectionId}`}
                         columns={layerColumns}
                         data={block.rows}
-                        getRowId={(row) => row.id}
-                        getSubRows={(row) => row.children}
-                        forceExpandAll
+                        {...policyTreeOptions}
                         expandResetKey={isActive ? selectedCollectionId : null}
-                        showTreeExpander={false}
-                        treeIndentSize={0}
                         enableColumnSettings={false}
                         isRowActive={() => isActive}
                         hideFooter
@@ -345,12 +340,8 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
                   tableId="core-minion-policies"
                   columns={flatColumns}
                   data={flatRows}
-                  getRowId={(row) => row.id}
-                  getSubRows={(row) => row.children}
-                  forceExpandAll
+                  {...policyTreeOptions}
                   expandResetKey={selectedCollectionId}
-                  showTreeExpander={false}
-                  treeIndentSize={0}
                   enableColumnSettings={false}
                   isRowActive={(row) =>
                     selectedCollectionId != null && row.collectionId === selectedCollectionId

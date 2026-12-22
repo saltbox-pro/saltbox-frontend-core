@@ -1,6 +1,5 @@
 import { publish, UiEvent } from "@saltbox/saltbox-frontend-common";
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { act, render } from "@testing-library/react";
 
 import { fetchMinionPresence } from "../api/fetch-minion-presence";
 
@@ -11,9 +10,7 @@ jest.mock("../api/fetch-minion-presence", () => ({
 }));
 
 it("loads the selected week without polling or reloading on visibility changes", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   jest.useFakeTimers();
-  const root = createRoot(document.createElement("div"));
   const past = new Date(2026, 9, 26);
 
   function Chart({ week }: { week?: Date }) {
@@ -22,7 +19,7 @@ it("loads the selected week without polling or reloading on visibility changes",
   }
 
   try {
-    await act(async () => root.render(<Chart />));
+    const { rerender } = render(<Chart />);
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await jest.advanceTimersByTimeAsync(120_000);
@@ -32,12 +29,11 @@ it("loads the selected week without polling or reloading on visibility changes",
       publish(UiEvent.MinionDataRefreshed, { minionId: "client" });
     });
     expect(fetchMinionPresence).toHaveBeenCalledTimes(2);
-    await act(async () => root.render(<Chart key="past" week={past} />));
+    rerender(<Chart key="past" week={past} />);
     await act(async () => jest.advanceTimersByTimeAsync(120_000));
     expect(fetchMinionPresence).toHaveBeenCalledTimes(3);
     expect(fetchMinionPresence).toHaveBeenLastCalledWith("id", "root", past);
   } finally {
-    act(() => root.unmount());
     jest.useRealTimers();
   }
 });

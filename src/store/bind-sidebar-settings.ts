@@ -1,5 +1,6 @@
 import {
   type AuthStoreWithAccessToken,
+  type MenuLayoutPort,
   type SidebarLayout,
   ensureUserSettingsLoaded,
   flushUserSettings,
@@ -10,14 +11,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { reaction } from "mobx";
 
-export type MenuLayoutPort = {
-  setLayoutPersister: (
-    persist: ((layout: SidebarLayout | undefined) => Promise<void>) | null
-  ) => void;
-  applyStoredLayout: (layout: SidebarLayout | undefined) => void;
-  setLayoutLoader?: (load: (() => void) | null) => void;
-  failLayoutLoad?: () => void;
-};
+export type { MenuLayoutPort };
 
 const toLayoutKey = (layout: SidebarLayout | undefined): string => JSON.stringify(layout ?? null);
 

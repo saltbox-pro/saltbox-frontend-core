@@ -1,4 +1,8 @@
 {
+  "fast-table": {
+    "expand-row": "$t(common:fast-table.expand-row)",
+    "collapse-row": "$t(common:fast-table.collapse-row)"
+  },
   "minions": {
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
@@ -73,7 +77,9 @@
       "condition-any": "After parent finishes with any result",
       "condition-only-success": "Only after parent succeeds",
       "condition-only-failed": "Only after parent fails",
+      "condition-unknown": "Unknown condition",
       "execution-order": "Execution order",
+      "minion-position": "Execution order on the minion",
       "collections": "Collections",
       "filter-member-collections": "Show minion collections",
       "filter-member-collections-clear": "Show all collections",
@@ -392,7 +398,36 @@
     "popover-user-info-last-name": "Last Name",
     "popover-user-info-title": "User Profile Info"
   },
+  "policy-placement": {
+    "parent": "Parent policy",
+    "root": "No dependency",
+    "any": "After any completion",
+    "success": "Only on success",
+    "condition-required": "Select a start condition",
+    "order": "Execution order",
+    "order-hint": "Policies with the same parent run in ascending order of weight. A new policy follows existing policies of equal weight",
+    "invalid-weight": "Enter a whole number",
+    "weight-out-of-range": "The number is outside the allowed range",
+    "position": "Policy position",
+    "show-all": "Show all ({{total}})",
+    "more_one": "{{count}} more policy",
+    "more_other": "{{count}} more policies",
+    "nearest": "Nearest only",
+    "collection-position": "Execution order in the collection",
+    "stopped": "The parent policy is stopped. The child policy cannot run until the parent resumes",
+    "conflict-label": "Dependency conflict",
+    "conflict": "Resolve the dependency conflict on the parent policy page before starting it",
+    "changed": "The policy order has changed. Review the new position and confirm creation again",
+    "removed": "The parent policy is unavailable. Select another policy or \"No dependency\"",
+    "load-error": "Could not load collection policies",
+    "actual-order": "The order changed during creation. The actual policy position is shown below",
+    "unverified": "Could not verify the new policy position. Reload the list or open the policy",
+    "open": "Open policy"
+  },
   "policy-create": {
+    "confirm-title": "Create policy",
+    "confirm-description": "The policy will apply to all minions in the \"{{collectionName}}\" collection. Start it separately after creation",
+    "disabled-tooltip": "Policies apply to the entire collection. Clear the filters and deselect all minions",
     "configure-policy-title": "Policy Configuration",
     "create-button": "Create Policy",
     "create-with-function": "Create policy with function \"{{name}}\"",
@@ -404,6 +439,7 @@
     "target-masters-not-accepted": "Some minions are connected to masters that are not accepted or not registered: the policy may not run on them"
   },
   "task-create": {
+    "invalid-target": "Could not verify the target minions. Close this window and select them again",
     "configure-task-title": "Task Configuration",
     "create-button": "Create Task",
     "create-with-function": "Create task with function \"{{name}}\"",
@@ -431,6 +467,7 @@
     "max-parallel-jobs-tooltip": "Maximal number of parallel jobs",
     "max-jobs-count-at-same-time-error-required": "Max jobs count at same time is required",
     "ttl": "Command response timeout",
+    "ttl-error-max": "Command response timeout must not exceed {{max}} seconds",
     "ttl-tooltip": "Maximum time to wait for the task's commands to respond. Service default is used if empty",
     "ttl-task": "Task lifetime",
     "ttl-task-tooltip": "How long the task may run after it is started. When the time is up, the task is stopped. Unlimited if empty",
@@ -464,6 +501,36 @@
     "function-schema-hint": "Function reference"
   },
   "task": {
+    "policy-blocked": "Run and retry are blocked until the dependencies are confirmed",
+    "old-dependencies": "Previous dependencies",
+    "policy-filter-removed": "Migration removed the policy filter. The policy now applies to the whole collection",
+    "confirm-policy-scope": "Continue running policy #{{policyId}} for the \"{{collectionName}}\" collection?",
+    "conflict": {
+      "multiple_parents": "Multiple parents",
+      "self_reference": "The policy references itself",
+      "missing_parent": "Parent not found",
+      "other_collection": "The parent belongs to another collection",
+      "cycle": "Dependency cycle detected",
+      "invalid_condition": "Invalid condition",
+      "only_failed": "The failure-only condition is no longer supported",
+      "unknown": "Dependency conflict"
+    },
+    "dependency": {
+      "keep": "Confirm dependency",
+      "detach": "Remove dependency",
+      "confirm-none": "Confirm running without dependency",
+      "keep-title": "Dependency confirmation",
+      "keep-description": "The policy will run after policy #{{parentId}} with the condition \"{{condition}}\"",
+      "keep-question": "Confirm the dependency of policy #{{policyId}}?",
+      "detach-title": "Dependency removal",
+      "detach-description": "The policy will run without a parent in the order of its weight",
+      "run-manually": "The policy will not start automatically. Run it manually after confirming",
+      "run-after-stopping": "You can run the policy manually once it has stopped",
+      "detach-question": "Remove the dependency of policy #{{policyId}}?",
+      "resolve-error": "Failed to save the policy dependency"
+    },
+    "creation-uncertain": "The creation result is unknown. Close this form and check the list before trying again",
+    "action-uncertain": "The operation result is unknown. The data has been refreshed, check the status before trying again",
     "details": {
       "template-info": "General information",
       "template-title": "Title",
@@ -539,10 +606,10 @@
       "table-in-work": "In Work",
       "table-busy": "Busy",
       "table-blocked": "Blocked",
-      "table-unreachable": "Unreachable",
+      "table-unreachable": "Unmet condition",
       "table-busy-title": "The minion is busy with another task or policy",
       "table-blocked-title": "Waiting for previous policies to finish",
-      "table-unreachable-title": "Dependency condition was not met, the policy will not be started",
+      "table-unreachable-title": "The run condition cannot be met right now. It will be checked again when the parent status changes",
       "table-failed": "Failed",
       "table-success": "Success",
       "table-pending": "Pending",
@@ -755,9 +822,9 @@
     "reject-selected-success": "Selected keys were rejected successfully: {{count}}",
     "reject-selected-failed": "Failed to reject selected keys",
     "delete-selected-confirm-title": "Delete selected keys",
-    "delete-selected-confirm-description": "Are you sure you want to delete selected Salt keys ({{count}}) of master \"{{master}}\"?",
+    "delete-selected-confirm-description": "Delete all keys for the selected minions ({{count}}) on master \"{{master}}\"?",
     "delete-confirm-input-hint": "Enter \"DELETE\" to confirm",
-    "delete-selected-success": "Selected keys were deleted successfully: {{count}}",
+    "delete-selected-success": "Deleted the keys for the selected minions ({{count}}).",
     "delete-selected-failed": "Failed to delete selected keys",
     "accept-all-confirm-title": "Accept all keys",
     "accept-all-confirm-description": "Are you sure you want to accept all keys: {{count}}?",
@@ -788,6 +855,7 @@
     "drawer-key-reject": "Reject key",
     "drawer-key-delete": "Delete key",
     "delete-key-accepted-warning": "All keys of minion \"{{minionId}}\" will be deleted, including the accepted one.",
+    "delete-keys-accepted-warning": "Accepted keys will also be deleted for {{count}} minions.",
     "filter-by-status": "Filter by key status"
   },
   "pillar": {
@@ -898,7 +966,7 @@
     "period-1-day": "the last day",
     "period-selected": "the selected period",
     "period-all-time": "all time",
-    "job-execution-duration-actual-tooltip": "Actual job execution time",
+    "job-execution-duration-actual-tooltip": "Time from job creation until now or the last update of a completed job",
     "job-execution-duration-max-tooltip": "Maximum allowed job execution time after which the job ends with timeout",
     "ttl-label": "Time to live (TTL)",
     "ttl-unlimited": "Unlimited",
@@ -962,6 +1030,7 @@
     "expand-all": "Expand all",
     "collapse-default": "Collapse",
     "step": {
+      "execution-error": "Execution error",
       "technical-output": "Technical output",
       "return-code": "Return code: {{code}}",
       "skip-requisite": "Not executed due to a failure in a required step.",
@@ -1610,16 +1679,18 @@
     "stop-confirm-title_policy": "Stop policies",
     "stop-confirm-description_policy": "Stop selected policies ({{count}})?",
     "failed-tasks_policy": "Failed policies: {{ids}}",
-    "not-found-tasks_policy": "Policies not found: {{ids}}",
+    "unknown-result": "The stop result is unknown. Check the statuses before retrying",
     "select-tasks": "Select tasks",
     "stop-error": "Failed to stop selected tasks",
     "api-unavailable": "Tasks API is not available",
     "stop-confirm-title": "Stop tasks",
     "stop-confirm-description": "Are you sure you want to stop selected tasks: {{count}}?",
     "skipped-description": "Skipped (action unavailable): {{count}}",
-    "result": "Done: {{succeeded}}, failed: {{failed}}, skipped: {{skipped}}, not found: {{notFound}}",
+    "result": "Done: {{succeeded}}, failed: {{failed}}, skipped: {{skipped}}, missing from response: {{missing}}",
     "failed-tasks": "Failed tasks: {{ids}}",
-    "not-found-tasks": "Tasks not found: {{ids}}"
+    "missing-statuses": "Current statuses for IDs missing from the stop response: {{ids}}",
+    "not-found": "not found",
+    "unknown-status": "could not verify"
   },
   "errors": {
     "form-validation": "Form validation error"
@@ -1663,12 +1734,10 @@
         "in_work": "Minions in work",
         "pending": "Pending minions",
         "success": "Successful minions",
-        "unreachable": "Unreachable minions"
+        "unreachable": "Minions with an unmet condition"
       },
-      "requirements": {
-        "result_type": "Task result type",
-        "task_id": "Task ID"
-      },
+      "parent_id": "Parent policy ID",
+      "condition": "Run condition",
       "status": {
         "created": "Status created",
         "data": "Status data",
@@ -1689,9 +1758,5 @@
         "sub": "User ID"
       }
     }
-  },
-  "fast-table": {
-    "expand-row": "$t(common:fast-table.expand-row)",
-    "collapse-row": "$t(common:fast-table.collapse-row)"
   }
 }

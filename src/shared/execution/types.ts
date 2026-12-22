@@ -8,6 +8,7 @@ import {
   type TaskMinionListResponse,
   type TaskModel,
 } from "@saltbox/saltbox-core-api-client";
+import { parseApiDatetime } from "@saltbox/saltbox-frontend-common";
 
 export const ExecutionKind = {
   Task: "task",
@@ -49,10 +50,28 @@ export type ExecutionMinionsCount =
   | null
   | undefined;
 
+export function latestExecution<T extends { modified: string }>(
+  current: T,
+  incoming: Partial<T> & { modified: string }
+): T {
+  if (
+    incoming.modified !== current.modified &&
+    parseApiDatetime(incoming.modified).isBefore(parseApiDatetime(current.modified))
+  ) {
+    return current;
+  }
+  // Пропущенные в событии поля сохраняются. Явные null снимают связь с родителем.
+  return { ...current, ...incoming };
+}
+
+export function hasPolicyFields(model: object): boolean {
+  return "weight" in model || "parent_id" in model || "condition" in model;
+}
+
 export function isPolicyExecution(
   model: ExecutionModel | ExecutionListItem | null | undefined
 ): model is PolicyModel | PolicyListResponseSchema {
-  return model != null && "requirements" in model;
+  return model != null && hasPolicyFields(model);
 }
 
 export function resolveExecutionKind(

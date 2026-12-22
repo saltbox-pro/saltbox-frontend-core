@@ -1,7 +1,7 @@
 import type { PolicyMinionForPolicySchema } from "@saltbox/saltbox-core-api-client";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { runInAction } from "mobx";
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { observer } from "mobx-react-lite";
 
 import { fetchMinionPolicies } from "../api/fetch-minion-policies";
 import { fetchPolicy } from "../api/fetch-policy";
@@ -26,7 +26,7 @@ function createStore() {
     obj_id: "policy",
     created: "",
     modified: "",
-    task: { id: "policy" },
+    task: { id: "policy", created: "2026-03-01T10:00:00Z" },
     status: "pending",
   };
   store.groups = [
@@ -35,43 +35,31 @@ function createStore() {
   return store;
 }
 
-it("opens the owner by obj_id, keeps the source mounted and cancels loading on return", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+it("opens the owner by obj_id, keeps the source mounted and cancels loading on return", () => {
   const load = jest.mocked(fetchPolicy);
   load.mockReturnValueOnce(new Promise(() => undefined));
   const store = createStore();
-  const target = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(target);
-  try {
-    await act(async () =>
-      root.render(
-        <MinionPolicyPanel store={store}>
-          <input />
-          <MinionPolicyLink assignmentId="assignment" onOpen={store.openPolicy}>
-            Policy
-          </MinionPolicyLink>
-        </MinionPolicyPanel>
-      )
-    );
-    const input = target.querySelector("input");
-    const opener = target.querySelector("button");
-    await act(async () => target.querySelector("button")?.click());
-    expect(load).toHaveBeenCalledWith("policy", expect.any(AbortSignal));
-    const signal = load.mock.calls[0][1];
-    expect(signal.aborted).toBe(false);
-    expect(input?.closest("[hidden]")).toBeTruthy();
-    act(() =>
-      target.querySelector<HTMLButtonElement>('button[aria-label="actions.back"]')?.click()
-    );
-    expect(signal.aborted).toBe(true);
-    expect(target.querySelector("input")).toBe(input);
-    expect(input?.closest("[hidden]")).toBeNull();
-    expect(store.selectedPolicy).toBeUndefined();
-    expect(document.activeElement).toBe(opener);
-  } finally {
-    act(() => root.unmount());
-    target.remove();
-  }
+  render(
+    <MinionPolicyPanel store={store}>
+      <input />
+      <MinionPolicyLink assignmentId="assignment" onOpen={store.openPolicy}>
+        Policy
+      </MinionPolicyLink>
+    </MinionPolicyPanel>
+  );
+  const input = screen.getByRole("textbox");
+  const opener = screen.getByRole("button", { name: "Policy" });
+  fireEvent.click(opener);
+  expect(load).toHaveBeenCalledWith("policy", expect.any(AbortSignal));
+  const signal = load.mock.calls[0][1];
+  expect(signal.aborted).toBe(false);
+  expect(input).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "actions.back" }));
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole("textbox")).toBe(input);
+  expect(input).toBeVisible();
+  expect(store.selectedPolicy).toBeUndefined();
+  expect(opener).toHaveFocus();
 });
 
 it("updates the selected assignment but does not reopen it after it disappears", async () => {
@@ -91,38 +79,27 @@ it("updates the selected assignment but does not reopen it after it disappears",
   expect(store.selectedPolicy).toBeUndefined();
 });
 
-it("returns focus to the tab when the policy disappears during refresh", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+it("returns focus to the tab when the policy disappears during refresh", () => {
   jest.mocked(fetchPolicy).mockReturnValueOnce(new Promise(() => undefined));
   const store = createStore();
-  const target = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(target);
-  try {
-    const renderPanel = () =>
-      root.render(
-        <div role="tabpanel" tabIndex={0}>
-          <MinionPolicyPanel store={store}>
-            {store.groups.length > 0 && (
-              <MinionPolicyLink assignmentId="assignment" onOpen={store.openPolicy}>
-                Policy
-              </MinionPolicyLink>
-            )}
-          </MinionPolicyPanel>
-        </div>
-      );
-    act(renderPanel);
-    const opener = target.querySelector("button");
-    act(() => opener?.click());
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("actions.back");
-    act(() => {
-      runInAction(() => {
-        store.groups = [];
-      });
-      renderPanel();
+  const Panel = observer(() => (
+    <div role="tabpanel" tabIndex={0}>
+      <MinionPolicyPanel store={store}>
+        {store.groups.length > 0 && (
+          <MinionPolicyLink assignmentId="assignment" onOpen={store.openPolicy}>
+            Policy
+          </MinionPolicyLink>
+        )}
+      </MinionPolicyPanel>
+    </div>
+  ));
+  render(<Panel />);
+  fireEvent.click(screen.getByRole("button", { name: "Policy" }));
+  expect(screen.getByRole("button", { name: "actions.back" })).toHaveFocus();
+  act(() => {
+    runInAction(() => {
+      store.groups = [];
     });
-    expect(document.activeElement).toBe(target.querySelector('[role="tabpanel"]'));
-  } finally {
-    act(() => root.unmount());
-    target.remove();
-  }
+  });
+  expect(screen.getByRole("tabpanel")).toHaveFocus();
 });

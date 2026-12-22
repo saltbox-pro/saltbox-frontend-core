@@ -1,13 +1,22 @@
-import { formatTimeByUserTZ, getLocalizedText } from "@saltbox/saltbox-frontend-common";
+import {
+  createSelectColumn,
+  formatTimeByUserTZ,
+  getLocalizedText,
+} from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { EntitySourceType } from "saltbox-core/shared/components/entity-source";
+import { PolicyMigrationWarning } from "saltbox-core/shared/components/task/policy-migration-warning";
 import { TaskMinionsCountProgress } from "saltbox-core/shared/components/task/task-minions-count-progress";
 import { TaskStatusBadge } from "saltbox-core/shared/components/task-status-badge";
-import { ExecutionKind, type ExecutionListItem } from "saltbox-core/shared/execution";
+import {
+  ExecutionKind,
+  getPolicyMigration,
+  type ExecutionListItem,
+} from "saltbox-core/shared/execution";
 
 const columnHelper = createColumnHelper<ExecutionListItem>();
 
@@ -32,6 +41,7 @@ export function useTaskTableColumns({
     });
 
     return [
+      createSelectColumn<ExecutionListItem>("page"),
       ...(includeTargetCollection
         ? [
             columnHelper.accessor("target_collection.title", {
@@ -51,10 +61,18 @@ export function useTaskTableColumns({
         id: "status.type",
         header: tCommon("fields.status"),
         cell: (data) => (
-          <TaskStatusBadge
-            status={data.getValue()}
-            reason={data.row.original?.status.data?.reason}
-          />
+          <>
+            <TaskStatusBadge
+              status={data.getValue()}
+              reason={data.row.original.status?.data?.reason}
+            />
+            {executionKind === ExecutionKind.Policy && (
+              <PolicyMigrationWarning
+                compact
+                migration={getPolicyMigration(data.row.original.status?.data)}
+              />
+            )}
+          </>
         ),
         meta: { width: "12%", minWidth: 190 },
       }),

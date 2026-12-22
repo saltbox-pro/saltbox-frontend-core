@@ -1,17 +1,60 @@
-import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
+import {
+  type ExecutionListItem,
+  ExecutionKind,
+  ExecutionStatus,
+} from "saltbox-core/shared/execution";
+import { isApiNotFoundError } from "saltbox-core/shared/helpers/is-api-not-found-error";
 import { apiCoreStore } from "saltbox-core/store";
 
 import { mapBulkStopResult, type TaskBulkActionResult } from "../model/map-bulk-stop-result";
 
 import { TasksApiUnavailableError } from "./tasks-api-unavailable-error";
 
+const CHECK_BATCH_SIZE = 4;
+const knownStatuses = new Set(Object.values(ExecutionStatus));
+
+export type StopCheck = { id: string; status: ExecutionStatus | "not-found" | "unknown-status" };
+
+function checkedStatus(status?: ExecutionStatus): StopCheck["status"] {
+  return status && knownStatuses.has(status) ? status : "unknown-status";
+}
+
+export async function checkMissingStops(
+  ids: string[],
+  page: ExecutionListItem[],
+  kind: ExecutionKind
+): Promise<StopCheck[]> {
+  if (!ids.length) return [];
+
+  const visible = new Map(page.map((item) => [item.id, item.status?.type]));
+  const check = async (id: string): Promise<StopCheck> => {
+    const status = visible.get(id);
+    if (status) return { id, status: checkedStatus(status) };
+    try {
+      const item =
+        kind === ExecutionKind.Policy
+          ? await apiCoreStore.policiesApi?.policyRetrieve({ pid: id })
+          : await apiCoreStore.tasksApi?.taskRetrieve({ tid: id });
+      return {
+        id,
+        status: item?.id === id ? checkedStatus(item.status?.type) : "unknown-status",
+      };
+    } catch (error) {
+      return { id, status: isApiNotFoundError(error) ? "not-found" : "unknown-status" };
+    }
+  };
+  const checks: StopCheck[] = [];
+  for (let start = 0; start < ids.length; start += CHECK_BATCH_SIZE) {
+    checks.push(...(await Promise.all(ids.slice(start, start + CHECK_BATCH_SIZE).map(check))));
+  }
+  return checks;
+}
+
 export const stopTasks = async (
   tasks: ExecutionListItem[],
-  executionKind: ExecutionKind = ExecutionKind.Task
+  executionKind: ExecutionKind
 ): Promise<TaskBulkActionResult> => {
-  if (tasks.length === 0) {
-    return { succeeded: 0, skipped: 0, failedTaskIds: [], notFoundTaskIds: [] };
-  }
+  if (!tasks.length) return mapBulkStopResult([], []);
 
   const ids = tasks.map((task) => task.id);
 

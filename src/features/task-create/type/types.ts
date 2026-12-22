@@ -9,6 +9,7 @@ import {
 import { ReactNode } from "react";
 import type { OptionList } from "react-querybuilder";
 
+import type { PlacementDraft } from "saltbox-core/features/policy-placement";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import type { DurationFieldUnit } from "saltbox-core/shared/utils/job-modal-utils";
 
@@ -26,7 +27,10 @@ export type TaskDurationValue = {
   unit: DurationFieldUnit;
 };
 
+export type PolicySettings = PlacementDraft & { description: string };
+
 export type TaskConfigurationFormData = {
+  policy?: PolicySettings;
   task_template_id: string;
   batch_size: number;
   max_retries: number;
@@ -47,10 +51,8 @@ export type CompleteTaskConfiguration = Omit<
   ttl_task?: TaskDurationValue;
 };
 
-export type TaskSettingsFormValues = Omit<
-  TaskConfigurationFormData,
-  "data" | "retry_delay" | "ttl_jobs" | "ttl_task"
->;
+export type TaskSettingsFormValues = Omit<TaskConfigurationFormData, "data" | "policy"> &
+  Partial<PolicySettings>;
 
 export type TaskOverviewData = {
   template: TaskTemplateModel;
@@ -64,7 +66,7 @@ export type TaskTemplateDraft = {
 };
 
 export type TaskCreationContext = {
-  executionKind?: ExecutionKind;
+  executionKind: ExecutionKind;
   collection?: CollectionModel;
   minionList?: Array<TaskTargetMinion>;
   query?: object;

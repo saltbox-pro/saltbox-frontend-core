@@ -13,12 +13,6 @@ jest.mock("@saltbox/saltbox-frontend-common", () => ({
   formatTimeByUserTZ: (value: string) => value,
 }));
 
-jest.mock("react-router", () => {
-  const { TextEncoder } = jest.requireActual("node:util");
-  Object.assign(globalThis, { TextEncoder });
-  return jest.requireActual("react-router");
-});
-
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string, values?: { id: string }) => values?.id ?? key }),
 }));
@@ -45,7 +39,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -64,6 +57,7 @@ it.each([
 ] as const)("shows actions in order for controller status %s", async (status, actions) => {
   const changeStatus = jest.fn();
   const rename = jest.fn();
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- root.render is react-dom, not Testing Library
   await act(async () => {
     root.render(
       <MemoryRouter>
@@ -92,7 +86,7 @@ it.each([
   );
 
   expect(container.querySelector("h2")?.textContent).toBe("Test controller");
-  expect(container.textContent).toContain("salt master");
+  expect(container).toHaveTextContent(/salt master/);
   expect(actionButton?.closest("a")).toBeNull();
   await act(async () => actionButton?.click());
 
@@ -118,6 +112,6 @@ it.each([
   const link = container.querySelector("a");
   if (link) {
     await act(async () => link.click());
-    expect(container.textContent).toBe("Controller details");
+    expect(container).toHaveTextContent(/^Controller details$/);
   }
 });

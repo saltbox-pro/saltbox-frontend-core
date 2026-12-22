@@ -1,25 +1,28 @@
-const getJestMappersFromTSConfig = require("tsconfig-paths-jest-mapper");
-const moduleNameMapper = getJestMappersFromTSConfig();
-
 /** @type {import('jest').Config} */
 const config = {
   testEnvironment: "jsdom",
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
+  testPathIgnorePatterns: ["/node_modules/", "/dist/"],
   transform: {
-    "^.+\\.tsx?$": "babel-jest",
-    "saltbox-frontend-common/dist/.*\\.m?js$": "babel-jest",
+    "^.+\\.([jt]sx?|mjs)$": "babel-jest",
   },
   transformIgnorePatterns: ["/node_modules/(?!@saltbox/saltbox-frontend-common/)"],
   moduleNameMapper: {
-    ...moduleNameMapper,
-    "^@babel/runtime/helpers/esm/(.*)$": "@babel/runtime/helpers/$1",
+    "^react$": "<rootDir>/node_modules/react",
+    "^react/(.*)$": "<rootDir>/node_modules/react/$1",
+    "^react-dom$": "<rootDir>/node_modules/react-dom",
+    "^react-dom/(.*)$": "<rootDir>/node_modules/react-dom/$1",
+    "^mobx$": "<rootDir>/node_modules/mobx",
+    "^i18next$": "<rootDir>/node_modules/i18next",
+    "^react-i18next$": "<rootDir>/node_modules/react-i18next",
+    "^saltbox-core/(.*)$": "<rootDir>/src/$1",
     "^(antd|rc-drawer)/es/(.*)$": "$1/lib/$2",
     "\\.(css|scss)$": "identity-obj-proxy",
-    "^lodash-es/(.*)$": "<rootDir>/node_modules/lodash/$1",
-    "lodash-es": "lodash",
+    "^lodash-es/(.*)$": "lodash/$1",
+    "^lodash-es$": "lodash",
   },
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json"],
-  collectCoverage: true,
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   coverageProvider: "v8",
   coverageDirectory: "coverage",
   // TODO: uncomment when / if the overall coverage become more than 50%-80%
@@ -29,7 +32,6 @@ const config = {
   //   "!src/**/*.d.ts",
   //   "!src/**/index.ts",
   // ],
-  testPathIgnorePatterns: ["/node_modules/", "/dist/"],
   clearMocks: true,
 };
 

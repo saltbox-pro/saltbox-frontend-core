@@ -1,12 +1,11 @@
 import { CheckOutlined, CloseOutlined, DeleteOutlined } from "@ant-design/icons";
 import { ActionDropdown } from "@saltbox/saltbox-frontend-common";
-import type { RowSelectionState } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 type SaltKeysActionsDropdownProps = {
-  selectedSaltKeys: RowSelectionState;
-  isSendingAction: boolean;
+  hasSelection: boolean;
+  disabled: boolean;
   unacceptedCount: number;
   onAcceptSelected?: () => void;
   onRejectSelected?: () => void;
@@ -17,8 +16,8 @@ type SaltKeysActionsDropdownProps = {
 };
 
 export function SaltKeysActionsDropdown({
-  selectedSaltKeys,
-  isSendingAction,
+  hasSelection,
+  disabled,
   unacceptedCount,
   onAcceptSelected,
   onRejectSelected,
@@ -31,7 +30,7 @@ export function SaltKeysActionsDropdown({
   const { t: tCommon } = useTranslation("common");
 
   const items = useMemo(() => {
-    if (Object.keys(selectedSaltKeys).length > 0) {
+    if (hasSelection) {
       return [
         {
           key: "accept-selected",
@@ -84,7 +83,7 @@ export function SaltKeysActionsDropdown({
   }, [
     t,
     tCommon,
-    selectedSaltKeys,
+    hasSelection,
     unacceptedCount,
     onAcceptSelected,
     onRejectSelected,
@@ -94,5 +93,5 @@ export function SaltKeysActionsDropdown({
     onDeleteAll,
   ]);
 
-  return <ActionDropdown menu={{ items }} disabled={isSendingAction} />;
+  return <ActionDropdown menu={{ items }} disabled={disabled} />;
 }

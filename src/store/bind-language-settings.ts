@@ -1,22 +1,16 @@
 import {
-  type AppLanguage,
   type AuthStoreWithAccessToken,
   ensureUserSettingsLoaded,
   flushUserSettings,
   getLanguageSetting,
+  type LocalePersistencePort,
   setLanguageSetting,
 } from "@saltbox/saltbox-frontend-common";
 import { reaction } from "mobx";
 
-export type LocaleStoreWithPersister = {
-  currentLocale: AppLanguage;
-  setPersister: (persist: ((locale: AppLanguage) => Promise<void>) | null) => void;
-  applyLocale: (locale: AppLanguage) => void;
-};
-
 export function bindLanguageSettings(
   authStore: AuthStoreWithAccessToken,
-  localeStore: LocaleStoreWithPersister
+  localeStore: LocalePersistencePort
 ): () => void {
   let isCancelled = false;
 

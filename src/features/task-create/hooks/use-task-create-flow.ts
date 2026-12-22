@@ -12,7 +12,11 @@ type UseTaskCreateFlowParams = {
 
 export function useTaskCreateFlow({ isOpen, onClose }: UseTaskCreateFlowParams) {
   const [phase, setPhase] = useState<TaskCreatePhase>("picker");
-  const [selectedTemplate, setSelectedTemplate] = useState<SelectedTaskTemplate | undefined>();
+  const [selection, setSelection] = useState<{
+    template: SelectedTaskTemplate;
+    initialDraft?: TaskTemplateDraft;
+  }>();
+  const selectedTemplate = selection?.template;
   const [modalSession, setModalSession] = useState(0);
   const [isPickerDismissing, setIsPickerDismissing] = useState(false);
 
@@ -26,7 +30,7 @@ export function useTaskCreateFlow({ isOpen, onClose }: UseTaskCreateFlowParams) 
     phaseRef.current = "picker";
     isPickerDismissingRef.current = false;
     setPhase("picker");
-    setSelectedTemplate(undefined);
+    setSelection(undefined);
     setModalSession(0);
     setIsPickerDismissing(false);
   }, []);
@@ -47,7 +51,10 @@ export function useTaskCreateFlow({ isOpen, onClose }: UseTaskCreateFlowParams) 
   const handleSelectTemplate = useCallback((template: SelectedTaskTemplate) => {
     phaseRef.current = "configuring";
     setModalSession((value) => value + 1);
-    setSelectedTemplate(template);
+    setSelection({
+      template,
+      initialDraft: draftByTemplateRef.current[getTemplateCacheKey(template)],
+    });
     setPhase("configuring");
   }, []);
 
@@ -67,7 +74,7 @@ export function useTaskCreateFlow({ isOpen, onClose }: UseTaskCreateFlowParams) 
       return;
     }
     phaseRef.current = "picker";
-    setSelectedTemplate(undefined);
+    setSelection(undefined);
     setPhase("picker");
   }, []);
 
@@ -99,17 +106,13 @@ export function useTaskCreateFlow({ isOpen, onClose }: UseTaskCreateFlowParams) 
   const isTaskModalMounted = phase === "configuring" || phase === "closing-to-picker";
   const isPickerMounted = isOpen || isPickerDismissing;
 
-  const initialDraft = selectedTemplate
-    ? draftByTemplateRef.current[getTemplateCacheKey(selectedTemplate)]
-    : undefined;
-
   return {
     isPickerMounted,
     isPickerModalOpen,
     isTaskModalMounted,
     selectedTemplate,
     modalSession,
-    initialDraft,
+    initialDraft: selection?.initialDraft,
     handleSelectTemplate,
     handleReturnToTemplatePicker,
     handleReturnedToPicker,

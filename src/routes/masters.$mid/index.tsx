@@ -1,4 +1,3 @@
-import { SaltKeyMinion, SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
 import {
   type MinionDetailTabPlugin,
   notify,
@@ -6,7 +5,6 @@ import {
   runMutation,
   useInfoDrawer,
 } from "@saltbox/saltbox-frontend-common";
-import { RowSelectionState } from "@tanstack/react-table";
 import { Flex, Modal, Tabs, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -39,20 +37,6 @@ import { SaltKeysTab } from "./-components/salt-keys-tab";
 import { useAcceptSelectedFlow } from "./-components/use-accept-selected-flow";
 import styles from "./index.module.css";
 
-function toSaltKeyMinions(
-  keys: Array<SaltKeyWithId>,
-  masterId: string | undefined
-): SaltKeyMinion[] {
-  return [
-    ...new Map(
-      keys.map((k) => [
-        k.minion_id,
-        { minion_id: k.minion_id, salt_master: masterId } as SaltKeyMinion,
-      ])
-    ).values(),
-  ];
-}
-
 const MasterPage = observer(() => {
   const { t, i18n } = useTranslation();
   const { t: tCommon } = useTranslation("common");
@@ -69,7 +53,6 @@ const MasterPage = observer(() => {
     drawerId: DRAWER_IDS.minionDetails,
   });
 
-  const [selection, setSelection] = useState<RowSelectionState>({});
   const [isSendingAction, setIsSendingAction] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmTitle, setDeleteConfirmTitle] = useState("");
@@ -108,24 +91,19 @@ const MasterPage = observer(() => {
   const { handleAcceptKeys, conflictModalProps, perKeyModalProps } = useAcceptSelectedFlow({
     saltKeysStore,
     modalApi,
-    setSelection,
     isSendingAction,
     setIsSendingAction,
   });
 
-  const getSelectedKeys = useCallback(
-    () => saltKeysStore.allSaltKeys.filter((key) => selection[key._index]),
-    [saltKeysStore, selection]
-  );
-
   const handleRejectKeys = useCallback(
     (keys: Array<SaltKeyWithId>) => {
       if (keys.length === 0) return;
+      const { minions } = saltKeysStore.getActionTargets(keys);
 
       modalApi.confirm({
         title: t("master.reject-selected-confirm-title"),
         content: t("master.reject-selected-confirm-description", {
-          count: keys.length,
+          count: minions.length,
         }),
         icon: null,
         okText: tCommon("actions.yes"),
@@ -134,7 +112,7 @@ const MasterPage = observer(() => {
         onOk: async () => {
           setIsSendingAction(true);
           const result = await runMutation({
-            run: () => rejectSaltKeys(toSaltKeyMinions(keys, masterId)),
+            run: () => rejectSaltKeys(minions),
             errorMessage: t("master.reject-selected-failed"),
           });
           if (result.ok) {
@@ -143,27 +121,35 @@ const MasterPage = observer(() => {
             );
           }
           setIsSendingAction(false);
-          setSelection({});
-          saltKeysStore.refresh();
+          saltKeysStore.refreshAfterAction(result.ok);
         },
       });
     },
-    [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]
+    [isSendingAction, modalApi, saltKeysStore, t, tCommon]
   );
 
   const handleDeleteKeys = useCallback(
-    (keys: Array<SaltKeyWithId>, warning?: string) => {
+    (keys: Array<SaltKeyWithId>) => {
       if (keys.length === 0) return;
+      const { minions, conflictMinions } = saltKeysStore.getActionTargets(keys);
 
       modalApi.confirm({
         title: t("master.delete-selected-confirm-title"),
         content: (
           <Flex vertical gap="small">
             {t("master.delete-selected-confirm-description", {
-              count: keys.length,
+              count: minions.length,
               master: masterId,
             })}
-            {warning && <Typography.Text type="danger">{warning}</Typography.Text>}
+            {conflictMinions.length > 0 && (
+              <Typography.Text type="danger">
+                {conflictMinions.length === 1
+                  ? t("master.delete-key-accepted-warning", {
+                      minionId: conflictMinions[0].minion_id,
+                    })
+                  : t("master.delete-keys-accepted-warning", { count: conflictMinions.length })}
+              </Typography.Text>
+            )}
           </Flex>
         ),
         icon: null,
@@ -172,7 +158,6 @@ const MasterPage = observer(() => {
         okButtonProps: { danger: true, loading: isSendingAction },
         onOk: async () => {
           setIsSendingAction(true);
-          const minions = toSaltKeyMinions(keys, masterId);
           const result = await runMutation({
             run: () => deleteSaltKeys(minions),
             errorMessage: t("master.delete-selected-failed"),
@@ -181,27 +166,15 @@ const MasterPage = observer(() => {
             notify.success(t("master.delete-selected-success", { count: minions.length }));
           }
           setIsSendingAction(false);
-          setSelection({});
-          saltKeysStore.refresh();
+          saltKeysStore.refreshAfterAction(result.ok);
         },
       });
     },
     [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]
   );
 
-  const handleDeleteDrawerKey = useCallback(
-    (saltKey: SaltKeyWithId) => {
-      const warning =
-        saltKey.status !== SaltKeyStatusType.Accepted && saltKeysStore.hasAcceptedKey(saltKey)
-          ? t("master.delete-key-accepted-warning", { minionId: saltKey.minion_id })
-          : undefined;
-      handleDeleteKeys([saltKey], warning);
-    },
-    [handleDeleteKeys, saltKeysStore, t]
-  );
-
   const handleAcceptAll = useCallback(() => {
-    if (Object.keys(selection).length !== 0) return;
+    if (saltKeysStore.hasSelection) return;
 
     modalApi.confirm({
       title: t("master.accept-all-confirm-title"),
@@ -222,14 +195,13 @@ const MasterPage = observer(() => {
           );
         }
         setIsSendingAction(false);
-        setSelection({});
-        saltKeysStore.refresh();
+        saltKeysStore.refreshAfterAction(result.ok);
       },
     });
-  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t, tCommon]);
+  }, [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]);
 
   const handleRejectAll = useCallback(() => {
-    if (Object.keys(selection).length !== 0) return;
+    if (saltKeysStore.hasSelection) return;
 
     modalApi.confirm({
       title: t("master.reject-all-confirm-title"),
@@ -250,14 +222,13 @@ const MasterPage = observer(() => {
           );
         }
         setIsSendingAction(false);
-        setSelection({});
-        saltKeysStore.refresh();
+        saltKeysStore.refreshAfterAction(result.ok);
       },
     });
-  }, [isSendingAction, masterId, modalApi, saltKeysStore, selection, t, tCommon]);
+  }, [isSendingAction, masterId, modalApi, saltKeysStore, t, tCommon]);
 
   const handleDeleteAll = useCallback(() => {
-    if (Object.keys(selection).length !== 0) return;
+    if (saltKeysStore.hasSelection) return;
 
     setDeleteConfirmTitle(t("master.delete-all-confirm-title"));
     setDeleteConfirmDescription(t("master.delete-all-confirm-description", { master: masterId }));
@@ -272,11 +243,10 @@ const MasterPage = observer(() => {
         notify.success(t("master.delete-all-success", { count: totalBeforeDelete }));
       }
       setIsSendingAction(false);
-      setSelection({});
-      saltKeysStore.refresh();
+      saltKeysStore.refreshAfterAction(result.ok);
     });
     setDeleteConfirmOpen(true);
-  }, [masterId, saltKeysStore, selection, t]);
+  }, [masterId, saltKeysStore, t]);
 
   const handleSaltKeyRowClick = useCallback(
     (saltKey: SaltKeyWithId) => {
@@ -316,13 +286,11 @@ const MasterPage = observer(() => {
           <SaltKeysTab
             store={saltKeysStore}
             drawer={drawer}
-            selection={selection}
-            onSelectionChange={setSelection}
             isSendingAction={isSendingAction}
             onRowClick={handleSaltKeyRowClick}
-            onAcceptSelected={() => handleAcceptKeys(getSelectedKeys())}
-            onRejectSelected={() => handleRejectKeys(getSelectedKeys())}
-            onDeleteSelected={() => handleDeleteKeys(getSelectedKeys())}
+            onAcceptSelected={() => handleAcceptKeys(saltKeysStore.selectedKeys)}
+            onRejectSelected={() => handleRejectKeys(saltKeysStore.selectedKeys)}
+            onDeleteSelected={() => handleDeleteKeys(saltKeysStore.selectedKeys)}
             onAcceptAll={handleAcceptAll}
             onRejectAll={handleRejectAll}
             onDeleteAll={handleDeleteAll}
@@ -334,8 +302,6 @@ const MasterPage = observer(() => {
       drawer,
       saltKeysStore,
       isSendingAction,
-      selection,
-      getSelectedKeys,
       handleSaltKeyRowClick,
       handleAcceptKeys,
       handleRejectKeys,
@@ -384,7 +350,7 @@ const MasterPage = observer(() => {
               disabled={isSendingAction || saltKeysStore.isLoading}
               onAccept={() => handleAcceptKeys([drawerKey])}
               onReject={() => handleRejectKeys([drawerKey])}
-              onDelete={() => handleDeleteDrawerKey(drawerKey)}
+              onDelete={() => handleDeleteKeys([drawerKey])}
             />
           )
         }

@@ -1,3 +1,4 @@
+import type { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import type { OptionList } from "react-querybuilder";
 
 import { type ExecutionKind, type ExecutionModel } from "saltbox-core/shared/execution";
@@ -20,7 +21,7 @@ export type TaskDetailsData = {
   };
   target: {
     collection?: string;
-    minionIds?: string[];
+    minions?: TaskTargetMinion[];
     isQueryBased?: boolean;
     userQuery?: object;
     userQueryFilterSchema?: OptionList;

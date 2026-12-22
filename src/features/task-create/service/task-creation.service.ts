@@ -3,17 +3,21 @@ import type {
   TaskCreateRequestSchema,
   TaskData,
   TaskTargetingMasterSchema,
-  TaskTargetingMastersBody,
+  PolicyTargetingMastersRequestSchema,
+  TaskTargetingMastersRequestSchema,
+  TaskTargetingSchema,
   TaskTemplateModel,
 } from "@saltbox/saltbox-core-api-client";
 import { isValidDataWithAjv } from "@saltbox/saltbox-frontend-common";
 
+import { buildPlacementRequest } from "saltbox-core/features/policy-placement";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { apiCoreStore } from "saltbox-core/store";
 
 import { durationPartsToSeconds, durationValueToSeconds } from "../helpers/duration-parts";
+import { getTaskTargeting } from "../helpers/get-task-target-mode";
 import type {
   CompleteTaskConfiguration,
   TaskConfigurationFormData,
@@ -21,6 +25,10 @@ import type {
 } from "../type/types";
 
 type ExecutionCreateRequest = TaskCreateRequestSchema | PolicyCreateRequestSchema;
+
+export type TargetingMastersRequest =
+  | TaskTargetingMastersRequestSchema
+  | PolicyTargetingMastersRequestSchema;
 
 export class TaskCreationService {
   buildCreateRequest(
@@ -31,9 +39,14 @@ export class TaskCreationService {
     const isCustomFunction = isDefaultTaskTemplate(taskTemplate);
 
     return {
-      task_template_id: isCustomFunction ? null : formData.task_template_id,
+      task_template_id: isCustomFunction ? undefined : formData.task_template_id,
       fun: isCustomFunction ? taskTemplate?.fun : undefined,
-      ...this.buildTargeting(context),
+      ...(context.executionKind === ExecutionKind.Policy &&
+        formData.policy && {
+          description: formData.policy.description,
+          ...buildPlacementRequest(formData.policy),
+        }),
+      targeting: this.buildTargeting(context),
       batch_size: formData.batch_size,
       max_retries: formData.max_retries,
       retry_delay: durationValueToSeconds(formData.retry_delay),
@@ -46,10 +59,7 @@ export class TaskCreationService {
     };
   }
 
-  async createTask(
-    request: ExecutionCreateRequest,
-    executionKind: ExecutionKind | undefined
-  ): Promise<string> {
+  async createTask(request: ExecutionCreateRequest, executionKind: ExecutionKind): Promise<string> {
     if (executionKind === ExecutionKind.Policy) {
       const pending = apiCoreStore.policiesApi?.policyCreate({
         PolicyCreateRequestSchema: request,
@@ -78,24 +88,24 @@ export class TaskCreationService {
   buildTargetingMastersBody(
     context: TaskCreationContext,
     taskTemplate?: TaskTemplateModel
-  ): TaskTargetingMastersBody {
+  ): TargetingMastersRequest {
     return {
-      ...this.buildTargeting(context),
-      task_template_id: isDefaultTaskTemplate(taskTemplate) ? null : taskTemplate?.id,
+      targeting: this.buildTargeting(context),
+      task_template_id: isDefaultTaskTemplate(taskTemplate) ? undefined : taskTemplate?.id,
     };
   }
 
   async loadTargetingMasters(
-    body: TaskTargetingMastersBody,
-    executionKind?: ExecutionKind
+    body: TargetingMastersRequest,
+    executionKind: ExecutionKind
   ): Promise<Array<TaskTargetingMasterSchema>> {
     const response =
       executionKind === ExecutionKind.Policy
         ? await apiCoreStore.policiesApi?.policyTargetingMasters({
-            TaskTargetingMastersBody: body,
+            PolicyTargetingMastersRequestSchema: body,
           })
         : await apiCoreStore.tasksApi?.taskTargetingMasters({
-            TaskTargetingMastersBody: body,
+            TaskTargetingMastersRequestSchema: body,
           });
 
     if (!response) {
@@ -117,14 +127,10 @@ export class TaskCreationService {
     };
   }
 
-  private buildTargeting(
-    context: TaskCreationContext
-  ): Pick<TaskCreateRequestSchema, "collection_slug" | "minions" | "query"> {
-    return {
-      collection_slug: context.collection?.slug ?? context.slug,
-      minions: context.minionList ?? [],
-      query: context.query ?? {},
-    };
+  private buildTargeting(context: TaskCreationContext): TaskTargetingSchema {
+    const targeting = getTaskTargeting(context);
+    if (!targeting) throw new Error("Invalid task targeting");
+    return targeting;
   }
 
   private filterTaskData(data: TaskData, taskTemplate?: TaskTemplateModel): TaskData | undefined {

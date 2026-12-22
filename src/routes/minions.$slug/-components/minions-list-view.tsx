@@ -1,13 +1,11 @@
-import { TaskTargetMinion } from "@saltbox/saltbox-core-api-client";
 import {
-  FastTable,
   AcceptedMastersActionButton,
-  SelectedItemsCounter,
+  FastTable,
+  isMongoQueryEmpty,
 } from "@saltbox/saltbox-frontend-common";
-import { RowSelectionState } from "@tanstack/react-table";
 import { Flex, message, theme } from "antd";
 import { observer } from "mobx-react-lite";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import Parcel from "single-spa-react/parcel";
@@ -18,6 +16,7 @@ import {
   TaskCreateModal,
   useTaskWorkflow,
 } from "saltbox-core/features/task-workflow";
+import { ActionButtonWithTooltip } from "saltbox-core/shared/components/action-button-with-tooltip";
 import { AddTaskIcon } from "saltbox-core/shared/components/icons";
 import { MinionsQueryBuilder } from "saltbox-core/shared/components/minions-query-builder";
 import { MinionsTableWithDetailsDrawer } from "saltbox-core/shared/components/minions-table-with-details-drawer";
@@ -32,6 +31,7 @@ import {
 
 import { MinionsActionsDropdown } from "./minions-actions-dropdown";
 import styles from "./minions-list-view.module.css";
+import { useMinionSelection } from "./use-minion-selection";
 
 type MinionListViewProps = {
   slug: string;
@@ -40,8 +40,6 @@ type MinionListViewProps = {
   showFilter: boolean;
   onAddFilter: () => void;
 };
-
-type SelectedMinion = TaskTargetMinion & { mid: string };
 
 export const MinionsListView = observer((props: MinionListViewProps) => {
   const { mid } = useParams();
@@ -54,7 +52,12 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
   const [minionsStore] = useState(
     () => new MinionsStore(props.filterStore.searchMongoDBQuery, undefined)
   );
-  const [selection, setSelection] = useState<RowSelectionState>({});
+  const {
+    rowSelection,
+    selectedItems: selectedMinions,
+    handleRowSelectionChange,
+    clearSelection,
+  } = useMinionSelection(minionsStore.minions);
 
   const searchQueryKey = JSON.stringify(props.filterStore.searchMongoDBQuery);
   const shouldWaitForFilterSchema =
@@ -76,35 +79,16 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
     props.filterStore,
   ]);
 
+  useLayoutEffect(clearSelection, [clearSelection, props.slug, searchQueryKey]);
+
   const applySearchFilters = useCallback(() => {
+    clearSelection();
     minionsStore.syncAndLoad(props.slug, props.filterStore.searchMongoDBQuery);
-  }, [minionsStore, props.slug, props.filterStore]);
-
-  const clearSelection = useCallback(() => {
-    setSelection({});
-  }, []);
-
-  const handleFilterSearch = useCallback(() => {
-    clearSelection();
-    applySearchFilters();
-  }, [clearSelection, applySearchFilters]);
-
-  const handleFilterReset = useCallback(() => {
-    clearSelection();
-    applySearchFilters();
-  }, [clearSelection, applySearchFilters]);
-
-  const selectedMinions: SelectedMinion[] = useMemo(() => {
-    return Object.keys(selection)
-      .filter((mongoId) => Boolean(selection[mongoId]))
-      .map((mongoId: string) => minionsStore.minions.find((minion) => minion.id === mongoId))
-      .filter((minion): minion is NonNullable<typeof minion> => Boolean(minion))
-      .map((minion) => {
-        return { salt_master: minion.master, minion_id: minion.minion_id, mid: minion.id };
-      });
-  }, [minionsStore.minions, selection]);
+  }, [clearSelection, minionsStore, props.slug, props.filterStore]);
 
   const selectedMinionsCount = selectedMinions.length;
+  const isPolicyCreateDisabled =
+    selectedMinionsCount > 0 || !isMongoQueryEmpty(props.filterStore.searchMongoDBQuery);
 
   const {
     isTaskCreateOpen,
@@ -115,6 +99,11 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
     goToTaskPage,
     goToPolicyPage,
   } = useTaskWorkflow();
+
+  // Выборка может измениться, пока проверяются принятые контроллеры.
+  useLayoutEffect(() => {
+    if (isPolicyCreateOpen && isPolicyCreateDisabled) closeModal();
+  }, [isPolicyCreateOpen, isPolicyCreateDisabled, closeModal]);
 
   const reloadMinions = useCallback(() => {
     minionsStore.loadMinions(props.slug);
@@ -152,8 +141,8 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
           <MinionsQueryBuilder
             slug={props.slug}
             filterStore={props.filterStore}
-            onSearch={handleFilterSearch}
-            onReset={handleFilterReset}
+            onSearch={applySearchFilters}
+            onReset={applySearchFilters}
             searchLoading={minionsStore.isLoading}
           />
         )}
@@ -162,28 +151,32 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
           linkedMinionId={mid}
           slug={props.slug}
           minionsStore={minionsStore}
-          rowSelection={selection}
-          onRowSelectionChange={setSelection}
+          rowSelection={rowSelection}
+          onRowSelectionChange={handleRowSelectionChange}
           filterStore={props.filterStore}
           onAddFilter={props.onAddFilter}
           onFiltersApplied={applySearchFilters}
           onRefresh={reloadMinions}
           toolbar={
-            <div className={`page-actions-buttons ${styles.actionsRow}`}>
-              <div className={styles.leftGroup}>
-                <AcceptedMastersActionButton
-                  className={styles.createButton}
-                  type="primary"
-                  icon={<AddTaskIcon badgeColor={token.colorPrimary} />}
-                  messageApi={messageApi}
-                  navigate={navigate}
-                  checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-                  warningActionText={t("task-create.warning-action.task")}
-                  onAction={openTaskCreate}
-                >
-                  {t("task-create.create-button")}
-                </AcceptedMastersActionButton>
+            <Flex className="page-actions-buttons" wrap gap="8px 0">
+              <AcceptedMastersActionButton
+                className={styles.createButton}
+                type="primary"
+                icon={<AddTaskIcon badgeColor={token.colorPrimary} />}
+                messageApi={messageApi}
+                navigate={navigate}
+                checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+                warningActionText={t("task-create.warning-action.task")}
+                onAction={openTaskCreate}
+              >
+                {t("task-create.create-button")}
+              </AcceptedMastersActionButton>
 
+              <ActionButtonWithTooltip
+                disabled={isPolicyCreateDisabled}
+                title={t("policy-create.disabled-tooltip")}
+                focusLabel={t("policy-create.create-button")}
+              >
                 <AcceptedMastersActionButton
                   className={styles.createButton}
                   icon={<AddTaskIcon />}
@@ -192,39 +185,31 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
                   checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
                   warningActionText={t("task-create.warning-action.policy")}
                   onAction={openPolicyCreate}
-                  disabled={!!selectedMinionsCount}
+                  disabled={isPolicyCreateDisabled}
                 >
                   {t("policy-create.create-button")}
                 </AcceptedMastersActionButton>
+              </ActionButtonWithTooltip>
 
-                {pageActionsButtonsPlugin}
+              {pageActionsButtonsPlugin}
 
-                <MinionsActionsDropdown
-                  slug={props.slug}
-                  collectionTitle={props.collectionStore.collection?.title}
-                  filterSchema={props.filterStore.filterSchema}
-                  query={(props.filterStore.searchMongoDBQuery ?? {}) as Record<string, unknown>}
-                  selectedMinions={selectedMinions}
-                  clearSelection={clearSelection}
-                  reloadMinions={reloadMinions}
-                />
+              <MinionsActionsDropdown
+                slug={props.slug}
+                collectionTitle={props.collectionStore.collection?.title}
+                query={(props.filterStore.searchMongoDBQuery ?? {}) as Record<string, unknown>}
+                selectedMinions={selectedMinions}
+                clearSelection={clearSelection}
+                reloadMinions={reloadMinions}
+              />
 
-                <SelectedItemsCounter
-                  count={selectedMinionsCount}
-                  align="start"
-                  className={styles.selectedCounter}
-                />
-              </div>
-
-              <div className={styles.rightGroup}>
+              <FastTable.Toolbar>
                 <MinionsExportButton
                   slug={props.slug}
                   searchFilters={props.filterStore.searchFilters}
                   filterSchema={props.filterStore.filterSchema}
                 />
-                <FastTable.Toolbar />
-              </div>
-            </div>
+              </FastTable.Toolbar>
+            </Flex>
           }
         />
 
@@ -233,21 +218,19 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
             isOpen={isTaskCreateOpen}
             slug={props.slug}
             collection={props.collectionStore.collection}
-            minionList={selectedMinions}
-            query={props.filterStore?.searchMongoDBQuery ?? {}}
+            minionList={selectedMinionsCount ? selectedMinions : undefined}
+            query={selectedMinionsCount > 0 ? undefined : props.filterStore.searchMongoDBQuery}
             queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
             onTaskCreated={(taskId) => goToTaskPage(taskId, props.slug)}
           />
         )}
 
-        {isPolicyCreateOpen && (
+        {isPolicyCreateOpen && !isPolicyCreateDisabled && (
           <PolicyCreateModal
             isOpen={isPolicyCreateOpen}
             slug={props.slug}
             collection={props.collectionStore.collection}
-            query={props.filterStore?.searchMongoDBQuery ?? {}}
-            queryFilterSchema={props.filterStore.filterSchema}
             onClose={closeModal}
             onTaskCreated={(policyId) => goToPolicyPage(policyId, props.slug)}
           />

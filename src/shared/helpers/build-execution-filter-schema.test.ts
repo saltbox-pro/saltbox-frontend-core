@@ -102,15 +102,18 @@ describe("buildExecutionFilterSchema", () => {
     expect(taskStatus).toMatchObject({
       type: "multiselect",
       selectOptions: [
-        { value: "created" },
-        { value: "running" },
-        { value: "stopping" },
-        { value: "stopped" },
-        { value: "finished" },
+        { value: "created", label: "Создана" },
+        { value: "running", label: "Выполняется" },
+        { value: "stopping", label: "Остановка" },
+        { value: "stopped", label: "Остановлена" },
+        { value: "finished", label: "Завершена" },
       ],
     });
     expect(policyStatus?.selectOptions).toEqual(
       expect.arrayContaining([{ label: "Ожидание клиентов", value: "wait_minions" }])
+    );
+    expect(policyStatus?.selectOptions).not.toContainEqual(
+      expect.objectContaining({ value: "finished" })
     );
     expect(source).toMatchObject({
       type: "multiselect",

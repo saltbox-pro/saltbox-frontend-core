@@ -3,15 +3,17 @@ import {
   maskPasswordFields,
   getLocalizedText,
 } from "@saltbox/saltbox-frontend-common";
-import { Button, Flex } from "antd";
+import { Button, Flex, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { PolicyPosition, type PolicyPlacementStore } from "saltbox-core/features/policy-placement";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
+import { getPolicyTemplateTitle } from "../helpers/get-policy-template-title";
 import { useTaskTargetingMasters } from "../hooks/use-task-targeting-masters";
 import { taskCreationService } from "../service";
 import type { TaskOverviewData } from "../type/types";
@@ -20,8 +22,8 @@ import { TaskCreateFooter } from "./task-create-footer";
 import { TaskTargetMasters } from "./task-target-masters";
 
 export type TaskOverviewTabProps = {
-  type: ExecutionKind;
   isLoading?: boolean;
+  placement?: PolicyPlacementStore;
   overviewData: TaskOverviewData;
   pluginButtons?: ReactNode;
   onBack: () => void;
@@ -29,8 +31,8 @@ export type TaskOverviewTabProps = {
 };
 
 export const TaskOverviewTab = observer(function TaskOverviewTab({
-  type,
   isLoading = false,
+  placement,
   overviewData,
   pluginButtons = [],
   onBack,
@@ -59,7 +61,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
 
   const targeting = useTaskTargetingMasters(targetingMastersBody, context.executionKind);
   const { neverActiveMinions } = targeting.summary;
-  const isPolicy = type === ExecutionKind.Policy;
+  const isPolicy = context.executionKind === ExecutionKind.Policy;
 
   const detailsData = useMemo<TaskDetailsData>(
     () => ({
@@ -73,7 +75,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         template?.ui_schema
       ),
       system: {
-        executionKind: context.executionKind!,
+        executionKind: context.executionKind,
         batchSize: configuration.batch_size,
         maxParallelJobs: configuration.max_jobs_count_at_same_time,
         maxRetries: configuration.max_retries,
@@ -82,8 +84,8 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         ttlTask: configuration.ttl_task,
       },
       target: {
-        collection: context.collection?.title ?? context.collection?.slug,
-        minionIds: context.minionList?.map((minion) => minion.minion_id),
+        collection: context.collection?.title ?? context.slug,
+        minions: context.minionList,
         isQueryBased: !isMongoQueryEmpty(context.query),
         userQuery: context.query,
         userQueryFilterSchema: context.queryFilterSchema,
@@ -96,6 +98,24 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
   return (
     <Flex vertical>
       <Flex vertical gap="large">
+        {placement && configuration.policy && (
+          <Flex vertical gap="small">
+            {configuration.policy.description && (
+              <Typography.Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {configuration.policy.description}
+              </Typography.Text>
+            )}
+            <PolicyPosition
+              store={placement}
+              collectionName={context.collection?.title ?? context.slug}
+              draftTitle={
+                configuration.policy.description?.trim() ||
+                getPolicyTemplateTitle(template, i18n.language)
+              }
+              draft={configuration.policy}
+            />
+          </Flex>
+        )}
         <TaskDetails data={detailsData} templateInfoExtraItems={templateInfoExtraItems} />
 
         <TaskTargetMasters
@@ -108,11 +128,18 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
       </Flex>
 
       <TaskCreateFooter>
-        <Button onClick={onBack}>{t("task-create.back-to-config")}</Button>
+        <Button disabled={isLoading} onClick={onBack}>
+          {t("task-create.back-to-config")}
+        </Button>
 
-        {pluginButtons}
+        {!isLoading && pluginButtons}
 
-        <Button type="primary" onClick={onConfirm} loading={isLoading}>
+        <Button
+          type="primary"
+          onClick={onConfirm}
+          disabled={!targeting.isLoaded || (placement && !placement.ready)}
+          loading={isLoading}
+        >
           {t(isPolicy ? "policy-create.create-button" : "task-create.create-button")}
         </Button>
       </TaskCreateFooter>

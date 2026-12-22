@@ -1,6 +1,6 @@
 import { SaltKeyStatusType } from "@saltbox/saltbox-core-api-client";
 import { FastTable, createSelectColumn, useInfoDrawer } from "@saltbox/saltbox-frontend-common";
-import { RowSelectionState, createColumnHelper, type OnChangeFn } from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
@@ -27,9 +27,7 @@ type SaltKeysDrawer = ReturnType<
 
 type SaltKeysTabProps = {
   store: SaltKeysStore;
-  drawer: SaltKeysDrawer;
-  selection: RowSelectionState;
-  onSelectionChange: OnChangeFn<RowSelectionState>;
+  drawer: Pick<SaltKeysDrawer, "activeRowId" | "mainContentRef">;
   isSendingAction: boolean;
   onRowClick: (saltKey: SaltKeyWithId) => void;
   onAcceptSelected: () => void;
@@ -43,8 +41,6 @@ type SaltKeysTabProps = {
 export const SaltKeysTab = observer(function SaltKeysTab({
   store,
   drawer,
-  selection,
-  onSelectionChange,
   isSendingAction,
   onRowClick,
   onAcceptSelected,
@@ -59,7 +55,7 @@ export const SaltKeysTab = observer(function SaltKeysTab({
 
   const columns = useMemo(
     () => [
-      createSelectColumn<SaltKeyWithId>(),
+      createSelectColumn<SaltKeyWithId>("page"),
       saltKeysColumnHelper.accessor("minion_id", {
         header: tCommon("fields.minion-id"),
         meta: {
@@ -104,10 +100,10 @@ export const SaltKeysTab = observer(function SaltKeysTab({
     <Flex vertical gap="large" className={styles.tabWrapper}>
       <FastTable.Provider>
         <div className={styles.clientsTableContainer}>
-          <div className="page-actions-buttons">
+          <Flex className="page-actions-buttons" wrap gap="8px 0">
             <SaltKeysActionsDropdown
-              selectedSaltKeys={selection}
-              isSendingAction={isSendingAction}
+              hasSelection={store.hasSelection}
+              disabled={store.saltKeysLoad.isInitialLoad || store.isLoading || isSendingAction}
               unacceptedCount={store.unacceptedCount}
               onAcceptSelected={onAcceptSelected}
               onRejectSelected={onRejectSelected}
@@ -120,36 +116,28 @@ export const SaltKeysTab = observer(function SaltKeysTab({
             <SaltKeysToolbar
               value={store.statusFilter}
               isLoading={store.isLoading}
-              onChange={(status) => {
-                onSelectionChange({});
-                store.setStatusFilter(status);
-              }}
+              onChange={store.setStatusFilter}
             />
-          </div>
+          </Flex>
 
           <FastTable.Paginated
             tableId="core-master-salt-keys"
             columns={columns}
             data={store.pagedKeys}
-            total={store.totalFiltred}
+            total={store.filteredCount}
             isLoading={store.isLoading}
-            onRefresh={() => {
-              onSelectionChange({});
-              store.refresh();
-            }}
+            onRefresh={store.refresh}
             loader={store.saltKeysLoad}
             pagination={store.pagination}
+            paginationMode="local"
             sorting={store.sorting}
-            onLazyLoad={(pagination, sorting) => {
-              store.handleLazyLoad(pagination, sorting);
-              onSelectionChange({});
-            }}
+            scrollResetKey={store.statusFilter}
+            onLazyLoad={store.handleLazyLoad}
             getRowId={(row) => row._index}
             activeRowId={drawer.activeRowId}
             bodyRef={drawer.mainContentRef}
-            rowSelection={selection}
-            onRowSelectionChange={onSelectionChange}
-            enableRowSelectionShortcuts
+            rowSelection={store.selection}
+            onRowSelectionChange={store.setSelection}
             onRowClick={onRowClick}
             locale={{ empty: emptyText }}
           />

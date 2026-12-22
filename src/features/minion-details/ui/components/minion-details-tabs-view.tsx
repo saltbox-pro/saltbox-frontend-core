@@ -53,7 +53,11 @@ export const MinionDetailsInDrawer = observer(function MinionDetailsInDrawer({
   useDashboardRefresh(tabKey === "dashboard", isMinionRefreshing, onRefreshMinion);
 
   const isNeverActive = isMinionNeverActive(minion);
-  useOnMinionDataRefreshed(minion.minion_id, () => policiesStore.onMinionDataRefreshed(tabKey));
+
+  useOnMinionDataRefreshed(minion?.minion_id, () => policiesStore.onMinionDataRefreshed(tabKey), {
+    minionInnerId: minion?.id,
+    saltMaster: minion?.master,
+  });
 
   const handleTabChange = useCallback(
     (key: string) => {
