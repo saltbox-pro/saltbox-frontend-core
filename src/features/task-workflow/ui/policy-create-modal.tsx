@@ -29,6 +29,12 @@ export const PolicyCreateModal: FC<PolicyCreateModalProps> = ({
   );
 
   return (
-    <TaskCreate isOpen={isOpen} context={context} onClose={onClose} onTaskCreated={onTaskCreated} />
+    <TaskCreate
+      key={slug}
+      isOpen={isOpen}
+      context={context}
+      onClose={onClose}
+      onTaskCreated={onTaskCreated}
+    />
   );
 };

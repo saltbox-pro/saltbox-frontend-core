@@ -173,6 +173,7 @@ export const MinionsListView = observer((props: MinionListViewProps) => {
               <ActionButtonWithTooltip
                 disabled={isPolicyCreateDisabled}
                 title={t("policy-create.disabled-tooltip")}
+                focusLabel={t("policy-create.create-button")}
               >
                 <AcceptedMastersActionButton
                   className={styles.createButton}

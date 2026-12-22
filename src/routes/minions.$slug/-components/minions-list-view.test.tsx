@@ -95,6 +95,25 @@ it("blocks only an applied list filter and preserves the filtered task target", 
   });
 });
 
+it("explains the disabled policy action on Tab without allowing keyboard activation", async () => {
+  const { user, filterStore, task, policy, row } = setup();
+  applyFilter(filterStore);
+  task.focus();
+  await user.tab();
+  expect(screen.getByRole("group", { name: "policy-create.create-button" })).toHaveFocus();
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("policy-create.disabled-tooltip");
+  await user.keyboard("{Enter} ");
+  expect(policy()).toBeDisabled();
+  expect(mastersStore.hasAcceptedMasters).not.toHaveBeenCalled();
+  await user.tab();
+  expect(row).toHaveFocus();
+
+  act(() => filterStore.handleResetFilters());
+  task.focus();
+  await user.tab();
+  expect(policy()).toHaveFocus();
+});
+
 it("blocks a restored filter until it is reset even when the filter panel is closed", () => {
   const key = "test-minion-list-filter";
   const saved = new MinionFilterStore(key);

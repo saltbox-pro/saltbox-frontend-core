@@ -35,7 +35,7 @@ function makeGroup(
 }
 
 describe("groupPoliciesByCollectionLevel", () => {
-  it("keeps API positions and dependencies in both views across collections", () => {
+  it("numbers the flat list across collections and restarts each layer block in API order", () => {
     const k = { id: "k", slug: "k", title: "K" };
     const l = { id: "l", slug: "l", title: "L" };
     const group = makeGroup(k, ["P", "Q", "R", "S"]);
@@ -46,7 +46,9 @@ describe("groupPoliciesByCollectionLevel", () => {
     s.task.parent_id = "Q";
     s.task.condition = "any";
     s.task.weight = 10;
-    const groups = [group, makeGroup(l, ["T"])];
+    const second = makeGroup(l, ["T", "U"]);
+    second.policies[1].task.parent_id = "T";
+    const groups = [group, second];
 
     const flat = buildPolicyTableRows(groups);
     const levels = groupPoliciesByCollectionLevel(groups, [{ ...k, children: [l] }]);
@@ -62,9 +64,12 @@ describe("groupPoliciesByCollectionLevel", () => {
         position: 2,
         children: [{ id: "tm-S", position: 4, policy: { task: { condition: "any" } } }],
       },
-      { id: "tm-T", position: 1 },
+      { id: "tm-T", position: 5, children: [{ id: "tm-U", position: 6 }] },
     ]);
-    expect(levels.flatMap(({ blocks }) => blocks.flatMap(({ rows }) => rows))).toEqual(flat);
+    expect(levels[0].blocks[0].rows).toEqual(flat.slice(0, 2));
+    expect(levels[1].blocks[0].rows).toMatchObject([
+      { id: "tm-T", position: 1, children: [{ id: "tm-U", position: 2 }] },
+    ]);
   });
 
   it("groups blocks by tree depth and keeps API order within a level", () => {

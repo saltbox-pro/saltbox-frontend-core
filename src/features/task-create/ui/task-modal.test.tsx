@@ -18,6 +18,7 @@ jest.mock("saltbox-core/shared/utils/template-schema-validation", () => ({
 }));
 jest.mock("saltbox-core/store", () => ({
   apiCoreStore: {
+    minionCollectionsApi: { minionCollectionPoliciesList: jest.fn().mockResolvedValue([]) },
     tasksApi: { taskTargetingMasters: jest.fn().mockResolvedValue([]) },
     policiesApi: { policyTargetingMasters: jest.fn().mockResolvedValue([]) },
   },
@@ -204,9 +205,7 @@ it("confirms the whole collection for a policy and rejects duplicate submissions
   const back = screen.getByRole("button", { name: "task-create.back-to-config" });
   fireEvent.click(submit);
   expect(back).toBeDisabled();
-  expect(
-    await screen.findByText("task-create.confirm-apply-to-whole-collection-description")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("policy-create.confirm-description")).toBeInTheDocument();
   fireEvent.click(await screen.findByText("actions.no"));
   expect(create).not.toHaveBeenCalled();
   await waitFor(() => expect(back).toBeEnabled());

@@ -1,0 +1,16 @@
+.policyConditionTag {
+  margin-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 22px;
+  flex-shrink: 0;
+}
+
+.policyConditionTag :global(.anticon) {
+  margin-inline-end: 0;
+}

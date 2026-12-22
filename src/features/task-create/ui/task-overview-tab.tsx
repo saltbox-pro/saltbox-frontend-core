@@ -3,15 +3,17 @@ import {
   maskPasswordFields,
   getLocalizedText,
 } from "@saltbox/saltbox-frontend-common";
-import { Button, Flex } from "antd";
+import { Button, Flex, Typography } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { PolicyPosition, type PolicyPlacementStore } from "saltbox-core/features/policy-placement";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { TaskDetails, type TaskDetailsData } from "saltbox-core/widgets/task/task-details";
 
+import { getPolicyTemplateTitle } from "../helpers/get-policy-template-title";
 import { useTaskTargetingMasters } from "../hooks/use-task-targeting-masters";
 import { taskCreationService } from "../service";
 import type { TaskOverviewData } from "../type/types";
@@ -21,6 +23,7 @@ import { TaskTargetMasters } from "./task-target-masters";
 
 export type TaskOverviewTabProps = {
   isLoading?: boolean;
+  placement?: PolicyPlacementStore;
   overviewData: TaskOverviewData;
   pluginButtons?: ReactNode;
   onBack: () => void;
@@ -29,6 +32,7 @@ export type TaskOverviewTabProps = {
 
 export const TaskOverviewTab = observer(function TaskOverviewTab({
   isLoading = false,
+  placement,
   overviewData,
   pluginButtons = [],
   onBack,
@@ -94,6 +98,24 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
   return (
     <Flex vertical>
       <Flex vertical gap="large">
+        {placement && configuration.policy && (
+          <Flex vertical gap="small">
+            {configuration.policy.description && (
+              <Typography.Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {configuration.policy.description}
+              </Typography.Text>
+            )}
+            <PolicyPosition
+              store={placement}
+              collectionName={context.collection?.title ?? context.slug}
+              draftTitle={
+                configuration.policy.description?.trim() ||
+                getPolicyTemplateTitle(template, i18n.language)
+              }
+              draft={configuration.policy}
+            />
+          </Flex>
+        )}
         <TaskDetails data={detailsData} templateInfoExtraItems={templateInfoExtraItems} />
 
         <TaskTargetMasters
@@ -115,7 +137,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
         <Button
           type="primary"
           onClick={onConfirm}
-          disabled={!targeting.isLoaded}
+          disabled={!targeting.isLoaded || (placement && !placement.ready)}
           loading={isLoading}
         >
           {t(isPolicy ? "policy-create.create-button" : "task-create.create-button")}
