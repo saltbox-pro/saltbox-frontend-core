@@ -64,65 +64,57 @@ async function openConfirmation(isPolicy: boolean) {
   };
 }
 
-it("discards a stale confirmation and stops only the remaining tasks after fresh consent", async () => {
-  const { user, reload, confirm, update } = await openConfirmation(false);
+it("keeps snapshot IDs when a task finishes while confirmation is open and counts it as skipped", async () => {
+  const { reload, confirm, update } = await openConfirmation(false);
   update([row("a", "finished"), row("b")]);
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(notify.warning).not.toHaveBeenCalled();
+
+  tasks.tasksBulkStop.mockResolvedValueOnce([
+    { task_id: "a", status: "finished" },
+    { task_id: "b", status: "stopping" },
+  ]);
   fireEvent.click(confirm);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(notify.warning).toHaveBeenCalledWith("tasks-bulk.selection-changed");
-  expect(tasks.tasksBulkStop).not.toHaveBeenCalled();
-  expect(tasks.taskRetrieve).not.toHaveBeenCalled();
-  expect(reload).not.toHaveBeenCalled();
-
-  tasks.tasksBulkStop.mockResolvedValueOnce([{ task_id: "b", status: "stopping" }]);
-  await user.click(screen.getByText("stop"));
-  expect(await screen.findByText(/tasks-bulk.stop-confirm-description/)).toHaveTextContent(
-    '"count":1'
-  );
-  await user.click(screen.getByText("actions.stop"));
+  await waitFor(() => expect(notify.success).toHaveBeenCalledTimes(1));
   expect(tasks.tasksBulkStop).toHaveBeenCalledTimes(1);
-  expect(tasks.tasksBulkStop).toHaveBeenCalledWith({ TaskBulkStopBody: { task_ids: ["b"] } });
+  expect(tasks.tasksBulkStop).toHaveBeenCalledWith({ TaskBulkStopBody: { task_ids: ["a", "b"] } });
+  expect(tasks.taskRetrieve).not.toHaveBeenCalled();
   expect(reload).toHaveBeenCalledTimes(1);
+  expect(notify.success).toHaveBeenCalledWith(
+    expect.stringContaining('"succeeded":1,"failed":0,"skipped":1,"missing":0')
+  );
+  expect(notify.warning).not.toHaveBeenCalled();
 });
 
-it("closes confirmation without requests when no policies can be stopped", async () => {
-  const { update, reload } = await openConfirmation(true);
-  update([row("a", "stopped"), row("b", "stopping")]);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(screen.getByText("stop")).toBeDisabled();
-  expect(notify.warning).toHaveBeenCalledWith("tasks-bulk.none-stoppable");
-  expect(policies.policiesBulkStop).not.toHaveBeenCalled();
-  expect(policies.policyRetrieve).not.toHaveBeenCalled();
-  expect(reload).not.toHaveBeenCalled();
+it("keeps confirmation open and sends snapshot IDs even when all items finish before confirm", async () => {
+  const { reload, confirm, update } = await openConfirmation(false);
+  update([row("a", "finished"), row("b", "finished")]);
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(notify.warning).not.toHaveBeenCalled();
+
+  tasks.tasksBulkStop.mockResolvedValueOnce([
+    { task_id: "a", status: "finished" },
+    { task_id: "b", status: "finished" },
+  ]);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(notify.warning).toHaveBeenCalledTimes(1));
+  expect(tasks.tasksBulkStop).toHaveBeenCalledWith({ TaskBulkStopBody: { task_ids: ["a", "b"] } });
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(notify.warning).toHaveBeenCalledWith(
+    expect.stringContaining('"succeeded":0,"failed":0,"skipped":2,"missing":0')
+  );
 });
 
-it("ignores later selection changes after the user cancels", async () => {
+it("does not send requests when the user cancels", async () => {
   const { user, update, reload } = await openConfirmation(true);
-  await user.click(screen.getByText("actions.cancel"));
   update([row("b")]);
+  await user.click(screen.getByText("actions.cancel"));
   expect(notify.warning).not.toHaveBeenCalled();
   expect(policies.policiesBulkStop).not.toHaveBeenCalled();
   expect(reload).not.toHaveBeenCalled();
 });
 
-it.each([
-  { reason: "a different ID", ids: ["a", "c"], isPolicy: true },
-  { reason: "an extra ID", ids: ["a", "b", "c"], isPolicy: true },
-  { reason: "a different kind", ids: ["a", "b"], isPolicy: false },
-])("requires fresh consent for $reason", async ({ ids, isPolicy }) => {
-  const { update, reload } = await openConfirmation(true);
-  update(
-    ids.map((id) => row(id)),
-    isPolicy
-  );
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(notify.warning).toHaveBeenCalledWith("tasks-bulk.selection-changed");
-  expect(policies.policiesBulkStop).not.toHaveBeenCalled();
-  expect(tasks.tasksBulkStop).not.toHaveBeenCalled();
-  expect(reload).not.toHaveBeenCalled();
-});
-
-it("keeps consent for the same eligible IDs across reordering and status updates", async () => {
+it("submits the frozen snapshot only once on repeated confirm clicks", async () => {
   const { update, confirm, reload } = await openConfirmation(true);
   policies.policiesBulkStop.mockResolvedValueOnce([
     { policy_id: "b", status: "stopped" },
@@ -134,6 +126,9 @@ it("keeps consent for the same eligible IDs across reordering and status updates
   update([]);
   await waitFor(() => expect(notify.success).toHaveBeenCalledTimes(1));
   expect(policies.policiesBulkStop).toHaveBeenCalledTimes(1);
+  expect(policies.policiesBulkStop).toHaveBeenCalledWith({
+    PolicyBulkStopBody: { policy_ids: ["a", "b"] },
+  });
   expect(reload).toHaveBeenCalledTimes(1);
   expect(notify.warning).not.toHaveBeenCalled();
 });
