@@ -5,6 +5,8 @@ import clsx from "clsx";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { groupMinionDetailsTabs } from "../../model/tabs";
+
 import styles from "./minion-details.module.css";
 
 const tabIcons: Record<string, MatIconProps["icon"]> = {
@@ -34,6 +36,21 @@ export function MinionNavigation({ tabs, activeKey, onChange }: MinionNavigation
   const [expanded, setExpanded] = useState(false);
   const toggleLabel = t(expanded ? "minions.drawer.hide-labels" : "minions.drawer.show-labels");
 
+  const items = groupMinionDetailsTabs(tabs).flatMap((group, groupIndex) =>
+    group.map((tab, index) => ({
+      ...tab,
+      label: (
+        <>
+          {groupIndex > 0 && index === 0 && <span className={styles.groupDivider} aria-hidden />}
+          <span className={styles.navIcon} aria-hidden>
+            <MatIcon icon={tabIcons[tab.key] ?? "grid_view"} size="small" />
+          </span>
+          <span className={styles.navLabel}>{tab.label}</span>
+        </>
+      ),
+    }))
+  );
+
   return (
     <Tabs
       className={clsx(styles.minionsTabs, expanded && styles.expanded)}
@@ -57,17 +74,7 @@ export function MinionNavigation({ tabs, activeKey, onChange }: MinionNavigation
           </Tooltip>
         ),
       }}
-      items={tabs.map((tab) => ({
-        ...tab,
-        label: (
-          <>
-            <span className={styles.navIcon} aria-hidden>
-              <MatIcon icon={tabIcons[tab.key] ?? "grid_view"} size="small" />
-            </span>
-            <span className={styles.navLabel}>{tab.label}</span>
-          </>
-        ),
-      }))}
+      items={items}
       renderTabBar={(props, TabBar) => (
         <TabBar {...props}>
           {(node) => (

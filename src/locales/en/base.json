@@ -7,13 +7,10 @@
     "tab-remote-access": "Remote access",
     "open-job": "Open job",
     "tab-labels": {
-      "dashboard": "Dashboard",
-      "job-returns": "Job Returns",
+      "dashboard": "Overview",
+      "job-returns": "Commands",
       "grains": "Grains",
-      "pillars": "Minion Data",
-      "file-manager": "File Manager",
-      "user-sessions": "User Sessions",
-      "network": "Network & Diagnostics"
+      "pillars": "Pillars"
     },
     "tab-descriptions": {
       "dashboard": "Client overview",
