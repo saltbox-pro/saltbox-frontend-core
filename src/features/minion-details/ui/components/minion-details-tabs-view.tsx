@@ -23,7 +23,6 @@ import { useOnMinionDataRefreshed } from "../../hooks/use-on-minion-data-refresh
 import {
   isMinionDetailsTabDisabled,
   MINION_DETAILS_TAB_KEYS,
-  orderMinionDetailsTabs,
   parseMinionDetailsTabKey,
 } from "../../model/tabs";
 import type { MinionDetailsInDrawerProps } from "../../types/minion-details-props";
@@ -152,13 +151,11 @@ export const MinionDetailsInDrawer = observer(function MinionDetailsInDrawer({
       const label =
         pluginTab.key === "remote-desktop"
           ? t("minions.tab-remote-access")
-          : t(`minions.tab-labels.${pluginTab.key}`, {
-              defaultValue: resolvePluginLocalizedLabel(
-                pluginTab.label ?? pluginTab.key,
-                i18nStore.currentLanguage,
-                pluginTab.key
-              ),
-            });
+          : resolvePluginLocalizedLabel(
+              pluginTab.label ?? pluginTab.key,
+              i18nStore.currentLanguage,
+              pluginTab.key
+            );
 
       return {
         key: pluginTab.key,
@@ -183,7 +180,7 @@ export const MinionDetailsInDrawer = observer(function MinionDetailsInDrawer({
       };
     });
 
-    return orderMinionDetailsTabs<TabItem>([...builtInTabs, ...pluginTabItems]);
+    return [...builtInTabs, ...pluginTabItems];
   }, [
     collectionSlug,
     handleOpenPoliciesTab,

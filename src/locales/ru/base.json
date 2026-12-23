@@ -7,13 +7,10 @@
     "tab-remote-access": "Удалённый доступ",
     "open-job": "Открыть команду",
     "tab-labels": {
-      "dashboard": "Панель управления",
-      "job-returns": "Ответы команд",
-      "grains": "Данные grains",
-      "pillars": "Данные клиента",
-      "file-manager": "Файловый менеджер",
-      "user-sessions": "Сеансы пользователей",
-      "network": "Сеть и диагностика"
+      "dashboard": "Обзор",
+      "job-returns": "Команды",
+      "grains": "Grains",
+      "pillars": "Pillars"
     },
     "tab-descriptions": {
       "dashboard": "Сводная информация о клиенте",

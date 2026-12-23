@@ -1,11 +1,7 @@
-export const MINION_DETAILS_TAB_KEYS = [
-  "dashboard",
-  "policies",
-  "job-returns",
-  "grains",
-  "pillars",
-  "extra-data",
-] as const;
+const OVERVIEW_TAB_KEYS = ["dashboard", "policies", "job-returns"] as const;
+const DATA_TAB_KEYS = ["extra-data", "grains", "pillars"] as const;
+
+export const MINION_DETAILS_TAB_KEYS = [...OVERVIEW_TAB_KEYS, ...DATA_TAB_KEYS] as const;
 
 export type BuiltinMinionDetailsTabKey = (typeof MINION_DETAILS_TAB_KEYS)[number];
 
@@ -46,26 +42,28 @@ export function parseMinionDetailsTabKey(
   return DEFAULT_MINION_DETAILS_TAB;
 }
 
-const TAB_DISPLAY_ORDER: readonly string[] = [
-  ...MINION_DETAILS_TAB_KEYS,
-  "terminal",
-  "file-manager",
-  "services",
-  "processes",
-  "user-sessions",
-  "network",
-  "remote-desktop",
-];
+const TAB_GROUPS = [
+  OVERVIEW_TAB_KEYS,
+  ["remote-desktop", "terminal", "file-manager"],
+  ["services", "processes", "user-sessions", "network"],
+  DATA_TAB_KEYS,
+] as const;
 
-export function orderMinionDetailsTabs<T extends { key: string }>(tabs: readonly T[]): T[] {
+export function groupMinionDetailsTabs<T extends { key: string }>(tabs: readonly T[]): T[][] {
   const tabsByKey = new Map(tabs.map((tab) => [tab.key, tab]));
-  const ordered: T[] = [];
-  for (const key of TAB_DISPLAY_ORDER) {
-    const tab = tabsByKey.get(key);
-    if (tab) {
-      ordered.push(tab);
+  const groups: T[][] = [];
+
+  for (const keys of TAB_GROUPS) {
+    const group: T[] = [];
+    for (const key of keys) {
+      const tab = tabsByKey.get(key);
+      if (!tab) continue;
+      group.push(tab);
       tabsByKey.delete(key);
     }
+    if (group.length) groups.push(group);
   }
-  return ordered.concat([...tabsByKey.values()]);
+
+  if (tabsByKey.size) groups.push([...tabsByKey.values()]);
+  return groups;
 }
