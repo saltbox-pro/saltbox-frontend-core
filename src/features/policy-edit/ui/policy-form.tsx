@@ -10,6 +10,7 @@ import { PolicyDescription, ExecutionFields } from "saltbox-core/shared/componen
 import { taskSettingLabels } from "saltbox-core/shared/constants/task-setting-labels";
 import { ExecutionStatus, getPolicyConditionLabelKey } from "saltbox-core/shared/execution";
 import { asFormFieldsSetter } from "saltbox-core/shared/helpers/as-form-fields-setter";
+import { formatDurationDisplay } from "saltbox-core/shared/utils/duration-display";
 
 import { migrationOf, initialDraft, type Draft } from "../helpers/policy-edit";
 import type { PolicyEditor } from "../model/policy-editor";
@@ -66,7 +67,9 @@ export const PolicyForm = observer(function PolicyForm({
       }
     };
   }, [form, revision, writeError]);
-  const displayValue = (value: unknown) => {
+  const displayValue = (key: keyof typeof taskSettingLabels, value: unknown) => {
+    if (key === "retry_delay" && typeof value === "number")
+      return formatDurationDisplay({ seconds: value }, t);
     if (value && typeof value === "object" && "parent_id" in value && "condition" in value) {
       if (!value.parent_id) return t("policy-placement.root");
       const label = getPolicyConditionLabelKey(String(value.condition));
@@ -167,8 +170,8 @@ export const PolicyForm = observer(function PolicyForm({
                   type="warning"
                   message={t("policy-edit.conflict", {
                     field: t(taskSettingLabels[key]),
-                    server: displayValue(server),
-                    mine: displayValue(mine),
+                    server: displayValue(key, server),
+                    mine: displayValue(key, mine),
                   })}
                 />
               ))}

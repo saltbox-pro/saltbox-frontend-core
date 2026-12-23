@@ -370,16 +370,20 @@ export class PolicyEditor {
     const base = this.base ?? policy;
     const draft = this.draft ?? initialDraft(policy);
     const result = reconcile(base, draft, policy, this.explicit);
+    const recovering = this.unknown;
+    const restored = this.operation === "reading" && remainingDrafts.has(this.taskStore);
+    const remaining = recovering || restored;
+    const changedTree = remaining
+      ? result.differences.some(({ key }) => key === "weight" || key === "parent_id")
+      : result.changedTree;
     const previous =
-      result.changedTree && positionOf(movePolicyIfReady(this.placement, this.id, draft), this.id);
-    const next = result.changedTree
+      changedTree && positionOf(movePolicyIfReady(this.placement, this.id, draft), this.id);
+    const next = changedTree
       ? positionOf(movePolicyIfReady(placement, this.id, result.draft), this.id)
       : positionOf(placement.tree, this.id);
-    const recovering = this.unknown;
     this.placement = placement;
     if (recovering && result.outcome === "present") return this.finish(policy, "present");
     if (recovering) this.unlock();
-    const restored = this.operation === "reading" && remainingDrafts.has(this.taskStore);
     if (restored && result.outcome === "present" && !this.editing) {
       this.base = policy;
       return this.resetDraft();
@@ -387,20 +391,26 @@ export class PolicyEditor {
     if (this.editing) remainingDrafts.delete(this.taskStore);
     this.warnings = [];
     this.base = policy;
-    const invalidParent = result.changedTree && !this.allowed(draft.parent_id);
+    const invalidParent = changedTree && !this.allowed(draft.parent_id);
     this.draft = invalidParent
       ? { ...result.draft, parent_id: draft.parent_id, condition: draft.condition }
       : result.draft;
     this.revision++;
-    const remaining = recovering || restored;
     this.conflicts = remaining ? result.differences : result.conflicts;
     const migrationChanged = !isEqual(migrationOf(base), migrationOf(policy));
     if (migrationChanged) this.explicit = false;
     else if (recovering && result.deciding) this.explicit = true;
-    if (remaining && !this.editing) remainingDrafts.set(this.taskStore, this.submitted());
+    if (remaining && !this.editing) {
+      const saved = this.submitted();
+      if (invalidParent) {
+        saved.base.parent_id = base.parent_id;
+        saved.base.condition = base.condition;
+      }
+      remainingDrafts.set(this.taskStore, saved);
+    }
     if (recovering) this.report(result.outcome === "partial" ? "partial" : "failed", false);
     if (
-      result.changedTree &&
+      changedTree &&
       !invalidParent &&
       (this.operation === "checkingSave" || recovering || this.dirty)
     ) {

@@ -1,8 +1,12 @@
 import { PolicyCondition, ResponseError, type PolicyModel } from "@saltbox/saltbox-core-api-client";
+import { enCommon, ruCommon } from "@saltbox/saltbox-frontend-common";
 import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createInstance } from "i18next";
 import { observable, runInAction } from "mobx";
 
+import en from "saltbox-core/locales/en/base.json";
+import ru from "saltbox-core/locales/ru/base.json";
 import { apiCoreStore, type TaskStore } from "saltbox-core/store";
 import { mockVirtualTableLayout } from "saltbox-core/test-utils/mock-virtual-table-layout";
 
@@ -19,8 +23,9 @@ jest.mock("saltbox-core/store", () => ({
     minionCollectionsApi: { minionCollectionPoliciesList: jest.fn() },
   },
 }));
+const mockTranslate = jest.fn<string, [string, Record<string, unknown>?]>();
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: "ru" } }),
+  useTranslation: () => ({ t: mockTranslate, i18n: { language: "ru" } }),
 }));
 jest.mock("saltbox-core/shared/components/collection-applied-filter-popover", () => ({
   CollectionAppliedFilterPopover: () => null,
@@ -28,6 +33,7 @@ jest.mock("saltbox-core/shared/components/collection-applied-filter-popover", ()
 mockVirtualTableLayout();
 const controllers = jest.mocked(apiCoreStore.policiesApi.policyTargetingMasters);
 beforeEach(() => {
+  mockTranslate.mockImplementation((key) => key);
   const getStyle = window.getComputedStyle.bind(window);
   jest.spyOn(window, "getComputedStyle").mockImplementation((element) => getStyle(element));
 });
@@ -568,6 +574,40 @@ it("finishes the initial tree read after declining discard with an early draft",
   expect(screen.getByRole("button", { name: "actions.save" })).toBeEnabled();
   expect(apiCoreStore.policiesApi.policyUpdate).not.toHaveBeenCalled();
 }, 15000);
+
+it.each([
+  ["ru", "На сервере 1 мин, введено 2 мин"],
+  ["en", "Server value 1 min, entered value 2 min"],
+])("shows both retry delays with units in the %s conflict", async (lng, message) => {
+  const i18n = createInstance();
+  await i18n.init({
+    lng,
+    defaultNS: "base",
+    resources: { ru: { base: ru, common: ruCommon }, en: { base: en, common: enCommon } },
+  });
+  const { user, task } = await openDetails({ retry_delay: 30 });
+  await user.click(await screen.findByText("actions.edit"));
+  const delay = await screen.findByRole("spinbutton", { name: /task-create.retry-delay/ });
+  await user.click(screen.getByRole("combobox", { name: "task-create.retry-delay" }));
+  await user.click(await screen.findByText("duration-input.units.minutes"));
+  await user.clear(delay);
+  await user.type(delay, "2");
+  mockTranslate.mockImplementation((key, options) =>
+    key === "policy-edit.conflict" || options?.ns === "common" ? i18n.t(key, options) : key
+  );
+  const write = jest.mocked(apiCoreStore.policiesApi.policyUpdate);
+  jest
+    .mocked(apiCoreStore.policiesApi.policyRetrieve)
+    .mockResolvedValue({ ...task, retry_delay: 60 });
+  const save = screen.getByRole("button", { name: "actions.save" });
+  await user.click(save);
+  expect(await screen.findByText(message, { exact: false })).toBeVisible();
+  expect(write).not.toHaveBeenCalled();
+  write.mockResolvedValueOnce({ ...task, retry_delay: 120 });
+  await user.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0][0].PolicySafeUpdateSchema).toEqual({ retry_delay: 120 });
+});
 
 it("rejects fractional seconds and patches only the converted minute delay", async () => {
   const { user, task } = await openEditor();

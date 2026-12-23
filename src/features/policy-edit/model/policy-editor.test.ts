@@ -213,22 +213,56 @@ it("ignores double submit and invalidates checks after changes or exit", async (
   expect(write).not.toHaveBeenCalled();
 });
 
-it("retries disagreement once, only reads on retry, then merges unrelated edits", async () => {
-  const e = await start();
-  read.mockResolvedValue({ ...policy, weight: 200 });
-  await e.check(true);
-  expect(read).toHaveBeenCalledTimes(3);
-  expect(list).toHaveBeenCalledTimes(3);
-  expect(e.canSave).toBe(false);
-  list.mockResolvedValue([{ ...row, weight: 200 }]);
-  await e.check();
-  expect(write).not.toHaveBeenCalled();
-  expect(e.draft.weight).toBe("200");
-  await e.check(true);
-  expect(write.mock.calls[0][0]).toEqual({
-    pid: "P",
-    PolicySafeUpdateSchema: { description: "new" },
+it.each([
+  ["weight", { weight: 0 }],
+  ["parent", { parent_id: "R" }],
+  ["condition", { condition: PolicyCondition.OnlySuccess }],
+] as const)(
+  "retries a %s mismatch once and merges the pair after a manual read",
+  async (_, mismatch) => {
+    const e = await start();
+    const parents = [
+      { ...row, id: "Q" },
+      { ...row, id: "R" },
+    ];
+    const settings = { weight: 200, parent_id: "Q", condition: PolicyCondition.Any };
+    read.mockResolvedValue({ ...policy, ...settings });
+    list.mockResolvedValue([...parents, { ...row, ...settings, ...mismatch }]);
+    await e.check(true);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(list).toHaveBeenCalledTimes(3);
+    expect(e.inconsistent).toBe(true);
+    expect(e.canSave).toBe(false);
+    await e.check(true);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(list).toHaveBeenCalledTimes(3);
+    list.mockResolvedValue([...parents, { ...row, ...settings }]);
+    await e.check();
+    expect(write).not.toHaveBeenCalled();
+    expect(e.draft).toMatchObject({ ...settings, weight: "200", description: "new" });
+    expect(e.canSave).toBe(true);
+    write.mockResolvedValueOnce({ ...policy, ...settings, description: "new" });
+    await e.check(true);
+    expect(write.mock.calls[0][0]).toEqual({
+      pid: "P",
+      PolicySafeUpdateSchema: { description: "new" },
+    });
+    await when(() => !e.checking);
+  }
+);
+
+it("ignores differences in status and counters when checking the card against the tree", async () => {
+  read.mockResolvedValue({
+    ...policy,
+    status: { type: "running", created: "a", modified: "b" },
+    minions_count: { failed: 5 },
   });
+  list.mockResolvedValue([{ ...row, status: { type: "stopped", created: "a", modified: "a" } }]);
+  const e = await start();
+  expect(e.canSave).toBe(true);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(write).not.toHaveBeenCalled();
 });
 
 it("requires fresh confirmation for each changed neighbor and field", async () => {
@@ -517,6 +551,56 @@ it("shows remaining differences after partial success and never repeats matching
   });
 });
 
+function unavailable() {
+  return new ResponseError({ status: 503, clone: () => ({ text: async () => "" }) } as Response);
+}
+
+it.each([
+  { description: "new", batch_size: 5, remaining: {} },
+  { description: "old", batch_size: 0, remaining: { description: "new", batch_size: 5 } },
+  { description: "new", batch_size: 0, remaining: { batch_size: 5 } },
+  { description: "other", batch_size: 5, remaining: { description: "new" } },
+])(
+  "checks PATCH 503 once for description=$description and batch=$batch_size",
+  async ({ description, batch_size, remaining }) => {
+    const e = await start();
+    e.change({ ...e.draft, batch_size: 5 });
+    read.mockResolvedValueOnce(policy).mockResolvedValue({ ...policy, description, batch_size });
+    write.mockRejectedValueOnce(unavailable());
+    await e.check(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(list).toHaveBeenCalledTimes(3);
+    expect(e.unknown).toBe(false);
+    expect(e.conflicts.map(({ key }) => key)).toEqual(Object.keys(remaining));
+    expect(e.changes?.patch ?? {}).toEqual(remaining);
+    expect(e.editing).toBe(Object.keys(remaining).length > 0);
+    e.close();
+  }
+);
+
+it("blocks writes after PATCH 503 and failed verification until reopening confirms the save", async () => {
+  const e = await start();
+  read.mockResolvedValueOnce(policy).mockRejectedValueOnce(unavailable());
+  write.mockRejectedValueOnce(unavailable());
+  await e.check(true);
+  expect(e.unknown).toBe(true);
+  expect(e.canSave).toBe(false);
+  await e.check(true);
+  expect(read).toHaveBeenCalledTimes(3);
+  expect(list).toHaveBeenCalledTimes(3);
+  e.close();
+  read.mockResolvedValue({ ...policy, description: "new" });
+  const reopened = PolicyEditor.open(policy, taskStore, report);
+  await when(() => !reopened.checking);
+  expect(reopened.unknown).toBe(false);
+  expect(reopened.draft).toBeUndefined();
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledTimes(4);
+  expect(list).toHaveBeenCalledTimes(4);
+  reopened.close();
+});
+
 function pendingWrite() {
   let reject: (error: Error) => void;
   write.mockImplementationOnce(
@@ -544,6 +628,82 @@ async function recoverAfterClose(editor: PolicyEditor, server: PolicyModel) {
   finish(server);
   await saving;
 }
+
+async function editWeightAndDescription() {
+  const parent = { ...row, id: "Q" };
+  const pair = { parent_id: parent.id, condition: PolicyCondition.Any };
+  const original = { ...policy, ...pair };
+  const initialTree = [parent, { ...row, ...pair }];
+  read.mockResolvedValue(original);
+  list.mockResolvedValue(initialTree);
+  const editor = await start();
+  editor.change({ ...editor.draft, weight: "750" });
+
+  const moved = { parent_id: "R", condition: PolicyCondition.OnlySuccess };
+  const fresh = { ...policy, ...moved, weight: 750, description: "other" };
+  const tree = (weight: number) => [
+    { ...row, id: "R" },
+    { ...row, ...moved, weight },
+    { ...parent, parent_id: "P", condition: PolicyCondition.Any },
+  ];
+  list.mockResolvedValueOnce(initialTree).mockResolvedValue(tree(fresh.weight));
+  return { editor, original, fresh, tree };
+}
+
+it.each(["while open", "while closed", "on reopening"])(
+  "keeps the fresh dependency when the submitted weight is confirmed %s",
+  async (timing) => {
+    const { editor, original, fresh, tree } = await editWeightAndDescription();
+    if (timing === "while open") {
+      read.mockResolvedValueOnce(original).mockResolvedValue(fresh);
+      write.mockRejectedValueOnce(new TypeError("offline"));
+      await editor.check(true);
+    } else {
+      const weight = timing === "on reopening" ? original.weight : fresh.weight;
+      list.mockResolvedValueOnce(tree(weight));
+      await recoverAfterClose(editor, { ...fresh, weight });
+      read.mockResolvedValue(fresh);
+    }
+
+    const active = timing === "while open" ? editor : PolicyEditor.open(fresh, taskStore, report);
+    await when(() => !active.checking);
+    active.edit();
+    expect(active.draft).toMatchObject({
+      parent_id: "R",
+      condition: PolicyCondition.OnlySuccess,
+      description: "new",
+      weight: "750",
+    });
+    expect(active.conflicts).toEqual([{ key: "description", server: "other", mine: "new" }]);
+    expect(active.warnings).toEqual([]);
+    expect(active.canSave).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
+    write.mockResolvedValueOnce({ ...fresh, description: "new" });
+    await active.check(true);
+    expect(write.mock.calls[1][0].PolicySafeUpdateSchema).toEqual({ description: "new" });
+    await when(() => !active.checking);
+    active.close();
+  }
+);
+
+it("still requires a valid parent when the submitted weight remains unconfirmed", async () => {
+  const { editor, original, fresh, tree } = await editWeightAndDescription();
+  const server = { ...fresh, weight: original.weight };
+  list.mockResolvedValue(tree(server.weight));
+  await recoverAfterClose(editor, server);
+  read.mockResolvedValue(server);
+  const reopened = PolicyEditor.open(server, taskStore, report);
+  await when(() => !reopened.checking);
+  reopened.edit();
+  expect(reopened.draft).toMatchObject({ parent_id: "Q", weight: "750", description: "new" });
+  expect(reopened.canSave).toBe(false);
+  await reopened.check(true);
+  expect(write).toHaveBeenCalledTimes(1);
+  reopened.change({ ...reopened.draft, parent_id: "R", condition: fresh.condition });
+  expect(reopened.canSave).toBe(true);
+  expect(reopened.changes.patch).toEqual({ description: "new", weight: 750 });
+  reopened.discard();
+});
 
 it("shows a third value read while closed before overwriting it", async () => {
   const e = await start();
