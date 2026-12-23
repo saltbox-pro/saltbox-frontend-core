@@ -1,0 +1,7 @@
+.search {
+  max-width: 360px;
+}
+
+tr:has(.contextOnly):not(:hover, :focus-within) :is(.contextOnly, .details) {
+  opacity: 0.55;
+}

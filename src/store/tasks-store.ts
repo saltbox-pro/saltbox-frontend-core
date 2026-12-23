@@ -77,15 +77,23 @@ export class TasksStore {
     this.tasksLoad.run().catch(() => undefined);
   };
 
+  // При следующем входе FastTable покажет ошибку первой загрузки только в пустой таблице.
+  @action resetList = () => {
+    this.tasksLoad.resetInitial();
+    this.pendingUpdates.clear();
+    this.tasks = [];
+    this.total = 0;
+  };
+
   @action handleLazyLoad = (pagination: PaginationState, sorting: SortingState) => {
     this.pagination = pagination;
     this.sorting = sorting;
     this.loadTasks();
   };
 
-  @action applyQuery = (query: object | undefined) => {
+  @action applyQuery = (query: object | undefined, { keepPage = false } = {}) => {
     this.mongoDBQuery = query;
-    this.pagination.pageIndex = 0;
+    if (!keepPage) this.pagination.pageIndex = 0;
     this.loadTasks();
   };
 

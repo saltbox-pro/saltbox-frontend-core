@@ -34,6 +34,23 @@ async function loadStore(
   return store;
 }
 
+it("ignores a late response after leaving the policy table", async () => {
+  const store = await loadStore([task("previous")], 180, ExecutionKind.Policy);
+  let resolve: (result: { data: ExecutionListItem[]; total: number }) => void;
+  mockList.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    })
+  );
+  const pending = store.tasksLoad.run();
+  store.resetList();
+  resolve({ data: [task("late")], total: 181 });
+  await pending;
+  expect(store.tasks).toEqual([]);
+  expect(store.total).toBe(0);
+  expect(store.tasksLoad.status).toBe("idle");
+});
+
 it("merges a batch once per ID, keeping the latest data and page size", async () => {
   const store = await loadStore([task("two"), task("one")]);
   store.handleLazyLoad({ pageIndex: 0, pageSize: 3 }, store.sorting);

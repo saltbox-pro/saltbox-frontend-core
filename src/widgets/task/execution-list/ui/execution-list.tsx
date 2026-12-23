@@ -6,7 +6,7 @@ import {
 } from "@saltbox/saltbox-frontend-common";
 import { Flex } from "antd";
 import { observer } from "mobx-react-lite";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { TaskBulkActionsDropdown } from "saltbox-core/features/task-bulk-actions";
@@ -25,6 +25,8 @@ import { useExecutionFilterSchema } from "saltbox-core/shared/hooks/useExecution
 import { apiCoreStore, appStore, type TasksFilterStore, TasksStore } from "saltbox-core/store";
 
 type ExecutionListProps = {
+  active?: boolean;
+  toolbar?: ReactNode;
   executionKind: ExecutionKind;
   collectionSlug?: string;
   filterStore: TasksFilterStore;
@@ -34,6 +36,8 @@ const getTaskId = (task: ExecutionListItem) => task.id;
 const controlElements = { valueEditor: SaltBoxJobValueEditor };
 
 export const ExecutionList = observer(function ExecutionList({
+  active = true,
+  toolbar,
   executionKind,
   collectionSlug,
   filterStore,
@@ -56,10 +60,16 @@ export const ExecutionList = observer(function ExecutionList({
   }, [filterSchema, filterStore]);
 
   useEffect(() => {
-    store.applyQuery(filterStore.searchMongoDBQuery);
-  }, [store, filterStore]);
+    if (!active) {
+      clearSelection();
+      return;
+    }
+    store.applyQuery(filterStore.searchMongoDBQuery, { keepPage: true });
+    return store.resetList;
+  }, [active, store, filterStore, clearSelection]);
 
   useEffect(() => {
+    if (!active) return;
     return connectExecutionSocket<ExecutionListItem>(
       `${apiCoreStore.env?.ws_server_url}/${list}`,
       () => appStore.authStore?.user?.access_token ?? null,
@@ -72,7 +82,9 @@ export const ExecutionList = observer(function ExecutionList({
       },
       store.loadTasks
     );
-  }, [executionKind, list, store, syncSelected]);
+  }, [active, executionKind, list, store, syncSelected]);
+
+  if (!active) return null;
 
   const applyFilters = () => {
     clearSelection();
@@ -99,7 +111,7 @@ export const ExecutionList = observer(function ExecutionList({
               return store.tasksLoad.status === "success" ? store.tasks : [];
             }}
           />
-          <FastTable.Toolbar />
+          <FastTable.Toolbar>{toolbar}</FastTable.Toolbar>
         </Flex>
         <FastTable.Paginated
           tableId={collectionSlug ? `core-minion-${list}` : `core-${list}`}

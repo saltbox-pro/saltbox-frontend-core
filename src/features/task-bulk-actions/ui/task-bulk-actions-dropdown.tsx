@@ -11,20 +11,20 @@ import { Flex } from "antd";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { type ExecutionListItem, ExecutionKind } from "saltbox-core/shared/execution";
+import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isMutationOutcomeUnknown } from "saltbox-core/shared/helpers/is-mutation-outcome-unknown";
 
 import { checkMissingStops, stopTasks } from "../api/stop-tasks";
 import { TasksApiUnavailableError } from "../api/tasks-api-unavailable-error";
-import { getStoppableTasks } from "../model/get-stoppable-tasks";
+import { type BulkActionItem, getStoppableTasks } from "../model/get-stoppable-tasks";
 import type { TaskBulkActionResult } from "../model/map-bulk-stop-result";
 
 import { notifyBulkActionResult } from "./notify-bulk-action-result";
 
 type TaskBulkActionsDropdownProps = {
   isPolicy?: boolean;
-  selectedTasks: ExecutionListItem[];
-  onCompleted: () => Promise<ExecutionListItem[]>;
+  selectedTasks: BulkActionItem[];
+  onCompleted: () => Promise<BulkActionItem[]>;
 };
 
 export const TaskBulkActionsDropdown = ({

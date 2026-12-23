@@ -15,3 +15,4 @@ export {
   weightOf,
   type PolicySettings,
 } from "./helpers/placement";
+export { CollectionPolicyTree } from "./ui/collection-policy-tree";

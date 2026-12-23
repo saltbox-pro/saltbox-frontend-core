@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { CollectionLink } from "saltbox-core/shared/components/collection-link";
 import { MinionTaskStatus } from "saltbox-core/shared/components/minion-task-status";
-import { PolicyConditionTag } from "saltbox-core/shared/components/task/policy-condition-tag";
+import { PolicyTreeTitle } from "saltbox-core/shared/components/task/policy-tree-title";
 import { INSTANT_COLLAPSE_MOTION } from "saltbox-core/shared/constants/collapse-motion";
 
 import { buildPolicyTableRows, type MinionPolicyTableRow } from "../helpers/flatten-policy-groups";
@@ -152,28 +152,21 @@ export const MinionPoliciesGroupsPanel = observer(function MinionPoliciesGroupsP
             const isCollectionAnchor = row.id === flatCollectionAnchorId;
 
             return (
-              <span
+              <PolicyTreeTitle
                 data-collection-block={isCollectionAnchor ? row.original.collectionId : undefined}
-                className={clsx(
-                  styles.policyRowTitle,
-                  isCollectionAnchor && styles.collectionBlockActive
-                )}
+                className={isCollectionAnchor ? styles.collectionBlockActive : undefined}
+                position={row.original.position}
+                positionTitle={
+                  mode === "flat"
+                    ? t("minions.policies.minion-position")
+                    : t("policy-placement.collection-position")
+                }
+                condition={row.original.policy.task.condition}
               >
-                <span
-                  className={styles.policyPosition}
-                  title={
-                    mode === "flat"
-                      ? t("minions.policies.minion-position")
-                      : t("policy-placement.collection-position")
-                  }
-                >
-                  №{row.original.position}
-                </span>
-                <PolicyConditionTag condition={row.original.policy.task.condition ?? null} />
                 <MinionPolicyLink assignmentId={row.original.policy.id} onOpen={store.openPolicy}>
                   {getValue()}
                 </MinionPolicyLink>
-              </span>
+              </PolicyTreeTitle>
             );
           },
           meta: { width: "55%", minWidth: 520 },

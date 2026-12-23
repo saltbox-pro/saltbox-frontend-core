@@ -1,0 +1,11 @@
+.policyRowTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.policyPosition {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

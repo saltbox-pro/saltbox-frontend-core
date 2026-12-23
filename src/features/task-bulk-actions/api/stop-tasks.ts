@@ -1,11 +1,8 @@
-import {
-  type ExecutionListItem,
-  ExecutionKind,
-  ExecutionStatus,
-} from "saltbox-core/shared/execution";
+import { ExecutionKind, ExecutionStatus } from "saltbox-core/shared/execution";
 import { isApiNotFoundError } from "saltbox-core/shared/helpers/is-api-not-found-error";
 import { apiCoreStore } from "saltbox-core/store";
 
+import type { BulkActionItem } from "../model/get-stoppable-tasks";
 import { mapBulkStopResult, type TaskBulkActionResult } from "../model/map-bulk-stop-result";
 
 import { TasksApiUnavailableError } from "./tasks-api-unavailable-error";
@@ -21,7 +18,7 @@ function checkedStatus(status?: ExecutionStatus): StopCheck["status"] {
 
 export async function checkMissingStops(
   ids: string[],
-  page: ExecutionListItem[],
+  page: BulkActionItem[],
   kind: ExecutionKind
 ): Promise<StopCheck[]> {
   if (!ids.length) return [];
@@ -51,7 +48,7 @@ export async function checkMissingStops(
 }
 
 export const stopTasks = async (
-  tasks: ExecutionListItem[],
+  tasks: BulkActionItem[],
   executionKind: ExecutionKind
 ): Promise<TaskBulkActionResult> => {
   if (!tasks.length) return mapBulkStopResult([], []);
