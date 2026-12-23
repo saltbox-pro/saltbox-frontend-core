@@ -1,5 +1,5 @@
 import { isMongoQueryEmpty, getLocalizedText } from "@saltbox/saltbox-frontend-common";
-import { Button, Flex, Typography } from "antd";
+import { Button, Flex } from "antd";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,6 +67,7 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
 
   const detailsData = useMemo<TaskDetailsData>(
     () => ({
+      policyDescription: configuration.policy?.description,
       template: {
         title: getLocalizedText(template.title, i18n.language) || template.name,
         saltFunction: template.fun,
@@ -96,33 +97,23 @@ export const TaskOverviewTab = observer(function TaskOverviewTab({
   return (
     <Flex vertical>
       <Flex vertical gap="large">
-        {placement && configuration.policy && (
-          <Flex vertical gap="small">
-            {configuration.policy.description && (
-              <Typography.Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {configuration.policy.description}
-              </Typography.Text>
-            )}
-            <PolicyPosition
-              store={placement}
-              collectionName={context.collection?.title ?? context.slug}
-              draftTitle={
-                configuration.policy.description?.trim() ||
-                getPolicyTemplateTitle(template, i18n.language)
-              }
-              draft={configuration.policy}
-            />
-          </Flex>
-        )}
-        <TaskDetails data={detailsData} templateInfoExtraItems={templateInfoExtraItems} />
-
-        <TaskTargetMasters
-          masters={targeting.masters}
-          loader={targeting.loader}
-          isLoaded={targeting.isLoaded}
-          summary={targeting.summary}
-          isPolicy={isPolicy}
+        <TaskDetails
+          data={detailsData}
+          templateInfoExtraItems={templateInfoExtraItems}
+          policyPosition={
+            placement &&
+            configuration.policy && (
+              <PolicyPosition
+                store={placement}
+                collectionName={context.collection?.title ?? context.slug}
+                currentTitle={getPolicyTemplateTitle(template, i18n.language)}
+                draft={configuration.policy}
+              />
+            )
+          }
         />
+
+        <TaskTargetMasters {...targeting} isPolicy={isPolicy} />
       </Flex>
 
       <TaskCreateFooter>

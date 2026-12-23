@@ -3,7 +3,7 @@ import {
   type DurationFieldProps,
 } from "saltbox-core/shared/components/duration-field";
 
-import type { TaskDurationParts } from "../type/types";
+import { durationInSeconds, type TaskDurationParts } from "./duration-parts";
 
 type TaskDurationFieldProps = Omit<
   DurationFieldProps,
@@ -14,7 +14,7 @@ type TaskDurationFieldProps = Omit<
 };
 
 export function TaskDurationField({
-  value = { value: null, unit: "seconds" },
+  value = durationInSeconds(null),
   onChange,
   ...props
 }: TaskDurationFieldProps) {

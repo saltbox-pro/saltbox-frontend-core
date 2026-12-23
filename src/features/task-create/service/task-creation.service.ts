@@ -11,18 +11,19 @@ import type {
 import { isValidDataWithAjv } from "@saltbox/saltbox-frontend-common";
 
 import { buildPlacementRequest } from "saltbox-core/features/policy-placement";
+import {
+  durationInSeconds,
+  durationPartsToSeconds,
+} from "saltbox-core/shared/components/task-settings/duration-parts";
+import type { ExecutionDraft } from "saltbox-core/shared/components/task-settings/execution-values";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-ttl-utils";
 import { apiCoreStore } from "saltbox-core/store";
 
-import { durationPartsToSeconds, durationValueToSeconds } from "../helpers/duration-parts";
+import { durationValueToSeconds } from "../helpers/duration-parts";
 import { getTaskTargeting } from "../helpers/get-task-target-mode";
-import type {
-  CompleteTaskConfiguration,
-  TaskConfigurationFormData,
-  TaskCreationContext,
-} from "../type/types";
+import type { CompleteTaskConfiguration, TaskCreationContext } from "../type/types";
 
 type ExecutionCreateRequest = TaskCreateRequestSchema | PolicyCreateRequestSchema;
 
@@ -48,9 +49,9 @@ export class TaskCreationService {
         }),
       targeting: this.buildTargeting(context),
       batch_size: formData.batch_size,
+      max_jobs_count_at_same_time: formData.max_jobs_count_at_same_time,
       max_retries: formData.max_retries,
       retry_delay: durationValueToSeconds(formData.retry_delay),
-      max_jobs_count_at_same_time: formData.max_jobs_count_at_same_time,
       ttl_jobs:
         durationPartsToSeconds(formData.ttl_jobs) ?? resolveTemplateDefaultTtlSeconds(taskTemplate),
       ttl_task: durationPartsToSeconds(formData.ttl_task),
@@ -115,15 +116,20 @@ export class TaskCreationService {
     return response;
   }
 
-  getDefaultConfiguration(): Pick<
-    TaskConfigurationFormData,
-    "batch_size" | "max_retries" | "retry_delay" | "max_jobs_count_at_same_time"
-  > {
+  getDefaultConfiguration(
+    defaults?: TaskTemplateModel["defaults"]
+  ): Pick<CompleteTaskConfiguration, keyof ExecutionDraft> {
+    const delay = defaults?.retry_delay;
     return {
-      batch_size: 0,
-      max_retries: 1,
-      retry_delay: { value: 10, unit: "seconds" },
-      max_jobs_count_at_same_time: 1,
+      batch_size: typeof defaults?.batch_size === "number" ? defaults.batch_size : 0,
+      max_jobs_count_at_same_time:
+        typeof defaults?.max_jobs_count_at_same_time === "number"
+          ? defaults.max_jobs_count_at_same_time
+          : 1,
+      max_retries: typeof defaults?.max_retries === "number" ? defaults.max_retries : 1,
+      retry_delay: durationInSeconds(
+        delay != null && Number.isFinite(delay) && delay >= 0 ? delay : 10
+      ),
     };
   }
 

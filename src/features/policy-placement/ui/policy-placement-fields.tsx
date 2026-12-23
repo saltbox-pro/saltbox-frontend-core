@@ -1,20 +1,22 @@
-import { PolicyCondition } from "@saltbox/saltbox-core-api-client";
-import { Alert, Col, Form, Row, Select, Space, TreeSelect } from "antd";
+import { Alert, Col, Divider, Form, Row, Select, Skeleton, Space, TreeSelect } from "antd";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PolicyConditionTag } from "saltbox-core/shared/components/task/policy-condition-tag";
+import { taskSettingLabels } from "saltbox-core/shared/constants/task-setting-labels";
 import { getExecutionStatusLabelKey, getPolicyMigration } from "saltbox-core/shared/execution";
+import { integerErrorKey } from "saltbox-core/shared/helpers/parse-integer";
 
 import {
-  DEFAULT_POLICY_WEIGHT,
+  conditionForParent,
   defaultPlacement,
-  isIntegerText,
+  excludedParents,
   parseWeight,
+  policyConditions,
   type PlacementDraft,
 } from "../helpers/placement";
-import { policyLabel } from "../helpers/policy-label";
+import { policyLabel, resolvePolicyTitle } from "../helpers/policy-label";
 import type { PolicyPlacementStore } from "../store/policy-placement-store";
 
 import { PolicyPosition } from "./policy-position";
@@ -25,6 +27,9 @@ type Props = {
   collectionName: string;
   templateTitle: string;
   showPreview: boolean;
+  loadingPreview?: boolean;
+  existingId?: string;
+  locked?: boolean;
 };
 
 export const PolicyPlacementFields = observer(function PolicyPlacementFields({
@@ -32,15 +37,22 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
   collectionName,
   templateTitle,
   showPreview,
+  loadingPreview = store.loader.isLoading && !store.tree,
+  existingId,
+  locked,
 }: Props) {
   const { t, i18n } = useTranslation();
   const form = Form.useFormInstance<PlacementDraft>();
-  const description = Form.useWatch("description", form);
-  const parentId = Form.useWatch("parent_id", form) ?? "";
+  const parentId = Form.useWatch("parent_id", form) ?? defaultPlacement.parent_id;
   const weight = Form.useWatch("weight", form) ?? defaultPlacement.weight;
   const currentWeight = parseWeight(weight);
   const condition = Form.useWatch("condition", form);
-  const isMissing = !!parentId && !!store.tree && !store.tree.byId.has(parentId);
+  const excluded = useMemo(
+    () => (existingId && store.tree ? excludedParents(store.tree, existingId) : new Set<string>()),
+    [existingId, store.tree]
+  );
+  const isMissing =
+    !!parentId && !!store.tree && (!store.tree.byId.has(parentId) || excluded.has(parentId));
   const { tree } = store;
   const options = useMemo(() => {
     const root = t("policy-placement.root");
@@ -48,7 +60,10 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
       const status = row.status?.type;
       const conflict = getPolicyMigration(row.status?.data)?.blocked;
       const label = [
-        policyLabel(row, i18n.language),
+        policyLabel(
+          row.id,
+          row.description?.trim() || resolvePolicyTitle(row.task_template, i18n.language)
+        ),
         status && t(getExecutionStatusLabelKey(status)),
         conflict && t("policy-placement.conflict-label"),
       ]
@@ -70,24 +85,34 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
         ),
       };
     });
-    return [{ id: "", value: "", label: root, title: root, searchText: root }, ...policies];
-  }, [tree, t, i18n.language]);
+    return [
+      { id: "", value: "", label: root, title: root, searchText: root },
+      ...policies.filter((item) => !excluded.has(item.id)),
+    ];
+  }, [tree, t, i18n.language, excluded]);
 
   return (
     <>
       {currentWeight !== undefined && store.hasPositionChanged(parentId, currentWeight) && (
-        <Alert type="warning" showIcon message={t("policy-placement.changed")} />
+        <Alert
+          type="warning"
+          showIcon
+          message={t("policy-placement.changed", {
+            confirmation: t("policy-placement.confirm-create"),
+          })}
+        />
       )}
 
       <Form.Item
         name="parent_id"
         validateStatus={isMissing ? "error" : undefined}
         help={isMissing ? t("policy-placement.removed") : undefined}
-        label={t("policy-placement.parent")}
+        label={t(taskSettingLabels.parent_id)}
         rules={[
           {
             validator: async (_, id: string) => {
-              if (id && !store.tree?.byId.has(id)) throw new Error(t("policy-placement.removed"));
+              if (id && (!store.tree?.byId.has(id) || excluded.has(id)))
+                throw new Error(t("policy-placement.removed"));
             },
           },
         ]}
@@ -100,14 +125,9 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
           treeNodeFilterProp="searchText"
           treeNodeLabelProp="label"
           treeData={options}
-          loading={store.loader.isLoading}
-          disabled={!store.ready}
+          disabled={locked || !store.ready}
           onChange={(id: string) => {
-            if (!id) {
-              form.setFieldValue("condition", undefined);
-            } else if (!parentId) {
-              form.setFieldValue("condition", PolicyCondition.Any);
-            }
+            if (!id || !parentId) form.setFieldValue("condition", conditionForParent(id));
           }}
         />
       </Form.Item>
@@ -115,22 +135,22 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
         <Col span={12}>
           <Form.Item
             name="weight"
-            label={t("policy-placement.order")}
-            tooltip={t("policy-placement.order-hint")}
+            label={t(taskSettingLabels.weight)}
+            tooltip={t("policy-placement.order-hint", {
+              equalWeights: t(
+                existingId ? "policy-placement.equal-existing" : "policy-placement.equal-new"
+              ),
+            })}
             rules={[
               {
                 validator: async (_, value: string) => {
                   if (parseWeight(value) !== undefined) return;
-                  throw new Error(
-                    isIntegerText(value)
-                      ? t("policy-placement.weight-out-of-range")
-                      : t("policy-placement.invalid-weight")
-                  );
+                  throw new Error(t(integerErrorKey(value)));
                 },
               },
             ]}
           >
-            <PolicyWeightInput placeholder={String(DEFAULT_POLICY_WEIGHT)} />
+            <PolicyWeightInput placeholder={defaultPlacement.weight} />
           </Form.Item>
         </Col>
         <Col span={parentId ? 12 : 0}>
@@ -141,22 +161,23 @@ export const PolicyPlacementFields = observer(function PolicyPlacementFields({
             rules={[{ required: !!parentId, message: t("policy-placement.condition-required") }]}
           >
             <Select
-              options={[
-                { value: PolicyCondition.Any, label: t("policy-placement.any") },
-                { value: PolicyCondition.OnlySuccess, label: t("policy-placement.success") },
-              ]}
+              options={policyConditions.map(({ value, label }) => ({ value, label: t(label) }))}
             />
           </Form.Item>
         </Col>
       </Row>
-      {showPreview && (
-        <PolicyPosition
-          store={store}
-          collectionName={collectionName}
-          draftTitle={description?.trim() || templateTitle}
-          draft={{ parent_id: parentId, condition, weight }}
-        />
-      )}
+      <Skeleton active loading={loadingPreview}>
+        {showPreview && (
+          <PolicyPosition
+            existingId={existingId}
+            store={store}
+            collectionName={collectionName}
+            currentTitle={templateTitle}
+            draft={{ parent_id: parentId, condition, weight }}
+          />
+        )}
+      </Skeleton>
+      <Divider style={{ margin: 0 }} />
     </>
   );
 });

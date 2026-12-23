@@ -3,14 +3,20 @@ import { FastTable } from "@saltbox/saltbox-frontend-common";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Alert, Button, Flex, Typography } from "antd";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PolicyConditionTag } from "saltbox-core/shared/components/task/policy-condition-tag";
 import { ExecutionStatus, getPolicyMigration } from "saltbox-core/shared/execution";
 
-import { insertionIndex, parseWeight, weightOf, type PlacementDraft } from "../helpers/placement";
-import { policyLabel, policyTitle } from "../helpers/policy-label";
+import {
+  movePolicy,
+  insertionIndex,
+  parseWeight,
+  weightOf,
+  type PlacementDraft,
+} from "../helpers/placement";
+import { policyLabel, resolvePolicyTitle } from "../helpers/policy-label";
 import {
   buildPositionRows,
   DRAFT_ROW_ID,
@@ -31,23 +37,38 @@ const MIN_WEIGHT_WIDTH_PX = 88;
 type Props = {
   store: PolicyPlacementStore;
   collectionName: string;
+  existingId?: string;
+  currentTitle?: string;
+  full?: boolean;
 } & (
-  | { draft: PlacementDraft; draftTitle: string; createdId?: never }
-  | { createdId: string; draft?: never; draftTitle?: never }
+  | { draft: PlacementDraft; currentTitle: string; createdId?: never }
+  | { existingId: string; createdId?: never; draft?: never }
+  | { createdId: string; existingId?: never; draft?: never }
 );
 
 export const PolicyPosition = observer(function PolicyPosition({
   store,
   collectionName,
   draft,
-  draftTitle,
-  createdId,
+  createdId: savedId,
+  existingId,
+  currentTitle,
+  full,
 }: Props) {
   const { t, i18n } = useTranslation();
   const { t: tCommon } = useTranslation("common");
   const [showAll, setShowAll] = useState(false);
   // До закрытия обзора показываем снимок без уже записанной политики.
-  const tree = createdId ? store.tree : (store.saved?.preview ?? store.tree);
+  const createdId = existingId ?? savedId;
+  const source = createdId ? store.tree : (store.saved?.preview ?? store.tree);
+  const { parent_id, condition, weight: rawWeight } = draft ?? {};
+  const tree = useMemo(
+    () =>
+      existingId && source && rawWeight !== undefined
+        ? movePolicy(source, existingId, { parent_id, condition, weight: rawWeight })
+        : source,
+    [source, existingId, parent_id, condition, rawWeight]
+  );
   const parentId = (createdId ? tree?.byId.get(createdId)?.parent_id : draft?.parent_id) ?? "";
   const weight = draft && parseWeight(draft.weight);
   const parent = tree?.byId.get(parentId);
@@ -59,11 +80,16 @@ export const PolicyPosition = observer(function PolicyPosition({
       : insertionIndex(siblings, weight);
 
   const total = siblings.length + (createdId ? 0 : 1);
-  const canExpand = !createdId && total > PREVIEW_SIZE;
+  const canExpand = !savedId && !full && total > PREVIEW_SIZE;
   const firstPosition = tree?.firstPosition.get(parentId);
   if (firstPosition === undefined || index < 0) return null;
 
-  const context = parent ? policyLabel(parent, i18n.language) : collectionName;
+  const isDetails = !!existingId && !draft;
+  const context = parent
+    ? policyLabel(parent.id, resolvePolicyTitle(parent.task_template, i18n.language))
+    : isDetails
+      ? `${collectionName} · ${t("policy-placement.root")}`
+      : collectionName;
   const children = buildPositionRows({
     siblings,
     index,
@@ -105,8 +131,11 @@ export const PolicyPosition = observer(function PolicyPosition({
             </Typography.Text>
           );
         }
-        const label = policy ? policyTitle(policy, i18n.language) : draftTitle;
         const current = row.id === currentId;
+        const label =
+          current && currentTitle
+            ? currentTitle
+            : resolvePolicyTitle(policy?.task_template, i18n.language);
         return (
           <span className={styles.title}>
             <span className={styles.number} title={t("policy-placement.collection-position")}>
@@ -140,7 +169,7 @@ export const PolicyPosition = observer(function PolicyPosition({
   ];
 
   return (
-    <Flex vertical gap="small">
+    <Flex vertical gap="1em">
       {parent?.status?.type === ExecutionStatus.Stopped && (
         <Alert type="warning" showIcon message={t("policy-placement.stopped")} />
       )}
@@ -148,7 +177,9 @@ export const PolicyPosition = observer(function PolicyPosition({
         <Alert type="warning" showIcon message={t("policy-placement.conflict")} />
       )}
       <Flex align="center" justify="space-between" wrap="wrap">
-        <Typography.Text strong>{t("policy-placement.position")}</Typography.Text>
+        <Typography.Text strong className={styles.sectionTitle}>
+          {t("policy-placement.position")}
+        </Typography.Text>
         {canExpand && (
           <Button
             type="link"

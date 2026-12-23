@@ -6,7 +6,7 @@ import {
   Modal,
   getLocalizedText,
 } from "@saltbox/saltbox-frontend-common";
-import { Flex, Typography } from "antd";
+import { Alert, Flex, Typography } from "antd";
 import { observer } from "mobx-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -107,7 +107,9 @@ const TaskPage = observer(() => {
         onOk={() => closeScope(true)}
         onCancel={() => closeScope(false)}
       >
-        <Typography.Paragraph>{t("task.policy-filter-removed")}</Typography.Paragraph>
+        <Typography.Paragraph>
+          {t(taskStore.scopeUnknown ? "task.policy-scope-unknown" : "task.policy-filter-removed")}
+        </Typography.Paragraph>
         {t("task.confirm-policy-scope", { collectionName, policyId: executionId })}
       </Modal>
       <PageHeader
@@ -126,7 +128,10 @@ const TaskPage = observer(() => {
         loaders={[taskStore.taskLoad]}
         onNavigateHome={() => navigate(listPath)}
       >
-        <Flex vertical gap={10} flex={1} style={{ minHeight: 0 }}>
+        <Flex key={executionId} vertical gap={10} flex={1} style={{ minHeight: 0 }}>
+          {taskStore.scopeUnknown && (
+            <Alert type="warning" showIcon message={t("task.policy-scope-unknown")} />
+          )}
           <PolicyMigrationWarning migration={taskStore.migration} />
           <PolicyDependencyResolution taskStore={taskStore} />
           <TaskRunDetails taskStore={taskStore} />

@@ -7,8 +7,6 @@ import {
   Divider,
   Flex,
   Form,
-  Input,
-  InputNumber,
   Row,
   Switch,
   type FormProps,
@@ -20,9 +18,16 @@ import { useTranslation } from "react-i18next";
 
 import {
   PolicyPlacementFields,
-  defaultPlacement,
+  policySettingsDraft,
   type PolicyPlacementStore,
 } from "saltbox-core/features/policy-placement";
+import {
+  TaskDurationField,
+  PolicyDescription,
+  ExecutionFields,
+  durationPartsToSeconds,
+  parseRetryDelay,
+} from "saltbox-core/shared/components/task-settings";
 import { MAX_JOB_TTL_SECONDS } from "saltbox-core/shared/constants/job-timeout";
 import { asFormFieldsSetter } from "saltbox-core/shared/helpers/as-form-fields-setter";
 import { isDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
@@ -35,8 +40,10 @@ import { resolveTemplateDefaultTtlSeconds } from "saltbox-core/shared/utils/job-
 import { createObjectMemoizer } from "saltbox-core/shared/utils/memoize-object";
 import { getTemplateParamsSchema } from "saltbox-core/shared/utils/template-params-schema";
 
-import { buildTaskConfigurationFormData } from "../helpers/build-task-configuration-form-data";
-import { durationPartsToSeconds } from "../helpers/duration-parts";
+import {
+  buildTaskConfigurationFormData,
+  resolveTaskSettings,
+} from "../helpers/build-task-configuration-form-data";
 import { getPolicyTemplateTitle } from "../helpers/get-policy-template-title";
 import { taskCreationService } from "../service";
 import type {
@@ -48,7 +55,6 @@ import type {
 import styles from "./task-configuration-tab.module.css";
 import { TaskCreateFooter } from "./task-create-footer";
 import { TaskDataForm, type TaskDataFormHandle, type TaskDataFormProps } from "./task-data-form";
-import { TaskDurationField } from "./task-duration-field";
 
 export type TaskConfigurationTabProps = {
   template?: TaskTemplateModel;
@@ -88,9 +94,7 @@ export function TaskConfigurationTab({
   // Form читает начальные значения только при монтировании.
   const [defaultSettingsFormValues] = useState(() => {
     const settings = taskCreationService.getDefaultConfiguration();
-    return isPolicy
-      ? { ...settings, description: "", ...defaultPlacement, ...initialData?.policy }
-      : settings;
+    return isPolicy ? { ...settings, ...policySettingsDraft(initialData?.policy) } : settings;
   });
 
   const taskDataFormRef = useRef<TaskDataFormHandle>(null);
@@ -121,18 +125,9 @@ export function TaskConfigurationTab({
       return;
     }
 
-    const defaultConfig = taskCreationService.getDefaultConfiguration();
-
-    settingsForm.setFieldsValue({
-      retry_delay: initialData.retry_delay ?? defaultConfig.retry_delay,
-      ttl_jobs: initialData.ttl_jobs,
-      ttl_task: initialData.ttl_task,
-      batch_size: initialData.batch_size ?? defaultConfig.batch_size,
-      max_retries: initialData.max_retries ?? defaultConfig.max_retries,
-      max_jobs_count_at_same_time:
-        initialData.max_jobs_count_at_same_time ?? defaultConfig.max_jobs_count_at_same_time,
-      save_pillars_as_default: initialData.save_pillars_as_default ?? true,
-    });
+    settingsForm.setFieldsValue(
+      resolveTaskSettings(initialData, taskCreationService.getDefaultConfiguration())
+    );
   }, [settingsForm, initialData, template]);
 
   useEffect(() => {
@@ -163,14 +158,7 @@ export function TaskConfigurationTab({
         ttl_jobs: settings.ttl_jobs?.value == null ? undefined : settings.ttl_jobs,
         ttl_task: settings.ttl_task?.value == null ? undefined : settings.ttl_task,
       },
-      policy: isPolicy
-        ? {
-            description: settings.description ?? "",
-            parent_id: settings.parent_id ?? "",
-            condition: settings.condition,
-            weight: settings.weight ?? "",
-          }
-        : undefined,
+      policy: isPolicy ? policySettingsDraft(settings) : undefined,
       data,
       defaults: taskCreationService.getDefaultConfiguration(),
     });
@@ -216,6 +204,11 @@ export function TaskConfigurationTab({
     const configData = buildConfigurationFromSettings(settings, data);
     if (!configData) {
       return;
+    }
+    if (isPolicy) {
+      const delay = parseRetryDelay(configData.retry_delay);
+      if (!delay) return showValidationError();
+      configData.retry_delay = { value: delay.value, unit: delay.unit };
     }
     onSubmit(configData);
   };
@@ -294,78 +287,16 @@ export function TaskConfigurationTab({
             >
               {placement && (
                 <>
-                  <Form.Item name="description" label={t("execution.filter-fields.description")}>
-                    <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} />
-                  </Form.Item>
+                  <PolicyDescription />
                   <PolicyPlacementFields
                     templateTitle={getPolicyTemplateTitle(template, i18n.language)}
                     showPreview={showAdvanced}
                     store={placement}
                     collectionName={collectionName ?? placement.slug}
                   />
-                  <Divider className={styles.divider} />
                 </>
               )}
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    name="batch_size"
-                    label={t("task-create.batch-size")}
-                    tooltip={t("task-create.batch-size-tooltip")}
-                    rules={memoize([
-                      { required: true, message: t("task-create.batch-size-error-required") },
-                    ])}
-                  >
-                    <InputNumber min={0} className={styles.formItem} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name="max_jobs_count_at_same_time"
-                    label={t("task-create.max-parallel-jobs")}
-                    tooltip={t("task-create.max-parallel-jobs-tooltip")}
-                    rules={memoize([
-                      {
-                        required: true,
-                        message: t("task-create.max-parallel-jobs-error-required"),
-                      },
-                    ])}
-                  >
-                    <InputNumber min={1} className={styles.formItem} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    name="max_retries"
-                    label={t("task-create.max-retries")}
-                    tooltip={t("task-create.max-retries-tooltip")}
-                    rules={memoize([
-                      { required: true, message: t("task-create.max-retries-error-required") },
-                    ])}
-                  >
-                    <InputNumber min={0} className={styles.formItem} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name="retry_delay"
-                    label={t("task-create.retry-delay")}
-                    tooltip={t("task-create.retry-delay-tooltip")}
-                    rules={[
-                      {
-                        required: true,
-                        type: "number",
-                        transform: durationPartsToSeconds,
-                        message: t("task-create.retry-delay-error-required"),
-                      },
-                    ]}
-                  >
-                    <TaskDurationField className={styles.formItem} />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <ExecutionFields policy={isPolicy} />
               <Row gutter={16}>
                 <Col span={12}>
                   <Form.Item

@@ -5,6 +5,9 @@ import {
   defaultPlacement,
   indexPolicies,
   insertionIndex,
+  movePolicy,
+  excludedParents,
+  positionOf,
   parseWeight,
   samePlacement,
 } from "./placement";
@@ -104,4 +107,43 @@ it("numbers groups in breadth-first order, including the first child of a leaf",
   expect(tree.firstPosition.get("B1")).toBe(7);
   expect(tree.firstPosition.get("A21")).toBe(7);
   expect(Array.from(tree.byId.keys(), (id) => tree.position.get(id))).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
+it("moves a branch once and renumbers all levels with original tie breakers", () => {
+  const tree = indexPolicies(
+    ["A", "E", "B", "C", "F", "D"].map((id, i) => ({
+      ...first,
+      id,
+      parent_id: [null, null, "A", "A", "E", "B"][i],
+      created: id === "F" ? "2026-02" : "2026-01",
+    }))
+  );
+  expect([...excludedParents(tree, "A")]).toEqual(["A", "B", "C", "D"]);
+  expect(movePolicy(tree, "B", { weight: "100", parent_id: "D" })).toBeUndefined();
+  const moved = movePolicy(tree, "B", {
+    weight: "100",
+    parent_id: "E",
+    condition: PolicyCondition.Any,
+  });
+  expect([...moved.byId.keys()]).toEqual(["A", "E", "C", "B", "F", "D"]);
+  expect(positionOf(moved, "B")).toEqual({
+    parent: "E",
+    index: 0,
+    before: null,
+    after: "F",
+    weight: 100,
+  });
+  expect(moved.position.get("D")).toBe(6);
+  expect(tree.byId.get("B").parent_id).toBe("A");
+});
+
+it("retains one copy of the current ID in a group of 500 equal rows", () => {
+  const rows = Array.from({ length: 500 }, (_, index) => ({
+    ...first,
+    id: String(index).padStart(3, "0"),
+  }));
+  const tree = movePolicy(indexPolicies(rows), "249", { parent_id: "", weight: "100" });
+  expect(tree.position.get("249")).toBe(250);
+  expect(tree.groups.get("")).toHaveLength(500);
+  expect(positionOf(tree, "249")).toMatchObject({ before: "248", after: "250" });
 });

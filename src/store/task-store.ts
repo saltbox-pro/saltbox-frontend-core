@@ -18,6 +18,8 @@ import {
   ExecutionKind,
   latestExecution,
   getPolicyMigration,
+  isPolicyWriting,
+  reservePolicyWrite,
   isPolicyExecution,
   ExecutionMinionStatus,
   type ExecutionMinionRow,
@@ -54,7 +56,9 @@ export class TaskStore {
     },
     onSuccess: ({ task, drawer }) => {
       // При равном modified ответ заменяет старую карточку, затем применяем события за время GET.
-      this.task = this.pendingExecution ? latestExecution(task, this.pendingExecution) : task;
+      this.setExecution(
+        this.pendingExecution ? latestExecution(task, this.pendingExecution) : task
+      );
       this.pendingExecution = null;
       this.loadMinions();
       if (drawer && drawer === this.taskJobReturnsContext) {
@@ -210,8 +214,58 @@ export class TaskStore {
     return this.kind === ExecutionKind.Policy;
   }
 
+  @observable private scope: "removed" | "unchanged" | "loading" | "unknown" = "unchanged";
+  private scopeRequest = 0;
+
+  private setExecution(next: ExecutionModel | null) {
+    const previous = this.task?.status?.data;
+    this.task = next;
+    if (!this.isPolicy) return;
+    const data = next?.status?.data;
+    if (data?.reason !== "dependencies_resolved" || data.target_query_removed === true) {
+      this.scopeRequest++;
+      this.scope = data?.target_query_removed === true ? "removed" : "unchanged";
+      return;
+    }
+    if (previous?.reason === "dependencies_resolved") return;
+    const before = getPolicyMigration(previous);
+    if (before) {
+      this.scope = before.filterRemoved ? "removed" : "unchanged";
+      return;
+    }
+    this.scope = "loading";
+    this.restoreScope(++this.scopeRequest);
+  }
+
+  private async restoreScope(request: number) {
+    let removed: boolean | undefined;
+    try {
+      const history = await apiCoreStore.policiesApi.policiesStatuses({
+        pid: this.executionId,
+        TaskStatusListBody: {
+          query: { "data.reason": "incompatible_dependencies" },
+          sort: { created: -1, _id: -1 },
+          limit: 1,
+        },
+      });
+      const conflict = getPolicyMigration(history.data[0]?.data);
+      if (conflict?.blocked) removed = conflict.filterRemoved;
+    } catch {}
+    runInAction(() => {
+      if (request === this.scopeRequest)
+        this.scope = removed === undefined ? "unknown" : removed ? "removed" : "unchanged";
+    });
+  }
+
+  @computed
+  get scopeUnknown() {
+    return this.scope === "unknown";
+  }
+
   @computed
   get migration() {
+    if (this.scope === "removed" && this.task?.status?.data?.reason === "dependencies_resolved")
+      return getPolicyMigration({ target_query_removed: true });
     return this.isPolicy ? getPolicyMigration(this.task?.status?.data) : null;
   }
 
@@ -221,7 +275,7 @@ export class TaskStore {
       taskStatus: this.task?.status?.type,
       failedCount: this.task?.minions_count?.failed,
     });
-    return this.migration?.blocked
+    return this.migration?.blocked || this.scope === "loading"
       ? { ...permissions, canRun: false, canRestartFailed: false }
       : permissions;
   }
@@ -243,7 +297,7 @@ export class TaskStore {
 
   @computed
   get canResolveDependencies() {
-    return !this.isTaskLoading && !!this.migration?.blocked;
+    return !this.isTaskLoading && !!this.migration?.blocked && !isPolicyWriting(this.executionId);
   }
 
   @computed
@@ -333,7 +387,7 @@ export class TaskStore {
     this.taskMinionsLoad.resetInitial();
     this.pendingExecution = null;
     this.minionRefreshQueued = false;
-    this.task = null;
+    this.setExecution(null);
     this.minions = [];
     this.totalMinions = 0;
     this.pendingMinions.clear();
@@ -362,7 +416,8 @@ export class TaskStore {
     if (!this.canRun) return;
     this.isRunTaskLoading = true;
     try {
-      if (this.migration?.filterRemoved && !(await this.confirmScope())) return;
+      if ((this.scopeUnknown || this.migration?.filterRemoved) && !(await this.confirmScope()))
+        return;
       if (!this.permissions.canRun) return;
       await this.applyMutation(
         this.isPolicy
@@ -420,7 +475,8 @@ export class TaskStore {
     if (!this.canRestartFailed) return;
     this.isRestartFailedLoading = true;
     try {
-      if (this.migration?.filterRemoved && !(await this.confirmScope())) return;
+      if ((this.scopeUnknown || this.migration?.filterRemoved) && !(await this.confirmScope()))
+        return;
       if (!this.permissions.canRestartFailed) return;
       await this.applyMutation(
         this.isPolicy
@@ -448,6 +504,8 @@ export class TaskStore {
       keepParent && dependency
         ? { parent_id: dependency.parentId, condition: dependency.condition }
         : { parent_id: null, condition: null };
+    const release = reservePolicyWrite(this.executionId);
+    if (!release) return;
     this.isResolveDependenciesLoading = true;
     try {
       await this.applyMutation(
@@ -462,6 +520,7 @@ export class TaskStore {
       throw error;
     } finally {
       runInAction(() => {
+        release();
         this.isResolveDependenciesLoading = false;
       });
     }
@@ -486,7 +545,7 @@ export class TaskStore {
           : task;
         if (!this.task) continue;
       }
-      this.task = this.task ? latestExecution(this.task, task) : task;
+      this.setExecution(this.task ? latestExecution(this.task, task) : task);
     }
   };
 

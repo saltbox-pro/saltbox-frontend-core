@@ -4,7 +4,7 @@ import {
   type InfoDescriptionsProps,
 } from "@saltbox/saltbox-frontend-common";
 import { Alert, Flex, Typography } from "antd";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import ReactJson from "react-json-view";
 
@@ -24,6 +24,7 @@ export type TaskDetailsProps = {
   data: TaskDetailsData;
   showTargetMinions?: boolean;
   templateInfoExtraItems?: InfoDescriptionsProps["items"];
+  policyPosition?: ReactNode;
 };
 
 const memoize = createObjectMemoizer();
@@ -32,9 +33,10 @@ export function TaskDetails({
   data,
   showTargetMinions = true,
   templateInfoExtraItems,
+  policyPosition,
 }: TaskDetailsProps) {
   const { t } = useTranslation();
-  const { template, parameters, system, target, pillars } = data;
+  const { policyDescription, template, parameters, system, target, pillars } = data;
   const isPolicy = system.executionKind === ExecutionKind.Policy;
   const neverActiveMinionsCount = target.neverActiveMinionsCount ?? 0;
   const entityType = t(isPolicy ? "task.type-policy-genitive" : "task.type-classic-genitive");
@@ -75,8 +77,23 @@ export function TaskDetails({
       },
     ];
 
+    if (policyDescription !== undefined) {
+      baseItems.unshift({
+        label: t("execution.filter-fields.description"),
+        children: policyDescription,
+        styles: { content: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
+      });
+    }
+
     return [...baseItems, ...templateParams, ...(templateInfoExtraItems ?? [])];
-  }, [t, template.saltFunction, template.title, templateInfoExtraItems, templateParams]);
+  }, [
+    t,
+    policyDescription,
+    template.saltFunction,
+    template.title,
+    templateInfoExtraItems,
+    templateParams,
+  ]);
 
   const systemParams = useMemo<InfoDescriptionsProps["items"]>(
     () => [
@@ -219,6 +236,8 @@ export function TaskDetails({
       )}
 
       <InfoDescriptions title={t("task.details.system-parameters")} items={systemParams} />
+
+      {policyPosition}
 
       <InfoDescriptions
         title={t("task.details.target-info")}

@@ -1,3 +1,8 @@
+.sectionTitle {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 .viewport {
   display: flex;
   max-height: 358px;
@@ -6,9 +11,7 @@
 }
 
 .viewport[data-expandable] {
-  /* Сохраняем место для пяти политик и двух счётчиков при смене режима. */
-  height: 380px;
-  max-height: none;
+  max-height: 380px;
 }
 
 .viewport :global(.fast-table-context-row) > td {

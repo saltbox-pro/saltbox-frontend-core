@@ -18,6 +18,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PolicyPlacementStore, defaultPlacement } from "saltbox-core/features/policy-placement";
+import { durationInSeconds } from "saltbox-core/shared/components/task-settings/duration-parts";
+import { TASK_MODAL_LAYOUT } from "saltbox-core/shared/constants/task-modal";
 import { ExecutionKind } from "saltbox-core/shared/execution";
 import { isMutationOutcomeUnknown } from "saltbox-core/shared/helpers/is-mutation-outcome-unknown";
 import { taskTemplateService } from "saltbox-core/shared/services/task-template.service";
@@ -25,7 +27,8 @@ import { buildDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { parseTtlValue } from "saltbox-core/shared/utils/job-modal-utils";
 import { getTemplateSchemaError } from "saltbox-core/shared/utils/template-schema-validation";
 
-import { isCompleteTaskConfiguration, secondsToDurationParts } from "../helpers/duration-parts";
+import { isCompleteTaskConfiguration } from "../helpers/duration-parts";
+import { getPolicyTemplateTitle } from "../helpers/get-policy-template-title";
 import { getTaskTargetMode } from "../helpers/get-task-target-mode";
 import { taskCreationService } from "../service";
 import type {
@@ -149,30 +152,11 @@ export const TaskModal = observer(function TaskModal({
         return;
       }
 
-      const defaultConfig = taskCreationService.getDefaultConfiguration();
-      const templateDefaults = (loadedTemplate as unknown as { defaults?: Record<string, unknown> })
-        .defaults;
+      const ttl = parseTtlValue(loadedTemplate.defaults?.ttl);
       setConfiguration({
         task_template_id: loadedTemplate.id,
-        batch_size:
-          typeof templateDefaults?.batch_size === "number"
-            ? templateDefaults.batch_size
-            : defaultConfig.batch_size,
-        max_retries:
-          typeof templateDefaults?.max_retries === "number"
-            ? templateDefaults.max_retries
-            : defaultConfig.max_retries,
-        retry_delay:
-          secondsToDurationParts(
-            typeof templateDefaults?.retry_delay === "number"
-              ? templateDefaults.retry_delay
-              : undefined
-          ) ?? defaultConfig.retry_delay,
-        max_jobs_count_at_same_time:
-          typeof templateDefaults?.max_jobs_count_at_same_time === "number"
-            ? templateDefaults.max_jobs_count_at_same_time
-            : defaultConfig.max_jobs_count_at_same_time,
-        ttl_jobs: secondsToDurationParts(parseTtlValue(templateDefaults?.ttl) ?? undefined),
+        ...taskCreationService.getDefaultConfiguration(loadedTemplate.defaults),
+        ttl_jobs: ttl == null ? undefined : durationInSeconds(ttl),
         data: {},
       });
     };
@@ -464,6 +448,7 @@ export const TaskModal = observer(function TaskModal({
       <PolicyCreatedResult
         placement={placement}
         collectionName={collectionName}
+        templateTitle={template && getPolicyTemplateTitle(template, i18n.language)}
         onOpen={(policyId) => closeModal({ policyId })}
       />
     );
@@ -514,16 +499,14 @@ export const TaskModal = observer(function TaskModal({
           }
           onFlowDismissed();
         }}
-        width="min(80vw, 900px)"
+        {...TASK_MODAL_LAYOUT}
         footer={null}
         maskClosable={false}
         closable={!isCreating}
-        style={{ top: 50 }}
       >
         <Flex ref={contentRef} vertical>
           {placement && !placement.saved && (
             <>
-              {placement.loader.isInitialLoad && placement.loader.isLoading && <Spin />}
               <MutationErrorAlert
                 error={placement.loader.error}
                 fallback={t("policy-placement.load-error")}

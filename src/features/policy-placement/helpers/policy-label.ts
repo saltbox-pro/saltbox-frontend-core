@@ -1,28 +1,20 @@
 import { getLocalizedText } from "@saltbox/saltbox-frontend-common";
 
-import type { PolicyRow } from "./placement";
-
 type PolicyTitleTemplate = { title?: unknown; name?: string | null; fun?: string | null };
 
 export function resolvePolicyTitle(
-  description: string | null | undefined,
   template: PolicyTitleTemplate | null | undefined,
-  language: string
+  language: string,
+  fun = template?.fun
 ) {
   return (
-    description?.trim() ||
-    getLocalizedText(template?.title, language) ||
+    getLocalizedText(template?.title, language)?.trim() ||
     template?.name?.trim() ||
-    template?.fun ||
+    fun?.trim() ||
     undefined
   );
 }
 
-export function policyTitle(row: PolicyRow, language: string) {
-  return resolvePolicyTitle(row.description, row.task_template, language);
-}
-
-export function policyLabel(row: PolicyRow, language: string) {
-  const title = policyTitle(row, language);
-  return title ? `${title} · ${row.id}` : row.id;
+export function policyLabel(id: string, title?: string) {
+  return title ? `${title} · ${id}` : id;
 }

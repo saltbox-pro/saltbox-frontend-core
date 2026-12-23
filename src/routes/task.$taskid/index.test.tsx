@@ -6,6 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from "react-router";
 
 import ru from "saltbox-core/locales/ru/base.json";
+import { connectExecutionSocket } from "saltbox-core/shared/execution";
 import { apiCoreStore } from "saltbox-core/store";
 
 import TaskPage from "./index";
@@ -18,10 +19,12 @@ jest.mock("saltbox-core/store", () => ({
   apiCoreStore: {
     policiesApi: {
       policyRetrieve: jest.fn(),
+      policyUpdate: jest.fn(),
       policiesMinions: jest.fn().mockResolvedValue({ data: [], total: 0 }),
       policyRun: jest.fn(),
       policyRestartFailed: jest.fn(),
     },
+    minionCollectionsApi: { minionCollectionPoliciesList: jest.fn() },
     tasksApi: {
       taskRetrieve: jest.fn(),
       tasksMinions: jest.fn().mockResolvedValue({ data: [], total: 0 }),
@@ -29,7 +32,7 @@ jest.mock("saltbox-core/store", () => ({
   },
 }));
 jest.mock("saltbox-core/shared/execution/connect-execution-socket", () => ({
-  connectExecutionSocket: () => () => undefined,
+  connectExecutionSocket: jest.fn(() => () => undefined),
 }));
 jest.mock("saltbox-core/shared/components/minion-base-drawer", () => ({}));
 jest.mock("saltbox-core/shared/components/task/task-minions", () => ({ TaskMinions: () => null }));
@@ -108,6 +111,39 @@ function openPolicy(previousPath = "/core/policy/A") {
       }),
   };
 }
+
+it("keeps the open editor and its draft through a failed reconnect and recovery", async () => {
+  const saved = {
+    ...policy("B"),
+    description: "original",
+    weight: 1000,
+    batch_size: 1,
+    max_jobs_count_at_same_time: 1,
+    max_retries: 0,
+    retry_delay: 60,
+  };
+  policies.policyRetrieve.mockResolvedValue(saved);
+  jest
+    .mocked(apiCoreStore.minionCollectionsApi.minionCollectionPoliciesList)
+    .mockResolvedValue([{ id: "B", created: "a", modified: "a", weight: 1000 }]);
+  const { user } = openPolicy();
+  const button = screen.getByRole("button", { name: new RegExp(ru.policy["show-details"]) });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.click(button);
+  await user.click(await screen.findByText("actions.edit"));
+  const field = await screen.findByDisplayValue("original");
+  await user.type(field, "!");
+  const reconnect = jest.mocked(connectExecutionSocket).mock.calls.at(-1)[3];
+  policies.policyRetrieve.mockRejectedValueOnce(new TypeError("offline"));
+  await act(async () => reconnect());
+  expect(await screen.findByText("errors.refresh-failed")).toBeVisible();
+  expect(field).toBeInTheDocument();
+  policies.policyRetrieve.mockResolvedValue({ ...saved, description: "remote" });
+  await act(async () => reconnect());
+  await waitFor(() => expect(screen.queryByText("errors.refresh-failed")).not.toBeInTheDocument());
+  expect(screen.getByDisplayValue("original!")).toBe(field);
+  expect(policies.policyUpdate).not.toHaveBeenCalled();
+}, 15000);
 
 it.each([
   [ru.task.run, "/core/policy/A"],

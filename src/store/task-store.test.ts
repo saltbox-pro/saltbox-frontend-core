@@ -1,6 +1,7 @@
 import {
   JobReturnModelFromJSON,
   PolicyModelFromJSON,
+  PolicyStatusModelFromJSON,
   PolicyMinionListResponseFromJSON,
   PolicySafeUpdateSchemaToJSON,
   ResponseError,
@@ -30,6 +31,7 @@ jest.mock("saltbox-core/store", () => ({
       policyStop: jest.fn(),
       policyRestartFailed: jest.fn(),
       policyRetrieve: jest.fn(),
+      policiesStatuses: jest.fn(),
       policiesMinions: jest.fn(),
       policyJobsReturns: jest.fn(),
       policyUpdate: jest.fn(),
@@ -627,7 +629,7 @@ it.each([
       )
     )
   ).toStrictEqual(expected);
-  expect(store.migration).toBeNull();
+  expect(store.migration).toMatchObject({ blocked: false, filterRemoved: true });
   expect(store.canRun).toBe(true);
   expect(api.policyRun).not.toHaveBeenCalled();
 });
@@ -649,4 +651,51 @@ it("skips resolution without a conflict and reloads the card after a stale paren
   await waitFor(() => expect(store.migratedDependency).toBeNull());
   expect(store.migration?.blocked).toBe(true);
   expect(store.isResolveDependenciesLoading).toBe(false);
+});
+
+const resolved = { reason: "dependencies_resolved" };
+it("still requires scope confirmation after resolving an independent dependency conflict", async () => {
+  const confirm = jest.fn().mockResolvedValue(false);
+  const store = makeStore(conflict, confirm);
+  api.policyUpdate.mockResolvedValueOnce(policy(resolved, "2026-01-03", "stopping"));
+  await store.resolveDependencies(false);
+  store.updateTasks([policy(resolved, "2026-01-04")]);
+  await store.handleRunTask();
+  await store.handleRestartFailed();
+  await store.handleRestartFailedMinion("C");
+  expect(confirm).toHaveBeenCalledTimes(3);
+  expect(api.policyRun).not.toHaveBeenCalled();
+  expect(api.policyRestartFailed).not.toHaveBeenCalled();
+  expect(api.policiesStatuses).not.toHaveBeenCalled();
+});
+
+it.each([true, false])(
+  "restores filter removal (%s) from history on a cold load",
+  async (removed) => {
+    api.policiesStatuses.mockResolvedValueOnce({
+      data: [PolicyStatusModelFromJSON({ data: { ...conflict, target_query_removed: removed } })],
+      total: 1,
+    });
+    const store = makeStore(resolved);
+    expect(store.canRun).toBe(false);
+    expect(store.canRestartFailed).toBe(false);
+    await waitFor(() => expect(store.canRun).toBe(true));
+    expect(!!store.migration?.filterRemoved).toBe(removed);
+    expect(api.policiesStatuses).toHaveBeenCalledTimes(1);
+  }
+);
+
+it("ignores stale history and requires scope confirmation if history is unavailable", async () => {
+  api.policiesStatuses.mockRejectedValueOnce(new Error("offline"));
+  const confirm = jest.fn().mockResolvedValue(false);
+  const store = makeStore(resolved, confirm);
+  await waitFor(() => expect(store.scopeUnknown).toBe(true));
+  await store.handleRunTask();
+  expect(confirm).toHaveBeenCalledTimes(1);
+  api.policiesStatuses.mockRejectedValueOnce(new Error("offline"));
+  const other = makeStore(resolved);
+  other.updateTasks([policy({}, "2026-01-02")]);
+  await Promise.resolve();
+  expect(other.scopeUnknown).toBe(false);
+  expect(other.migration).toBeNull();
 });

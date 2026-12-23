@@ -9,7 +9,9 @@ import { ExecutionKind } from "saltbox-core/shared/execution";
 import { buildDefaultTaskTemplate } from "saltbox-core/shared/sls-templates";
 import { apiCoreStore } from "saltbox-core/store";
 
-import { type CompleteTaskConfiguration } from "../type/types";
+import { resolveTaskSettings } from "../helpers/build-task-configuration-form-data";
+import { isCompleteTaskConfiguration } from "../helpers/duration-parts";
+import { type CompleteTaskConfiguration, type TaskConfigurationFormData } from "../type/types";
 
 import { taskCreationService as service } from "./task-creation.service";
 
@@ -45,6 +47,67 @@ const minions = [
   { minion_id: "pc", salt_master: "m2" },
 ];
 const minionList = minions.map((item, mid) => ({ ...item, mid: String(mid) }));
+
+it("keeps numeric draft text out of the overview and create request", () => {
+  const draft: TaskConfigurationFormData = { ...form, batch_size: "1,5" };
+  expect(isCompleteTaskConfiguration(draft)).toBe(false);
+  expect(
+    isCompleteTaskConfiguration({ ...form, retry_delay: { value: "0,5", unit: "minutes" } })
+  ).toBe(false);
+  expect(isCompleteTaskConfiguration(form)).toBe(true);
+});
+
+it("uses template values including zero and falls back only for missing execution settings", () => {
+  expect(
+    service.getDefaultConfiguration({
+      batch_size: 7,
+      max_retries: 0,
+      retry_delay: 0,
+      max_jobs_count_at_same_time: null,
+    })
+  ).toStrictEqual({
+    batch_size: 7,
+    max_retries: 0,
+    retry_delay: { value: 0, unit: "seconds" },
+    max_jobs_count_at_same_time: 1,
+  });
+});
+
+it.each([null, -1, NaN])("falls back to ten seconds for template retry delay %s", (retry_delay) => {
+  expect(service.getDefaultConfiguration({ retry_delay }).retry_delay).toStrictEqual({
+    value: 10,
+    unit: "seconds",
+  });
+});
+
+it("applies creation defaults only to absent values when restoring a draft", () => {
+  const defaults = service.getDefaultConfiguration();
+  const settings = {
+    batch_size: 0,
+    max_retries: 0,
+    retry_delay: { value: 0, unit: "seconds" as const },
+    save_pillars_as_default: false,
+  };
+  expect(resolveTaskSettings(settings, defaults)).toMatchObject({
+    ...settings,
+    max_jobs_count_at_same_time: 1,
+  });
+  expect(resolveTaskSettings({ batch_size: "1,5" }, defaults).batch_size).toBe("1,5");
+});
+
+it("checks policy limits before overview without imposing integer inputs on regular tasks", () => {
+  const policy = { description: "", parent_id: "", weight: "" };
+  expect(isCompleteTaskConfiguration({ ...form, policy, max_retries: 0 })).toBe(true);
+  for (const changes of [
+    { max_jobs_count_at_same_time: 0 },
+    { batch_size: -1 },
+    { max_retries: 0.5 },
+    { retry_delay: { value: 0.5, unit: "seconds" as const } },
+  ]) {
+    expect(isCompleteTaskConfiguration({ ...form, policy, ...changes })).toBe(false);
+  }
+  expect(isCompleteTaskConfiguration({ ...form, batch_size: 0.5 })).toBe(true);
+});
 
 describe.each([true, false])("custom function: %s", (custom) => {
   const template = {

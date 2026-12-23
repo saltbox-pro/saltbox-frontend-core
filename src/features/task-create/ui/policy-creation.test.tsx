@@ -1,6 +1,6 @@
 import { ResponseError } from "@saltbox/saltbox-core-api-client";
 import { notify } from "@saltbox/saltbox-frontend-common";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ExecutionKind } from "saltbox-core/shared/execution";
@@ -65,7 +65,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function openForm(executionKind: ExecutionKind = ExecutionKind.Policy) {
+function renderForm(executionKind: ExecutionKind) {
   const onCreated = jest.fn();
   render(
     <TaskModal
@@ -77,6 +77,11 @@ async function openForm(executionKind: ExecutionKind = ExecutionKind.Policy) {
       onTaskCreated={onCreated}
     />
   );
+  return { onCreated };
+}
+
+async function openForm(executionKind: ExecutionKind = ExecutionKind.Policy) {
+  const { onCreated } = renderForm(executionKind);
   const next = await screen.findByRole("button", { name: "task-create.next-to-overview" });
   await waitFor(() => expect(next).toBeEnabled());
   return { onCreated, next };
@@ -97,6 +102,51 @@ async function selectParent() {
   await user.click(await screen.findByTitle("Parent · P"));
   expect(await screen.findByText("policy-placement.any")).toBeInTheDocument();
 }
+
+it("keeps the form visible and shows a skeleton at the preview while loading the tree", async () => {
+  let finish: (rows: (typeof parent)[]) => void;
+  list.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    })
+  );
+  renderForm(ExecutionKind.Policy);
+  const weight = await screen.findByRole("spinbutton", { name: /policy-placement.order/ });
+  const skeleton = within(screen.getByRole("tabpanel")).getByText("", {
+    selector: ".ant-skeleton-active",
+  });
+  await waitFor(() => expect(skeleton).toBeVisible());
+  expect(weight).toAppearBefore(skeleton);
+  expect(skeleton).toAppearBefore(
+    screen.getByRole("spinbutton", { name: /task-create.batch-size/ })
+  );
+  await act(async () => finish([parent]));
+  expect(skeleton).not.toBeInTheDocument();
+  expect(screen.getByRole("table", { name: "policy-placement.position" })).toBeVisible();
+});
+
+it("shows the policy position between execution settings and targets on overview", async () => {
+  list.mockResolvedValueOnce([parent]);
+  const { next } = await openForm();
+  fireEvent.change(screen.getByRole("textbox", { name: "execution.filter-fields.description" }), {
+    target: { value: "Install" },
+  });
+  fireEvent.click(next);
+  await screen.findByText("task.details.template-info");
+  const overview = within(screen.getByRole("tabpanel"));
+  const position = overview.getByRole("table", { name: "policy-placement.position" });
+  const targets = overview.getByText("task.details.target-info");
+  expect(overview.getByText("task.details.system-parameters")).toAppearBefore(position);
+  expect(position).toAppearBefore(targets);
+  expect(targets).toAppearBefore(overview.getByText("masters.title"));
+  expect(within(position).getByRole("row", { current: true })).toHaveTextContent("test.ping");
+  expect(position).not.toHaveTextContent(/Install|Parent/);
+  const general = overview.getAllByRole("table")[0];
+  const first = within(general).getAllByRole("row")[0];
+  expect(first).toHaveTextContent("execution.filter-fields.description");
+  expect(first).toHaveTextContent("Install");
+  expect(overview.getAllByText("Install")).toHaveLength(1);
+});
 
 it("keeps collection numbers when searching the parent tree and allows clearing the parent", async () => {
   list.mockResolvedValueOnce([parent, { ...parent, id: "Q" }, { ...child, description: "Child" }]);
@@ -156,7 +206,8 @@ it("retains the draft when the group changes and rechecks before writing exactly
   const current = () => screen.getByRole("row", { current: true });
   expect(current()).toHaveTextContent("test.ping");
   fireEvent.change(description, { target: { value: "Install" } });
-  expect(current()).toHaveTextContent("Install");
+  expect(current()).toHaveTextContent("test.ping");
+  expect(current()).not.toHaveTextContent("Install");
   fireEvent.change(description, { target: { value: "  " } });
   expect(current()).toHaveTextContent("test.ping");
   fireEvent.change(description, { target: { value: "Install" } });
@@ -260,7 +311,7 @@ it("keeps fractional input invalid on blur and Enter and steps through zero", as
     fireEvent.change(weight, { target: { value } });
     fireEvent.keyDown(weight, { key: "Enter" });
     fireEvent.blur(weight);
-    expect(await screen.findByText("policy-placement.invalid-weight")).toBeVisible();
+    expect(await screen.findByText("task-settings.invalid-integer")).toBeVisible();
     expect(weight).toHaveValue(value);
     expect(
       screen.queryByRole("table", { name: "policy-placement.position" })
@@ -301,7 +352,7 @@ it("blocks an unsafe weight and binds validation errors from a rejected POST", a
   const { next } = await openForm();
   const weight = screen.getByRole("spinbutton", { name: /policy-placement.order/ });
   fireEvent.change(weight, { target: { value: "9007199254740992" } });
-  expect(await screen.findByText("policy-placement.weight-out-of-range")).toBeVisible();
+  expect(await screen.findByText("task-settings.out-of-range")).toBeVisible();
   expect(create).not.toHaveBeenCalled();
   fireEvent.change(weight, { target: { value: "-1" } });
   const scroll = jest.spyOn(Element.prototype, "scrollTop", "set");
@@ -405,11 +456,16 @@ it("shows duration errors at the inputs, focuses the first error and preserves t
 }, 15000);
 
 it("retries only the final read after a successful root creation", async () => {
+  let finish: (rows: (typeof parent)[]) => void;
   list
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-    .mockResolvedValueOnce([{ ...parent, id: "N", weight: 1000 }]);
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
   const { next, onCreated } = await openForm();
   expect(
     screen.queryByRole("combobox", { name: "execution.filter-fields.condition" })
@@ -417,6 +473,14 @@ it("retries only the final read after a successful root creation", async () => {
   await confirm(next);
   expect(await screen.findByText("policy-placement.unverified")).toBeVisible();
   fireEvent.click(screen.getByText("actions.retry"));
+  const skeleton = within(screen.getByRole("dialog")).getByText("", {
+    selector: ".ant-skeleton-active",
+  });
+  expect(skeleton).toBeVisible();
+  expect(screen.getByText("policy-create.policy-created-successfully")).toBeVisible();
+  await act(async () => finish([{ ...parent, id: "N", weight: 1000 }]));
+  expect(await screen.findByRole("table", { name: "policy-placement.position" })).toBeVisible();
+  expect(skeleton).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByText("policy-placement.unverified")).not.toBeInTheDocument()
   );
@@ -440,7 +504,95 @@ it("keeps the result open when the saved position differs from the preview", asy
   expect(await screen.findByText("policy-placement.actual-order")).toBeVisible();
   expect(onCreated).not.toHaveBeenCalled();
   expect(screen.getByRole("row", { current: true })).toHaveTextContent("№2");
+  expect(screen.getByRole("row", { current: true })).toHaveTextContent("test.ping · N");
+  expect(screen.getByRole("table", { name: "policy-placement.position" })).not.toHaveTextContent(
+    "Parent"
+  );
   fireEvent.click(screen.getByText("policy-placement.open"));
   await waitFor(() => expect(onCreated).toHaveBeenCalledWith("N"));
   expect(create).toHaveBeenCalledTimes(1);
 });
+
+it("keeps malformed policy execution numbers visible after blur and posts only corrected integers", async () => {
+  list.mockResolvedValue([]);
+  const { next } = await openForm();
+  const input = screen.getByRole("spinbutton", { name: /task-create.batch-size/ });
+  for (const [text, message] of [
+    ["1,5", "task-settings.invalid-integer"],
+    ["-", "task-settings.invalid-integer"],
+    ["1.5", "task-settings.invalid-integer"],
+    ["9007199254740993", "task-settings.out-of-range"],
+    ["-1", "task-settings.minimum"],
+  ]) {
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.blur(input);
+    expect(input).toHaveDisplayValue(text);
+    expect(await screen.findByText(message)).toBeVisible();
+  }
+  fireEvent.click(next);
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "42" } });
+  await waitFor(() => expect(screen.queryByText("task-settings.minimum")).not.toBeInTheDocument());
+  await waitFor(() => expect(next).toBeEnabled());
+  await confirm(next);
+  expect(create.mock.calls[0][0].PolicyCreateRequestSchema.batch_size).toBe(42);
+}, 15000);
+
+it("checks the parallel job minimum and whole seconds with shared messages", async () => {
+  list.mockResolvedValue([]);
+  await openForm();
+  const parallel = screen.getByRole("spinbutton", { name: /task-create.max-parallel-jobs/ });
+  const delay = screen.getByRole("spinbutton", { name: /task-create.retry-delay/ });
+  fireEvent.change(parallel, { target: { value: "0" } });
+  expect(await screen.findByText("task-settings.minimum")).toBeVisible();
+  fireEvent.change(delay, { target: { value: "1.5" } });
+  expect(await screen.findByText("task-settings.retry-delay")).toBeVisible();
+  fireEvent.change(parallel, { target: { value: "1" } });
+  fireEvent.change(delay, { target: { value: "0" } });
+  await waitFor(() =>
+    expect(screen.queryByText(/task-settings\.(minimum|retry-delay)/)).not.toBeInTheDocument()
+  );
+});
+
+it("stops keyboard steps at the policy execution minima", async () => {
+  list.mockResolvedValue([]);
+  await openForm();
+  const user = userEvent.setup();
+  for (const [label, min] of [
+    [/task-create.batch-size/, "0"],
+    [/task-create.max-parallel-jobs/, "1"],
+    [/task-create.max-retries/, "0"],
+  ] as const) {
+    const input = screen.getByRole("spinbutton", { name: label });
+    await user.clear(input);
+    await user.type(input, min + "{ArrowDown}");
+    expect(input).toHaveValue(min);
+    await user.keyboard("{ArrowUp}{ArrowDown}");
+    expect(input).toHaveValue(min);
+  }
+}, 15000);
+
+it("preserves typed fractional seconds on blur and posts a decimal minute delay in seconds", async () => {
+  list.mockResolvedValue([]);
+  const { next } = await openForm();
+  const user = userEvent.setup();
+  const delay = screen.getByRole("spinbutton", { name: /task-create.retry-delay/ });
+  await user.clear(delay);
+  await user.type(delay, "1.5");
+  await user.tab();
+  expect(delay).toHaveValue("1.5");
+  expect(await screen.findByText("task-settings.retry-delay")).toBeVisible();
+  fireEvent.click(next);
+  await waitFor(() => expect(notify.error).toHaveBeenCalled());
+  expect(create).not.toHaveBeenCalled();
+
+  await waitFor(() => expect(delay).toHaveFocus());
+  await user.click(screen.getByRole("combobox", { name: "task-create.retry-delay" }));
+  await user.click(await screen.findByText("duration-input.units.minutes"));
+  await user.clear(delay);
+  await user.type(delay, "0,5");
+  await user.tab();
+  expect(delay).toHaveValue("0,5");
+  await confirm(next);
+  expect(create.mock.calls[0][0].PolicyCreateRequestSchema.retry_delay).toBe(30);
+}, 15000);

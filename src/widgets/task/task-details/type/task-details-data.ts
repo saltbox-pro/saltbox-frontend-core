@@ -5,6 +5,7 @@ import { type ExecutionKind, type ExecutionModel } from "saltbox-core/shared/exe
 import type { DurationDisplay } from "saltbox-core/shared/utils/duration-display";
 
 export type TaskDetailsData = {
+  policyDescription?: string;
   template: {
     title: string;
     saltFunction: string;
