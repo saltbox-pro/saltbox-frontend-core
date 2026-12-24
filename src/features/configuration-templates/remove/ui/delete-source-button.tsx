@@ -1,7 +1,7 @@
 import { DeleteOutlined } from "@ant-design/icons";
 import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { notify, runMutation } from "@saltbox/saltbox-frontend-common";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -65,18 +65,23 @@ export const DeleteSourceButton = observer(function DeleteSourceButton({
     <>
       {modalContextHolder}
 
-      <Button
-        type="default"
-        danger
-        size="small"
-        icon={<DeleteOutlined />}
-        loading={deleteLoading}
-        onClick={handleClick}
+      <Tooltip
+        title={t("configuration-templates.source.tooltip.delete")}
+        trigger={["hover", "focus"]}
       >
-        {deleteLoading
-          ? t("configuration-templates.source.status.deleting")
-          : tCommon("actions.delete")}
-      </Button>
+        <Button
+          type="default"
+          danger
+          size="small"
+          icon={<DeleteOutlined />}
+          loading={deleteLoading}
+          onClick={handleClick}
+        >
+          {deleteLoading
+            ? t("configuration-templates.source.status.deleting")
+            : tCommon("actions.delete")}
+        </Button>
+      </Tooltip>
     </>
   );
 });

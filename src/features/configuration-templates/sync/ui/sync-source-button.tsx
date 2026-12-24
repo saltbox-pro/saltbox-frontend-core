@@ -1,7 +1,7 @@
 import { SyncOutlined } from "@ant-design/icons";
 import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { AcceptedMastersActionButton, runMutation } from "@saltbox/saltbox-frontend-common";
-import { Tag } from "antd";
+import { Tag, Tooltip } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
 import { observer } from "mobx-react-lite";
 import { useCallback } from "react";
@@ -65,18 +65,20 @@ export const SyncSourceButton = observer(function SyncSourceButton({
   }
 
   return (
-    <AcceptedMastersActionButton
-      size="small"
-      icon={<SyncOutlined />}
-      disabled={disabled}
-      loading={syncRequestLoading}
-      messageApi={messageApi}
-      navigate={navigate}
-      checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-      warningActionText={t("configuration-templates.warning-action.sync-source")}
-      onAction={executeSync}
-    >
-      {tCommon("actions.sync")}
-    </AcceptedMastersActionButton>
+    <Tooltip title={t("configuration-templates.source.tooltip.sync")} trigger={["hover", "focus"]}>
+      <AcceptedMastersActionButton
+        size="small"
+        icon={<SyncOutlined />}
+        disabled={disabled}
+        loading={syncRequestLoading}
+        messageApi={messageApi}
+        navigate={navigate}
+        checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+        warningActionText={t("configuration-templates.warning-action.sync-source")}
+        onAction={executeSync}
+      >
+        {tCommon("actions.sync")}
+      </AcceptedMastersActionButton>
+    </Tooltip>
   );
 });

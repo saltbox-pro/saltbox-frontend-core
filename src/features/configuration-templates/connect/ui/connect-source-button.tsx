@@ -1,9 +1,11 @@
 import { LinkOutlined } from "@ant-design/icons";
 import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { AcceptedMastersActionButton, runMutation } from "@saltbox/saltbox-frontend-common";
+import { Tooltip } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
+import type { TooltipRef } from "antd/es/tooltip";
 import { observer } from "mobx-react-lite";
-import { useCallback } from "react";
+import { type Ref, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -19,6 +21,7 @@ export type ConnectSourceButtonProps = {
   source: TemplateSourcePublicSchema;
   actions: SourceActionsPort;
   canConnect: boolean;
+  ref?: Ref<TooltipRef>;
   disabled?: boolean;
   messageApi: MessageInstance;
 };
@@ -27,6 +30,7 @@ export const ConnectSourceButton = observer(function ConnectSourceButton({
   source,
   actions,
   canConnect,
+  ref,
   disabled = false,
   messageApi,
 }: ConnectSourceButtonProps) {
@@ -55,21 +59,27 @@ export const ConnectSourceButton = observer(function ConnectSourceButton({
   if (!showConnect) return null;
 
   return (
-    <AcceptedMastersActionButton
-      type="primary"
-      size="small"
-      icon={<LinkOutlined />}
-      disabled={disabled}
-      loading={isLoading}
-      messageApi={messageApi}
-      navigate={navigate}
-      checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-      warningActionText={t("configuration-templates.warning-action.connect-source")}
-      onAction={executeConnect}
+    <Tooltip
+      ref={ref}
+      title={t("configuration-templates.source.tooltip.connect")}
+      trigger={["hover", "focus"]}
     >
-      {isLoading
-        ? t("configuration-templates.source.status.connecting")
-        : tCommon("actions.connect")}
-    </AcceptedMastersActionButton>
+      <AcceptedMastersActionButton
+        type="primary"
+        size="small"
+        icon={<LinkOutlined />}
+        disabled={disabled}
+        loading={isLoading}
+        messageApi={messageApi}
+        navigate={navigate}
+        checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+        warningActionText={t("configuration-templates.warning-action.connect-source")}
+        onAction={executeConnect}
+      >
+        {isLoading
+          ? t("configuration-templates.source.status.connecting")
+          : tCommon("actions.connect")}
+      </AcceptedMastersActionButton>
+    </Tooltip>
   );
 });

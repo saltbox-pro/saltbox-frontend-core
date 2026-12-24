@@ -1602,6 +1602,17 @@
         "disconnecting": "Disconnecting",
         "deleting": "Deleting"
       },
+      "disconnect-confirm-title": "Disconnect source",
+      "disconnect-confirm-content": "After disconnection, templates from this source will be unavailable for new tasks and policies. Existing tasks will be kept.\n\nDisconnect source \"{{name}}\"?",
+      "tooltip": {
+        "sync": "Sync files with connected controllers to make templates available for new tasks and policies",
+        "update-git": "Check the Git repository for changes and update the templates",
+        "update-archive": "Upload a new archive and review the changes before updating",
+        "edit": "Edit the source name and description",
+        "connect": "Connect the source. Sync it to use its templates in new tasks and policies",
+        "disconnect": "Disconnect the source. Its templates will be unavailable for new tasks and policies",
+        "delete": "Remove the source and its templates from the system"
+      },
       "action": {
         "plug-error": "Failed to connect source",
         "plug-success": "Source \"{{name}}\" has been connected",

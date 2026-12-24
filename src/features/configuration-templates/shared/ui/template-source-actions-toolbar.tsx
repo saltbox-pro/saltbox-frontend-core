@@ -1,7 +1,9 @@
 import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { Flex } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
+import type { TooltipRef } from "antd/es/tooltip";
 import { observer } from "mobx-react-lite";
+import { useRef } from "react";
 
 import { ConnectSourceButton } from "../../connect/ui/connect-source-button";
 import { SourceOperationSpinner } from "../../connect/ui/source-operation-spinner";
@@ -45,6 +47,7 @@ export const TemplateSourceActionsToolbar = observer(function TemplateSourceActi
   showDelete,
   messageApi,
 }: TemplateSourceActionsToolbarProps) {
+  const connectRef = useRef<TooltipRef>(null);
   const actionContext = getSourceActionContext(actions, source.id);
 
   const plugInProgress = isPlugInProgress({ ...actionContext, source });
@@ -81,22 +84,28 @@ export const TemplateSourceActionsToolbar = observer(function TemplateSourceActi
     deleteInProgress,
   });
 
+  const handleDisconnectAfterClose = () => {
+    connectRef.current?.nativeElement?.focus({ preventScroll: true });
+  };
+
   return (
-    <Flex align="center" gap={5} className={styles.toolbar}>
+    <Flex
+      align="center"
+      gap={5}
+      className={styles.toolbar}
+      onKeyDownCapture={(event) => {
+        // При смене фокуса удерживаемый Enter не должен нажимать следующую кнопку.
+        if (event.key === "Enter" && event.repeat && event.target instanceof HTMLButtonElement) {
+          event.preventDefault();
+        }
+      }}
+    >
       {source.current_operation !== null && (
         <SourceOperationSpinner
           operation={source.current_operation}
           visible={showOperationSpinner}
         />
       )}
-
-      <ConnectSourceButton
-        source={source}
-        actions={actions}
-        canConnect={canConnect}
-        disabled={connectDisabled}
-        messageApi={messageApi}
-      />
 
       <SyncSourceButton
         source={source}
@@ -114,14 +123,24 @@ export const TemplateSourceActionsToolbar = observer(function TemplateSourceActi
         messageApi={messageApi}
       />
 
+      <EditSourceButton source={source} actions={actions} disabled={editDisabled} />
+
+      <ConnectSourceButton
+        ref={connectRef}
+        source={source}
+        actions={actions}
+        canConnect={canConnect}
+        disabled={connectDisabled}
+        messageApi={messageApi}
+      />
+
       <DisconnectSourceButton
         source={source}
         actions={actions}
         canUnplug={canUnplug}
+        onAfterClose={handleDisconnectAfterClose}
         disabled={unplugDisabled}
       />
-
-      <EditSourceButton source={source} actions={actions} disabled={editDisabled} />
 
       {showDelete && <DeleteSourceButton source={source} actions={actions} />}
     </Flex>

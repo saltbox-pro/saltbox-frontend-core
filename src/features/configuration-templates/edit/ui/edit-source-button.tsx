@@ -1,7 +1,7 @@
 import { EditOutlined } from "@ant-design/icons";
 import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { notify } from "@saltbox/saltbox-frontend-common";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { observer } from "mobx-react-lite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,16 +54,21 @@ export const EditSourceButton = observer(function EditSourceButton({
 
   return (
     <>
-      <Button
-        type="default"
-        size="small"
-        icon={<EditOutlined />}
-        disabled={disabled || deleteInProgress || updateInProgress}
-        loading={updateInProgress}
-        onClick={handleOpen}
+      <Tooltip
+        title={t("configuration-templates.source.tooltip.edit")}
+        trigger={["hover", "focus"]}
       >
-        {tCommon("actions.edit")}
-      </Button>
+        <Button
+          type="default"
+          size="small"
+          icon={<EditOutlined />}
+          disabled={disabled || deleteInProgress || updateInProgress}
+          loading={updateInProgress}
+          onClick={handleOpen}
+        >
+          {tCommon("actions.edit")}
+        </Button>
+      </Tooltip>
 
       <EditSourceModal
         open={isModalOpen}

@@ -1,6 +1,7 @@
 import { CloudDownloadOutlined } from "@ant-design/icons";
-import type { TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
+import { SourceType, type TemplateSourcePublicSchema } from "@saltbox/saltbox-core-api-client";
 import { AcceptedMastersActionButton } from "@saltbox/saltbox-frontend-common";
+import { Tooltip } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
 import { observer } from "mobx-react-lite";
 import { useCallback, useState } from "react";
@@ -53,19 +54,28 @@ export const UpdateSourceContentButton = observer(function UpdateSourceContentBu
   return (
     <>
       {showUpdate && (
-        <AcceptedMastersActionButton
-          size="small"
-          icon={<CloudDownloadOutlined />}
-          disabled={disabled}
-          loading={updateInProgress}
-          messageApi={messageApi}
-          navigate={navigate}
-          checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
-          warningActionText={t("configuration-templates.warning-action.update-source")}
-          onAction={handleOpen}
+        <Tooltip
+          title={
+            source.source_type === SourceType.ArchiveBundle
+              ? t("configuration-templates.source.tooltip.update-archive")
+              : t("configuration-templates.source.tooltip.update-git")
+          }
+          trigger={["hover", "focus"]}
         >
-          {t("configuration-templates.source-update.button")}
-        </AcceptedMastersActionButton>
+          <AcceptedMastersActionButton
+            size="small"
+            icon={<CloudDownloadOutlined />}
+            disabled={disabled}
+            loading={updateInProgress}
+            messageApi={messageApi}
+            navigate={navigate}
+            checkHasAcceptedMasters={() => mastersStore.hasAcceptedMasters()}
+            warningActionText={t("configuration-templates.warning-action.update-source")}
+            onAction={handleOpen}
+          >
+            {t("configuration-templates.source-update.button")}
+          </AcceptedMastersActionButton>
+        </Tooltip>
       )}
 
       <UpdateSourceContentModal
